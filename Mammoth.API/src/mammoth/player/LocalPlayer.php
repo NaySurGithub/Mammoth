@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace mammoth\player;
 
 use mammoth\entity\Entity;
+use mammoth\item\Item;
 use mammoth\math\AxisAlignedBB;
 use mammoth\math\Vector3;
 use mammoth\native;
@@ -45,6 +46,12 @@ final class LocalPlayer {
     private const STOP_BREAKING = 23;
     private const SELECTED_SLOT = 24;
     private const NEARBY_ENTITIES = 26;
+    private const SET_REACH = 27;
+    private const REACH = 28;
+    private const INVENTORY = 36;
+    private const HOTBAR_SIZE = 9;
+    // what each item takes in INVENTORY's result; an empty slot takes one null
+    private const ITEM_FIELDS = 6;
     // what each entity takes in NEARBY_ENTITIES' result
     private const ENTITY_FIELDS = 23;
 
@@ -200,6 +207,35 @@ final class LocalPlayer {
     }
 
     /**
+     * every slot: 0 to 8 the hotbar, 9 to 35 the inventory above it; null for an empty slot
+     *
+     * @return array<int, Item|null>
+     */
+    public function getInventory(): array {
+        $values = self::call(self::INVENTORY);
+        $slots = [];
+        for ($at = 0; $at < count($values);) {
+            if ($values[$at] === null) {
+                $slots[] = null;
+                $at++;
+                continue;
+            }
+            [$name, $count, $meta, $damage, $max, $block] = array_slice($values, $at, self::ITEM_FIELDS);
+            $slots[] = new Item((string) $name, (int) $count, (int) $meta, (int) $damage, (int) $max, (bool) $block);
+            $at += self::ITEM_FIELDS;
+        }
+        return $slots;
+    }
+
+    /**
+     * the stack in your hand, null when it's empty
+     */
+    public function getHeldItem(): ?Item {
+        $slot = $this->getHeldItemIndex();
+        return $slot >= 0 && $slot < self::HOTBAR_SIZE ? $this->getInventory()[$slot] ?? null : null;
+    }
+
+    /**
      * the hotbar slot in hand, 0 to 8
      */
     public function getHeldItemIndex(): int {
@@ -248,6 +284,22 @@ final class LocalPlayer {
             }
         }
         return null;
+    }
+
+    /**
+     * how far you hit entities, in blocks; null gives back the game's, 3 in survival and 7 in creative.
+     * a server checks it too, so past its own limit hits are thrown away. false when the game's code moved
+     */
+    public function setReach(?float $blocks): bool {
+        return (bool) (self::call(self::SET_REACH, [$blocks !== null, $blocks ?? 0.0])[0] ?? false);
+    }
+
+    /**
+     * the reach setReach() gave, null while it's the game's
+     */
+    public function getReach(): ?float {
+        $reach = self::call(self::REACH)[0] ?? null;
+        return is_float($reach) ? $reach : null;
     }
 
     /**

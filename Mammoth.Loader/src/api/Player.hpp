@@ -38,6 +38,22 @@ enum class Op : int {
     // the entities within a radius, nearest first, 23 values each: type, runtime id, x, y, z, name tag, address,
     // health, max health, the hitbox's min and max xyz, motion xyz, pitch, yaw, on ground, sneaking, sprinting
     NearbyEntities = 26,
+    // whether, then the reach in blocks; none gives the game's back
+    SetReach = 27,
+    Reach = 28,
+    // actor, runtime id, whether, width, height
+    SetHitbox = 29,
+    // type, "" for every entity but players, whether, width, height
+    SetHitboxes = 30,
+    ResetHitboxes = 31,
+    // whether, then the brightness; none gives the game's back
+    SetGamma = 32,
+    FieldOfView = 33,
+    SetFieldOfView = 34,
+    // the names in the player list
+    PlayerList = 35,
+    // per slot: name, count, aux, damage, max damage, block; null for an empty slot
+    Inventory = 36,
 };
 
 // window thread; null on success, otherwise why the call failed

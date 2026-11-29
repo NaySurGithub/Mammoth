@@ -348,5 +348,122 @@
             "vtable": "0x38",
             "about": "(container, int slot) -> const ItemStack&"
         }
+    },
+    "Camera": {
+        "ClientMatrices": {
+            "field": "0x1C8",
+            "about": "ClientInstance: what holds the frame's matrices; Cortisol 26.63, checked live on 1.26.65.1"
+        },
+        "Matrices": {
+            "field": "0x1628"
+        },
+        "View": {
+            "field": "0x3C0",
+            "about": "glm 4x4, rotation only"
+        },
+        "Projection": {
+            "field": "0x440",
+            "about": "glm 4x4"
+        },
+        "ClientCamera": {
+            "field": "0x1E0",
+            "about": "ClientInstance: what holds the camera"
+        },
+        "Camera": {
+            "field": "0x480"
+        },
+        "Origin": {
+            "field": "0x658",
+            "about": "the frame's interpolated eye position"
+        },
+        "LiveProjection": {
+            "field": "0xF50",
+            "about": "glm 4x4 whose x and y scale follow fov changes like sprinting"
+        }
+    },
+    "Reach": {
+        "DistanceLoad": {
+            "site": "0x4E0A275",
+            "fingerprint": "F3 0F 10 3D ?? ?? ?? ?? EB 08 F3 0F 10 3D ?? ??",
+            "about": "movss xmm7 from the survival reach, 3, jmp over, movss xmm7 from the creative one, 7: the entity reach the client picks with; Cortisol's site, ported"
+        }
+    },
+    "Options": {
+        "GetGamma": {
+            "function": "0x5AFBDF0",
+            "fingerprint": "48 83 EC 38 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89",
+            "about": "(options) -> float: the brightness the renderer asks for every frame; Cortisol's, ported"
+        },
+        "LookupSlot": {
+            "vtable": "0x8",
+            "about": "(options, Option** out, int id): the option behind an id"
+        },
+        "OverrideOwner": {
+            "field": "0x8",
+            "about": "Option: what overrides it, a world's settings for one"
+        },
+        "OverrideNext": {
+            "field": "0x238",
+            "about": "the overriding Option"
+        },
+        "FloatValue": {
+            "field": "0x18",
+            "about": "a float Option's value"
+        },
+        "FieldOfView": {
+            "value": "0x2F",
+            "about": "gfx_field_of_view's id, 30 to 110"
+        }
+    },
+    "ItemStack": {
+        "Item": {
+            "field": "0x8",
+            "about": "WeakPtr<Item>: a pointer to the Item pointer"
+        },
+        "UserData": {
+            "field": "0x10",
+            "about": "the stack's CompoundTag, null without one"
+        },
+        "Block": {
+            "field": "0x18",
+            "about": "the Block it places, null for an item"
+        },
+        "Aux": {
+            "field": "0x20",
+            "about": "int16 data value"
+        },
+        "Count": {
+            "field": "0x22",
+            "about": "uint8"
+        },
+        "TagMap": {
+            "field": "0x8",
+            "about": "CompoundTag: its std::map<std::string, Tag>"
+        },
+        "IntTagValue": {
+            "field": "0x8"
+        },
+        "ItemName": {
+            "field": "0x128",
+            "about": "Item: std::string, its identifier"
+        },
+        "ItemMaxDamage": {
+            "field": "0x150",
+            "about": "Item: int16, 0 for an item that doesn't wear out"
+        }
+    },
+    "PlayerList": {
+        "Level": {
+            "field": "0x200",
+            "about": "Actor: its Level"
+        },
+        "Manager": {
+            "field": "0x4E8",
+            "about": "Level: the PlayerListManager, starting with unordered_map<UUID, PlayerListEntry>"
+        },
+        "EntryName": {
+            "field": "0x28",
+            "about": "the player's name, from the map's key and value pair"
+        }
     }
 }

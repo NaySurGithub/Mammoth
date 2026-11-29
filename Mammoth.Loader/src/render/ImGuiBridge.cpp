@@ -1,6 +1,7 @@
 #include "render/ImGuiBridge.hpp"
 
 #include "render/Overlay.hpp"
+#include "render/World.hpp"
 
 #include <algorithm>
 #include <cfloat>
@@ -237,7 +238,8 @@ const char* run(int op, const MammothValue* arguments, std::size_t count, const 
     writer.clear();
     Reader reader(arguments, count);
     try {
-        if (!call(op, reader, writer)) {
+        const bool known = world::owns(op) ? world::call(op, reader, writer) : call(op, reader, writer);
+        if (!known) {
             return "unknown ImGui call";
         }
     } catch (const std::exception& error) {

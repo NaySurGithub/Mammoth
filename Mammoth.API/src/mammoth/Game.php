@@ -22,6 +22,12 @@ final class Game {
 
     public const API_VERSION = '1.0.0';
 
+    // ops of native\player, see LocalPlayer
+    private const SET_GAMMA = 32;
+    private const FIELD_OF_VIEW = 33;
+    private const SET_FIELD_OF_VIEW = 34;
+    private const PLAYER_LIST = 35;
+
     private static ?Game $instance = null;
 
     private readonly Logger $logger;
@@ -164,6 +170,50 @@ final class Game {
      */
     public function getVersion(): string {
         return native\game_version();
+    }
+
+    /**
+     * the brightness the game draws with, 1 being its brightest and higher brighter still; null gives back the
+     * player's own. only in a world
+     */
+    public function setBrightness(?float $brightness): bool {
+        return self::player(self::SET_GAMMA, [$brightness !== null, $brightness ?? 0.0]) !== null;
+    }
+
+    /**
+     * degrees, as the video settings show it; null outside a world
+     */
+    public function getFieldOfView(): ?float {
+        $degrees = self::player(self::FIELD_OF_VIEW)[0] ?? null;
+        return is_float($degrees) ? $degrees : null;
+    }
+
+    /**
+     * the video setting itself, saved with the game's options like the slider; only in a world
+     */
+    public function setFieldOfView(float $degrees): bool {
+        return (bool) (self::player(self::SET_FIELD_OF_VIEW, [$degrees])[0] ?? false);
+    }
+
+    /**
+     * the names of everyone in the world, you included, as the player list shows them
+     *
+     * @return list<string>
+     */
+    public function getPlayerList(): array {
+        return array_values(array_map('strval', self::player(self::PLAYER_LIST) ?? []));
+    }
+
+    /**
+     * @param list<int|float|string|bool> $arguments
+     * @return list<int|float|string|bool|null>|null null outside a world
+     */
+    private static function player(int $op, array $arguments = []): ?array {
+        try {
+            return native\player($op, $arguments);
+        } catch (\Error) {
+            return null;
+        }
     }
 
     /**

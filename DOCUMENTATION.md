@@ -154,6 +154,28 @@ entity doesn't have, like an item's health, is null.
 
 `attack()` swings your arm first, like a click does: the game's hit itself doesn't.
 
+| More | Methods |
+|---|---|
+| Inventory | `getInventory()`, `getHeldItem()`, each an `Item` with its name, count, meta and durability |
+| Reach | `setReach()`, `getReach()`: how far you hit entities; a server keeps its own limit |
+| Hitboxes | `Hitboxes::set()`, `setForType()`, `setForMobs()`, `reset()`: the boxes your client aims and hits with |
+| The game | `Game::setBrightness()` for fullbright, `getFieldOfView()`, `setFieldOfView()`, `getPlayerList()` |
+
+### Drawing in the world
+
+`mammoth\render\World` projects through the game's own camera, in a `RenderEvent`: `toScreen()`, `drawLine()`,
+`drawBox()`, `drawFilledBox()`, `drawText()`, and `drawEntityBox()`, which draws an entity's hitbox where the frame
+shows it, between two ticks, so it doesn't trail behind a moving mob.
+
+```php
+public function onRender(RenderEvent $event): void {
+    foreach ($this->getGame()->getLocalPlayer()?->getNearbyEntities(32) ?? [] as $entity) {
+        World::drawEntityBox($entity, ImGui::Col32(255, 80, 80));
+        World::drawText($entity->getPosition(), $entity->getNameTag(), ImGui::Col32(255, 255, 255));
+    }
+}
+```
+
 ## Drawing with ImGui
 
 Plugins draw on top of the game with the whole Dear ImGui API, in a `RenderEvent`, with the same names as in C++:

@@ -7,10 +7,13 @@
 #include "game/Client.hpp"
 #include "game/Entity.hpp"
 #include "game/GameMode.hpp"
+#include "game/Hitbox.hpp"
 #include "game/Image.hpp"
 #include "game/Network.hpp"
 #include "game/Offsets.hpp"
+#include "game/Options.hpp"
 #include "game/Player.hpp"
+#include "game/Reach.hpp"
 #include "game/Tick.hpp"
 #include "game/Window.hpp"
 #include "link/Link.hpp"
@@ -331,6 +334,7 @@ void on_update(std::uintptr_t local_player, float* turn) {
     raise_turn(turn);
     // after the event, so a plugin's own turn isn't cancelled by another plugin's PlayerTurnEvent
     game::player::update(local_player, turn);
+    game::hitbox::update(local_player);
 }
 
 DWORD WINAPI unload(LPVOID) {
@@ -347,6 +351,11 @@ void uninject() {
     done = true;
     log::info("uninjecting");
     link::stop();
+    game::reach::uninstall();
+    game::options::uninstall();
+    if (game::client::in_world()) {
+        game::hitbox::reset(game::client::local_player());
+    }
     game::tick::uninstall();
     game::network::uninstall();
     game::chat::uninstall();
@@ -422,6 +431,7 @@ void start(void* module) {
         .place = &on_place,
     };
     game::game_mode::install(actions);
+    game::options::install();
     const game::window::Listeners listeners{
         .startup = &boot,
         .tick = &on_tick,

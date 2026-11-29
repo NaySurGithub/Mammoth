@@ -2,7 +2,12 @@
 
 #include "game/Client.hpp"
 #include "game/Entity.hpp"
+#include "game/Hitbox.hpp"
+#include "game/Inventory.hpp"
+#include "game/Options.hpp"
 #include "game/Player.hpp"
+#include "game/PlayerList.hpp"
+#include "game/Reach.hpp"
 #include "render/ImGuiBridge.hpp"
 
 #include <algorithm>
@@ -50,6 +55,14 @@ void nullable(Writer& out, std::optional<float> value) {
     } else {
         out.nullable_boolean(nullptr);
     }
+}
+
+// whether, width, height
+std::optional<game::hitbox::Size> hitbox_size(Reader& in) {
+    const bool on = in.boolean();
+    const float width = in.number();
+    const float height = in.number();
+    return on ? std::optional<game::hitbox::Size>(game::hitbox::Size{width, height}) : std::nullopt;
 }
 
 void floats(Writer& out, const auto& values) {
@@ -223,6 +236,70 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
         }
         return true;
     }
+    case Op::SetReach: {
+        const bool on = in.boolean();
+        const float blocks = in.number();
+        out.boolean(game::reach::set(on ? std::optional<float>(blocks) : std::nullopt));
+        return true;
+    }
+    case Op::Reach: {
+        const auto blocks = game::reach::get();
+        if (blocks) {
+            out.number(*blocks);
+        }
+        return blocks.has_value();
+    }
+    case Op::SetHitbox: {
+        const auto actor = static_cast<std::uintptr_t>(in.integer());
+        const auto runtime_id = static_cast<std::uint64_t>(in.integer());
+        const auto size = hitbox_size(in);
+        out.boolean(game::hitbox::set(actor, runtime_id, size));
+        return true;
+    }
+    case Op::SetHitboxes: {
+        const std::string type = in.string();
+        game::hitbox::set_all(type, hitbox_size(in));
+        return true;
+    }
+    case Op::ResetHitboxes:
+        game::hitbox::reset(self);
+        return true;
+    case Op::SetGamma: {
+        const bool on = in.boolean();
+        const float value = in.number();
+        game::options::set_gamma(on ? std::optional<float>(value) : std::nullopt);
+        return true;
+    }
+    case Op::FieldOfView: {
+        const auto degrees = game::options::field_of_view();
+        if (degrees) {
+            out.number(*degrees);
+        }
+        return degrees.has_value();
+    }
+    case Op::SetFieldOfView:
+        out.boolean(game::options::set_field_of_view(in.number()));
+        return true;
+    case Op::PlayerList:
+        for (const std::string& name : game::player_list::names(self)) {
+            out.string(name.c_str());
+        }
+        return true;
+    case Op::Inventory:
+        for (int slot = 0; slot < game::inventory::kSlots; ++slot) {
+            const auto item = game::inventory::item(self, slot);
+            if (!item) {
+                out.nullable_boolean(nullptr);
+                continue;
+            }
+            out.string(item->name.c_str());
+            out.integer(item->count);
+            out.integer(item->aux);
+            out.integer(item->damage);
+            out.integer(item->max_damage);
+            out.boolean(item->block);
+        }
+        return true;
     case Op::Component: {
         const std::string type = in.string();
         const auto size = static_cast<std::size_t>(in.integer());
