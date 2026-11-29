@@ -25,6 +25,23 @@ typedef struct MammothPhpArgument {
     size_t length;
 } MammothPhpArgument;
 
+typedef enum MammothValueType {
+    MAMMOTH_VALUE_NULL,
+    MAMMOTH_VALUE_BOOL,
+    MAMMOTH_VALUE_INT,
+    MAMMOTH_VALUE_FLOAT,
+    MAMMOTH_VALUE_STRING,
+} MammothValueType;
+
+// a php scalar both ways; strings point into memory the sender keeps alive for the call
+typedef struct MammothValue {
+    MammothValueType type;
+    int64_t integer;
+    double number;
+    const char* text;
+    size_t length;
+} MammothValue;
+
 typedef struct MammothPhpHost {
     void (*write)(const char* text, size_t length);
     void (*log)(const char* message);
@@ -49,6 +66,9 @@ typedef struct MammothPhpHost {
     uint64_t (*call)(uint64_t address, const uint64_t* arguments, size_t count);
     int (*hook_add)(uint64_t address);
     void (*hook_remove)(int id);
+    // mammoth\imgui: null on success, otherwise the error to throw
+    const char* (*imgui)(int op, const MammothValue* arguments, size_t count, const MammothValue** results,
+                         size_t* result_count);
     // php.ini lines, key=value, applied over the php.ini file
     const char* ini;
     const char* ini_path;

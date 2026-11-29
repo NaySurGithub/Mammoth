@@ -76,6 +76,9 @@ LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM wparam, LPARAM lpar
     if (!installed) {
         return CallWindowProcW(original, handle, message, wparam, lparam);
     }
+    if (listening.message(handle, message, wparam, lparam)) {
+        return 0;
+    }
     if (message == WM_KEYDOWN || message == WM_SYSKEYDOWN) {
         // bit 30: the key was already down, this is a repeat
         const bool repeat = (lparam & (1 << 30)) != 0;
@@ -159,6 +162,10 @@ bool install(const Listeners& listeners) {
         return false;
     }
     return PostMessageW(window, startup_message, 0, 0) != FALSE;
+}
+
+HWND handle() {
+    return window;
 }
 
 void request_uninject() {

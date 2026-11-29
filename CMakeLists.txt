@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
 project(Mammoth VERSION 0.1.0 LANGUAGES C CXX)
 
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Mammoth builds for Windows x64, configure with -DCMAKE_TOOLCHAIN_FILE=Mammoth.Tools/cmake/mingw-x64.cmake, or run build.sh")
 endif()

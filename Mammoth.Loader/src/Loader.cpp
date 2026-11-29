@@ -12,6 +12,8 @@
 #include "game/Tick.hpp"
 #include "game/Window.hpp"
 #include "php/Runtime.hpp"
+#include "render/ImGuiBridge.hpp"
+#include "render/Overlay.hpp"
 #include "unsafe/Hooks.hpp"
 #include "unsafe/Memory.hpp"
 
@@ -119,6 +121,7 @@ void boot() {
         .call = &unsafe::memory::call,
         .hook_add = &unsafe::hooks::add,
         .hook_remove = &unsafe::hooks::remove,
+        .imgui = &render::imgui_bridge::run,
     };
     if (!php::start(paths::php(), bindings)) {
         log::error("PHP failed to start");
@@ -162,6 +165,23 @@ bool on_receive(const game::network::Packet& packet) {
         return false;
     }
     return php::dispatch(php::Event::DataPacketReceive, {static_cast<std::int64_t>(packet.id), packet.buffer});
+}
+
+// window thread: what the overlay sees before the game
+bool on_message(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    if (render::overlay::is_frame_message(message)) {
+        render::overlay::build_frame();
+        return true;
+    }
+    return render::overlay::handle_message(window, message, wparam, lparam);
+}
+
+void on_frame() {
+    php::dispatch(php::Event::Render, {});
+}
+
+bool overlay_wanted() {
+    return php::listening(php::Event::Render);
 }
 
 void on_tick() {
@@ -295,10 +315,15 @@ void uninject() {
     game::chat::uninstall();
     game::game_mode::uninstall();
     unsafe::hooks::remove_all();
+    const bool overlay_gone = render::overlay::uninstall();
     const bool restored = game::window::uninstall();
     php::stop();
     if (!restored) {
         log::error("another mod subclassed the window after Mammoth: Mammoth stays loaded, switched off");
+        return;
+    }
+    if (!overlay_gone) {
+        log::error("the game kept drawing the overlay: Mammoth stays loaded, switched off");
         return;
     }
     log::info("Mammoth uninjected");
@@ -362,6 +387,7 @@ void start(void* module) {
     const game::window::Listeners listeners{
         .startup = &boot,
         .tick = &on_tick,
+        .message = &on_message,
         .key = &on_key,
         .click = &on_click,
         .scroll = &on_scroll,
@@ -369,6 +395,14 @@ void start(void* module) {
     };
     if (!game::window::install(listeners)) {
         log::error("couldn't find the game's window");
+        return;
+    }
+    const render::overlay::Listeners overlay{
+        .frame = &on_frame,
+        .wanted = &overlay_wanted,
+    };
+    if (!render::overlay::install(game::window::handle(), overlay)) {
+        log::warning("couldn't hook D3D12, ImGui is off");
     }
 }
 

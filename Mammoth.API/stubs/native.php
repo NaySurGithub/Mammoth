@@ -77,6 +77,15 @@ function hook_remove(int $id): void {
 }
 
 /**
+ * one ImGui call by its generated id, arguments and results flattened; mammoth\imgui\ImGui wraps it
+ *
+ * @param list<int|float|bool|string|null> $arguments
+ * @return list<int|float|bool|string|null>
+ */
+function imgui(int $op, array $arguments): array {
+}
+
+/**
  * @param callable(int, list<int>): ?list<int> $dispatcher returns the changed registers
  */
 function set_hook_dispatcher(callable $dispatcher): void {

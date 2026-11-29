@@ -8,6 +8,8 @@
 #include <string>
 #include <string_view>
 
+#include "php/Sapi.h"
+
 // window thread only: php's state is a plain global, see Compat.h
 namespace mammoth::php {
 
@@ -29,6 +31,7 @@ enum class Event : int {
     BlockPlace = 13,
     // the scheduler's heartbeat, not an event plugins see
     Tick = 14,
+    Render = 15,
     Count,
 };
 
@@ -52,6 +55,8 @@ struct Bindings {
     std::uint64_t (*call)(std::uintptr_t address, std::span<const std::uint64_t> arguments);
     int (*hook_add)(std::uintptr_t address);
     void (*hook_remove)(int id);
+    const char* (*imgui)(int op, const MammothValue* arguments, std::size_t count, const MammothValue** results,
+                         std::size_t* result_count);
 };
 
 class Argument {

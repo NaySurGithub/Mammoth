@@ -14,6 +14,7 @@ use mammoth\event\input\MouseButtonEvent;
 use mammoth\event\input\MouseScrollEvent;
 use mammoth\event\player\PlayerAttackEvent;
 use mammoth\event\player\PlayerInteractEvent;
+use mammoth\event\render\RenderEvent;
 use mammoth\math\Vector3;
 use mammoth\world\Block;
 use mammoth\event\input\KeyHeldEvent;
@@ -44,6 +45,7 @@ final class NativeEvent {
     public const BLOCK_PLACE = 13;
     // the schedulers' heartbeat, 20 a second; not an event plugins see
     public const TICK = 14;
+    public const RENDER = 15;
 
     public const CLASSES = [
         self::KEY_PRESS => KeyPressEvent::class,
@@ -60,6 +62,7 @@ final class NativeEvent {
         self::BLOCK_BREAK => BlockBreakEvent::class,
         self::PLAYER_ATTACK => PlayerAttackEvent::class,
         self::BLOCK_PLACE => BlockPlaceEvent::class,
+        self::RENDER => RenderEvent::class,
     ];
 
     private function __construct() {
@@ -92,6 +95,7 @@ final class NativeEvent {
             self::BLOCK_PLACE => new BlockPlaceEvent(
                 new Block($arguments[3], $arguments[0], $arguments[1], $arguments[2]),
                 new Block($arguments[7], $arguments[4], $arguments[5], $arguments[6]), $arguments[8]),
+            self::RENDER => new RenderEvent(),
             default => null,
         };
     }

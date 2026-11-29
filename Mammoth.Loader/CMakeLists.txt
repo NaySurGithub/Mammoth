@@ -10,13 +10,17 @@ target_compile_options(php_bridge PRIVATE
 )
 
 file(GLOB_RECURSE loader_sources CONFIGURE_DEPENDS src/*.cpp)
-add_library(loader SHARED ${loader_sources} $<TARGET_OBJECTS:php_bridge>)
+file(GLOB imgui_sources CONFIGURE_DEPENDS libraries/imgui/*.cpp libraries/imgui/backends/*.cpp)
+add_library(loader SHARED ${loader_sources} ${imgui_sources} $<TARGET_OBJECTS:php_bridge>)
 add_dependencies(loader offsets)
 
 target_include_directories(loader PRIVATE src "${MAMMOTH_GENERATED_DIR}")
-target_compile_definitions(loader PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
-target_compile_options(loader PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(loader PRIVATE php safetyhook::safetyhook)
+target_include_directories(loader SYSTEM PRIVATE libraries/imgui libraries/imgui/backends)
+target_compile_definitions(loader PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
+    # a plugin's ImGui mistake is recovered from at the end of the frame, never an abort inside the game
+    "IM_ASSERT(_EXPR)=((void)(_EXPR))")
+set_source_files_properties(${loader_sources} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wpedantic")
+target_link_libraries(loader PRIVATE php safetyhook::safetyhook d3d12 dxgi d3dcompiler dwmapi)
 # no libstdc++ or libgcc dlls to ship
 target_link_options(loader PRIVATE -static -s)
 

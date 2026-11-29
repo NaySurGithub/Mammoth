@@ -83,6 +83,11 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_hook_remove, 0, 1, IS_VOID, 0)
 ZEND_ARG_TYPE_INFO(0, id, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_imgui, 0, 2, IS_ARRAY, 0)
+ZEND_ARG_TYPE_INFO(0, op, IS_LONG, 0)
+ZEND_ARG_TYPE_INFO(0, arguments, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_set_dispatcher, 0, 1, IS_VOID, 0)
 ZEND_ARG_TYPE_INFO(0, dispatcher, IS_CALLABLE, 0)
 ZEND_END_ARG_INFO()
@@ -252,6 +257,81 @@ static ZEND_FUNCTION(mammoth_hook_remove) {
     host.hook_remove((int)id);
 }
 
+static ZEND_FUNCTION(mammoth_imgui) {
+    zend_long op = 0;
+    HashTable* arguments = NULL;
+    ZEND_PARSE_PARAMETERS_START(2, 2)
+    Z_PARAM_LONG(op)
+    Z_PARAM_ARRAY_HT(arguments)
+    ZEND_PARSE_PARAMETERS_END();
+
+    const uint32_t count = zend_hash_num_elements(arguments);
+    MammothValue* values = count > 0 ? emalloc(sizeof(MammothValue) * count) : NULL;
+    uint32_t index = 0;
+    zval* argument = NULL;
+    ZEND_HASH_FOREACH_VAL(arguments, argument) {
+        MammothValue* value = &values[index++];
+        memset(value, 0, sizeof(*value));
+        ZVAL_DEREF(argument);
+        switch (Z_TYPE_P(argument)) {
+        case IS_TRUE:
+        case IS_FALSE:
+            value->type = MAMMOTH_VALUE_BOOL;
+            value->integer = Z_TYPE_P(argument) == IS_TRUE;
+            break;
+        case IS_LONG:
+            value->type = MAMMOTH_VALUE_INT;
+            value->integer = Z_LVAL_P(argument);
+            break;
+        case IS_DOUBLE:
+            value->type = MAMMOTH_VALUE_FLOAT;
+            value->number = Z_DVAL_P(argument);
+            break;
+        case IS_STRING:
+            value->type = MAMMOTH_VALUE_STRING;
+            value->text = Z_STRVAL_P(argument);
+            value->length = Z_STRLEN_P(argument);
+            break;
+        default:
+            value->type = MAMMOTH_VALUE_NULL;
+            break;
+        }
+    }
+    ZEND_HASH_FOREACH_END();
+
+    const MammothValue* results = NULL;
+    size_t result_count = 0;
+    const char* error = host.imgui((int)op, values, count, &results, &result_count);
+    if (values != NULL) {
+        efree(values);
+    }
+    if (error != NULL) {
+        zend_throw_error(NULL, "%s", error);
+        RETURN_THROWS();
+    }
+    array_init_size(return_value, (uint32_t)result_count);
+    for (size_t result = 0; result < result_count; ++result) {
+        const MammothValue* value = &results[result];
+        switch (value->type) {
+        case MAMMOTH_VALUE_BOOL:
+            add_next_index_bool(return_value, value->integer != 0);
+            break;
+        case MAMMOTH_VALUE_INT:
+            add_next_index_long(return_value, value->integer);
+            break;
+        case MAMMOTH_VALUE_FLOAT:
+            add_next_index_double(return_value, value->number);
+            break;
+        case MAMMOTH_VALUE_STRING:
+            add_next_index_stringl(return_value, value->text, value->length);
+            break;
+        default:
+            add_next_index_null(return_value);
+            break;
+        }
+    }
+}
+
 static ZEND_FUNCTION(mammoth_set_hook_dispatcher) {
     zend_fcall_info call;
     zend_fcall_info_cache cache;
@@ -296,6 +376,7 @@ static const zend_function_entry native_functions[] = {
     NATIVE(call, arginfo_call)
     NATIVE(hook_add, arginfo_hook_add)
     NATIVE(hook_remove, arginfo_hook_remove)
+    NATIVE(imgui, arginfo_imgui)
     NATIVE(set_hook_dispatcher, arginfo_set_dispatcher)
     NATIVE(set_dispatcher, arginfo_set_dispatcher)
     ZEND_FE_END

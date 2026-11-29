@@ -1,5 +1,7 @@
 #pragma once
 
+#include <windows.h>
+
 // the game's main window, subclassed: no offsets, it survives game updates
 namespace mammoth::game::window {
 
@@ -40,6 +42,8 @@ struct Listeners {
     void (*startup)();
     // 20 times a second, in menus too
     void (*tick)();
+    // every message first; true keeps it from the game and from the listeners below
+    bool (*message)(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
     // true swallows the key, the game never sees it; ignored for releases
     bool (*key)(const Key& key);
     // true swallows the press or the scroll; ignored for releases
@@ -54,6 +58,9 @@ bool install(const Listeners& listeners);
 
 // any thread; the uninject listener runs once the current message is done
 void request_uninject();
+
+// null until install() found it
+HWND handle();
 
 // window thread; false when another subclass sits on top of ours and the procedure can't be put back
 bool uninstall();

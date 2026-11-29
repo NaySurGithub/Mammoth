@@ -1,0 +1,6 @@
+name: Overlay
+main: example\overlay\Main
+version: 1.0.0
+api: 1.0.0
+author: Mammoth
+description: Draws a small HUD, and F8 opens an ImGui window with a bit of everything.

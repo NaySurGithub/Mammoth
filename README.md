@@ -117,6 +117,26 @@ your own chat, and a cancelled action never reaches the server.
 | `mammoth\event\input`  | keys pressed, held and released, mouse buttons                   |
 | `mammoth\event\game`   | ticks and screen changes                                          |
 
+## Drawing with ImGui
+
+Plugins draw on top of the game with the whole Dear ImGui API, in a `RenderEvent`, with the same names as in C++:
+
+```php
+public function onRender(RenderEvent $event): void {
+    if (ImGui::Begin('My plugin', $this->open)) {
+        ImGui::SliderFloat('Speed', $this->speed, 0.0, 10.0);
+        if (ImGui::Button('Reset')) {
+            $this->speed = 1.0;
+        }
+    }
+    ImGui::End();
+    ImGui::GetForegroundDrawList()->AddText([10, 10], ImGui::Col32(255, 255, 255), 'Hello');
+}
+```
+
+References are written back, vectors and colors are arrays like `[x, y]` and `[r, g, b, a]`, and every ImGui enum
+is a class in `mammoth\imgui`. While the mouse is over a window or a text field has focus, the game doesn't get it.
+
 ## Going past the API
 
 What the API doesn't cover yet, a plugin can still reach. `mammoth\unsafe\Memory` reads and writes the game's
