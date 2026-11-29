@@ -168,6 +168,7 @@ entity doesn't have, like an item's health, is null.
 | Armor | `getArmorInventory()`: helmet, chestplate, leggings and boots, null where nothing is worn |
 | Effects | `getEffects()`, `getEffect()`: each an `Effect` with its vanilla name, level and ticks left |
 | Open container | `getOpenContainer()`: the chest, furnace or inventory on screen, its `getCollections()`, `getItems()` and block position (null for your inventory); `shiftClick()`, `swap()`, `drop()`, `close()` click like you do, on the screen's next tick |
+| Movement keys | `getMoveKeys()`: the `MoveKey`s down this update; `setMoveKey()` holds forward, back, left, right, sneak or sprint down or up, null gives it back to the keyboard |
 | Reach | `setReach()`, `getReach()`: how far you hit entities; a server keeps its own limit |
 | Hitboxes | `Hitboxes::set()`, `setForType()`, `setForMobs()`, `reset()`: the boxes your client aims and hits with |
 | The game | `Game::setBrightness()` for fullbright, `getFieldOfView()`, `setFieldOfView()`, `getPlayerList()`, `setTimer()` for the game's speed |

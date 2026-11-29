@@ -330,6 +330,18 @@
         "JumpPressedBits": {
             "value": "0x4000000",
             "about": "the press edge the game jumps on"
+        },
+        "ForwardBits": {
+            "value": "0x2000"
+        },
+        "BackBits": {
+            "value": "0x4000"
+        },
+        "LeftBits": {
+            "value": "0x8000"
+        },
+        "RightBits": {
+            "value": "0x10000"
         }
     },
     "Attributes": {

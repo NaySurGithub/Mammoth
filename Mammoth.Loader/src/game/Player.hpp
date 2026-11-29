@@ -20,11 +20,27 @@ struct Attribute {
     float max;
 };
 
-// a key the player can hold: sneak and sprint
+// a key the player can hold
 enum class Hold {
     Sneak,
     Sprint,
+    Forward,
+    Back,
+    Left,
+    Right,
 };
+
+// the movement keys down this update, as MoveKey bits
+enum MoveKey : std::uint32_t {
+    MoveForward = 1,
+    MoveBack = 2,
+    MoveLeft = 4,
+    MoveRight = 8,
+    MoveJump = 16,
+    MoveSneak = 32,
+    MoveSprint = 64,
+};
+std::uint32_t move_keys(std::uintptr_t player);
 
 // feet position, the bottom of the bounding box
 std::optional<std::array<float, 3>> position(std::uintptr_t player);

@@ -64,6 +64,8 @@ final class LocalPlayer {
     private const EFFECTS = 50;
     private const ARMOR = 51;
     private const CONTAINER_SCREEN = 52;
+    private const MOVE_KEYS = 57;
+    private const HOLD_MOVE = 58;
     // what each entity takes in NEARBY_ENTITIES' result
     private const ENTITY_FIELDS = 23;
 
@@ -184,6 +186,34 @@ final class LocalPlayer {
      */
     public function setSprinting(?bool $sprinting): void {
         self::call(self::HOLD_SPRINT, [$sprinting]);
+    }
+
+    /**
+     * the movement keys down this update, the keyboard's and the held ones alike
+     *
+     * @return list<MoveKey>
+     */
+    public function getMoveKeys(): array {
+        $bits = self::call(self::MOVE_KEYS)[0] ?? 0;
+        return array_values(array_filter(MoveKey::cases(), fn(MoveKey $key) => is_int($bits) && ($bits & $key->value) !== 0));
+    }
+
+    /**
+     * holds a movement key down, or up, until called again; null gives it back to the keyboard.
+     * jump is pressed with jump(), it is no key to hold
+     */
+    public function setMoveKey(MoveKey $key, ?bool $held): void {
+        match ($key) {
+            MoveKey::SNEAK => $this->setSneaking($held),
+            MoveKey::SPRINT => $this->setSprinting($held),
+            MoveKey::JUMP => throw new \InvalidArgumentException('jump() jumps, the jump key is not held'),
+            default => self::call(self::HOLD_MOVE, [match ($key) {
+                MoveKey::FORWARD => 0,
+                MoveKey::BACK => 1,
+                MoveKey::LEFT => 2,
+                MoveKey::RIGHT => 3,
+            }, $held]),
+        };
     }
 
     /**

@@ -67,6 +67,9 @@ std::optional<bool> held_sprint;
 // a key handed back while held down is let go once, then the keyboard owns it again
 bool release_sneak = false;
 bool release_sprint = false;
+// forward, back, left, right: held like sprint, pressed on every update while held
+std::array<std::optional<bool>, 4> held_moves;
+std::array<bool, 4> release_moves{};
 
 std::optional<std::uintptr_t> find(std::uintptr_t player, std::uint32_t hash, int size) {
     return size > 0 ? entity::component(player, hash, static_cast<std::size_t>(size)) : std::nullopt;
@@ -269,6 +272,25 @@ bool jump(std::uintptr_t player) {
     return true;
 }
 
+std::uint32_t move_keys(std::uintptr_t player) {
+    const auto& input = offsets::get().MoveInput;
+    const auto component = find(player, kMoveInput, offsets::get().Components.MoveInputSize);
+    const auto raw = component ? memory::read<std::uint32_t>(*component + input.RawState) : std::nullopt;
+    if (!raw) {
+        return 0;
+    }
+    const auto down = [&](std::int64_t bits) { return bits != 0 && (*raw & static_cast<std::uint32_t>(bits)) != 0; };
+    std::uint32_t keys = 0;
+    keys |= down(input.ForwardBits) ? std::uint32_t{MoveForward} : 0U;
+    keys |= down(input.BackBits) ? std::uint32_t{MoveBack} : 0U;
+    keys |= down(input.LeftBits) ? std::uint32_t{MoveLeft} : 0U;
+    keys |= down(input.RightBits) ? std::uint32_t{MoveRight} : 0U;
+    keys |= down(input.JumpBits) ? std::uint32_t{MoveJump} : 0U;
+    keys |= down(input.SneakBits) ? std::uint32_t{MoveSneak} : 0U;
+    keys |= down(input.SprintBits) ? std::uint32_t{MoveSprint} : 0U;
+    return keys;
+}
+
 bool sneaking(std::uintptr_t player) {
     return flag(player, offsets::get().ActorFlags.Sneaking);
 }
@@ -278,6 +300,14 @@ bool sprinting(std::uintptr_t player) {
 }
 
 void hold(Hold key, std::optional<bool> held) {
+    if (key != Hold::Sneak && key != Hold::Sprint) {
+        const auto index = static_cast<std::size_t>(key) - static_cast<std::size_t>(Hold::Forward);
+        if (!held && held_moves[index].value_or(false)) {
+            release_moves[index] = true;
+        }
+        held_moves[index] = held;
+        return;
+    }
     std::optional<bool>& current = key == Hold::Sneak ? held_sneak : held_sprint;
     if (!held && current.value_or(false)) {
         (key == Hold::Sneak ? release_sneak : release_sprint) = true;
@@ -491,6 +521,15 @@ void update(std::uintptr_t player, float* turn) {
     }
     if (held_sprint || std::exchange(release_sprint, false)) {
         press(player, static_cast<std::uint32_t>(input.SprintBits), held_sprint.value_or(false));
+    }
+    const std::array<std::uint32_t, 4> move_bits{static_cast<std::uint32_t>(input.ForwardBits),
+                                                  static_cast<std::uint32_t>(input.BackBits),
+                                                  static_cast<std::uint32_t>(input.LeftBits),
+                                                  static_cast<std::uint32_t>(input.RightBits)};
+    for (std::size_t index = 0; index < move_bits.size(); ++index) {
+        if (held_moves[index] || std::exchange(release_moves[index], false)) {
+            press(player, move_bits[index], held_moves[index].value_or(false));
+        }
     }
     if (!breaking.active) {
         return;

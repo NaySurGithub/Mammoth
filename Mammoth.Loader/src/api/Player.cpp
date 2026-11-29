@@ -367,6 +367,17 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
     case Op::ContainerClose:
         game::container::close();
         return true;
+    case Op::MoveKeys:
+        out.integer(game::player::move_keys(self));
+        return true;
+    case Op::HoldMove: {
+        const auto key = in.integer();
+        if (key < 0 || key > 3) {
+            return false;
+        }
+        game::player::hold(static_cast<game::player::Hold>(static_cast<int>(game::player::Hold::Forward) + key), held(in));
+        return true;
+    }
     case Op::Effects:
         for (const auto& effect : game::player::effects(self)) {
             out.integer(effect.id);

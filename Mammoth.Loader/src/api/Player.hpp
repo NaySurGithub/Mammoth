@@ -87,6 +87,10 @@ enum class Op : int {
     // collection, slot, whole stack
     ContainerDrop = 55,
     ContainerClose = 56,
+    // the MoveKey bits down this update
+    MoveKeys = 57,
+    // key (0 forward, 1 back, 2 left, 3 right), then null or a bool like HoldSneak
+    HoldMove = 58,
 };
 
 // window thread; null on success, otherwise why the call failed
