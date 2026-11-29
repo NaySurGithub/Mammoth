@@ -29,8 +29,8 @@
             "about": "(client) -> BlockSource*: the local player's dimension"
         },
         "MinecraftGame": {
-            "field": "0x1A8",
-            "about": "the MinecraftGame running this client"
+            "field": "0x1C8",
+            "about": "the MinecraftGame running this client (0x1A8 in 26.52)"
         },
         "IsPlaying": {
             "vtable": "0x4E0",
@@ -164,14 +164,14 @@
     },
     "MinecraftGame": {
         "MultiplayerServiceManager": {
-            "field": "0x15B0",
-            "about": "Social::MultiplayerServiceManager, what the current session is connected to"
+            "field": "0x1630",
+            "about": "Social::MultiplayerServiceManager, what the current session is connected to (0x15B0 in 26.52)"
         }
     },
     "MultiplayerServiceManager": {
         "Hosting": {
             "field": "0x148",
-            "about": "byte, set while this client hosts the world: singleplayer"
+            "about": "byte, bit 0 set while this client hosts the world: singleplayer"
         },
         "Realm": {
             "field": "0x58",

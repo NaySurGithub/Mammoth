@@ -56,7 +56,7 @@ Session session() {
     if (!service || *service == 0) {
         return Session::None;
     }
-    if (memory::read<std::uint8_t>(*service + MultiplayerServiceManager::Hosting).value_or(0) != 0) {
+    if ((memory::read<std::uint8_t>(*service + MultiplayerServiceManager::Hosting).value_or(0) & 1) != 0) {
         return Session::Singleplayer;
     }
     const auto realm = memory::read<std::uintptr_t>(*service + MultiplayerServiceManager::Realm);
