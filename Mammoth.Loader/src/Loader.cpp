@@ -15,6 +15,7 @@
 #include "game/Player.hpp"
 #include "game/Reach.hpp"
 #include "game/Tick.hpp"
+#include "game/Timer.hpp"
 #include "game/Window.hpp"
 #include "link/Link.hpp"
 #include "php/Runtime.hpp"
@@ -335,6 +336,7 @@ void on_update(std::uintptr_t local_player, float* turn) {
     // after the event, so a plugin's own turn isn't cancelled by another plugin's PlayerTurnEvent
     game::player::update(local_player, turn);
     game::hitbox::update(local_player);
+    game::timer::update();
 }
 
 DWORD WINAPI unload(LPVOID) {
@@ -352,6 +354,7 @@ void uninject() {
     log::info("uninjecting");
     link::stop();
     game::reach::uninstall();
+    game::timer::uninstall();
     game::options::uninstall();
     if (game::client::in_world()) {
         game::hitbox::reset(game::client::local_player());

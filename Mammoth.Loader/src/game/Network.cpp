@@ -13,6 +13,7 @@
 
 #include <array>
 #include <atomic>
+#include <cstdint>
 #include <cstring>
 
 namespace mammoth::game::network {
@@ -38,6 +39,11 @@ std::array<std::byte, kIdentifierSize> route_identifier{};
 // the thread whose current packet is dropped: set on its bytes, read where its handler would run, both on that
 // thread and in that order; singleplayer's server receives on a thread of its own
 std::atomic<DWORD> dropping{0};
+// the client's packet handler and the server's identifier, as the last packet the client handled had them; client
+// thread only. the handler changes with the world, the next packet brings the new one
+std::uintptr_t client_handler = 0;
+std::array<std::byte, kIdentifierSize> client_source{};
+bool client_source_known = false;
 
 // low 10 bits of the header varint, the rest are sub-client ids
 int packet_id(std::string_view buffer) {
@@ -90,7 +96,22 @@ void on_dispatch(safetyhook::Context& context) {
     DWORD expected = GetCurrentThreadId();
     if (dropping.compare_exchange_strong(expected, 0, std::memory_order_relaxed)) {
         context.rcx = 0;
+        return;
     }
+    // the receive loop keeps the handler it hands every packet to, and the sender's identifier, in its frame
+    const auto& frame = offsets::get().ReceiveFrame;
+    if (context.rcx == 0 || frame.Handler == 0 || !client_thread()) {
+        return;
+    }
+    // the frame is this thread's own stack, readable as is; the identifier is copied once per handler, every packet
+    // goes through here
+    const auto handler = *reinterpret_cast<const std::uintptr_t*>(context.rbp + frame.Handler);
+    const auto source = *reinterpret_cast<const std::uintptr_t*>(context.rbp + frame.Source);
+    if (handler == 0 || source == 0 || (handler == client_handler && client_source_known)) {
+        return;
+    }
+    client_source_known = memory::read(source, client_source.data(), client_source.size());
+    client_handler = client_source_known ? handler : 0;
 }
 
 }
@@ -106,6 +127,37 @@ void install(SendListener on_send_packet, ReceiveListener on_receive_packet, boo
         hook::mid_at(receive_hook, offsets::get().NetworkSystem.ReceiveBuffer, &on_receive);
         hook::mid_at(dispatch_hook, offsets::get().NetworkSystem.DispatchCheck, &on_dispatch);
     }
+}
+
+bool deliver_level_event(int event, const std::array<float, 3>& position) {
+    const auto& layout = offsets::get().LevelEventPacket;
+    if (!client_source_known || client_handler == 0 || layout.HandlerSlot == 0 ||
+        !Image::current().matches(offsets::get().MinecraftPackets.CreatePacket)) {
+        return false;
+    }
+    const auto vtable = memory::read<std::uintptr_t>(client_handler);
+    const auto handle = vtable ? memory::read<std::uintptr_t>(*vtable + layout.HandlerSlot) : std::nullopt;
+    if (!handle || !Image::current().contains_code(*handle)) {
+        return false;
+    }
+    using CreatePacket = void (*)(SharedPacket* out, int id);
+    SharedPacket created;
+    reinterpret_cast<CreatePacket>(Image::current().resolve(offsets::get().MinecraftPackets.CreatePacket.rva))(
+        &created, layout.Id);
+    if (created.packet == nullptr) {
+        return false;
+    }
+    const auto packet = reinterpret_cast<std::uintptr_t>(created.packet);
+    const auto id = static_cast<std::int32_t>(event);
+    const bool written = memory::write(packet + layout.EventId, id) && memory::write(packet + layout.Position, position);
+    if (written) {
+        using Handle = void (*)(std::uintptr_t handler, const void* source, std::uintptr_t packet);
+        reinterpret_cast<Handle>(*handle)(client_handler, client_source.data(), packet);
+    }
+    if (created.count != nullptr) {
+        created.count->release();
+    }
+    return written;
 }
 
 // a fresh packet of the right id carries the send, since the game reads its reliability and observers watch it;

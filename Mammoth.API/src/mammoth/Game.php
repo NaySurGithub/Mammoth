@@ -27,6 +27,7 @@ final class Game {
     private const FIELD_OF_VIEW = 33;
     private const SET_FIELD_OF_VIEW = 34;
     private const PLAYER_LIST = 35;
+    private const SET_TIMER = 37;
 
     private static ?Game $instance = null;
 
@@ -193,6 +194,14 @@ final class Game {
      */
     public function setFieldOfView(float $degrees): bool {
         return (bool) (self::player(self::SET_FIELD_OF_VIEW, [$degrees])[0] ?? false);
+    }
+
+    /**
+     * how fast your client simulates: 2 runs everything twice as fast, 1 is the game's own speed. it goes through the
+     * time scale a server can set, so a server that checks movement sees you move faster. only in a world
+     */
+    public function setTimer(float $speed): bool {
+        return self::player(self::SET_TIMER, [$speed]) !== null;
     }
 
     /**

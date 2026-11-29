@@ -54,6 +54,8 @@ enum class Op : int {
     PlayerList = 35,
     // per slot: name, count, aux, damage, max damage, block; null for an empty slot
     Inventory = 36,
+    // the simulation speed, 1 the game's own
+    SetTimer = 37,
 };
 
 // window thread; null on success, otherwise why the call failed

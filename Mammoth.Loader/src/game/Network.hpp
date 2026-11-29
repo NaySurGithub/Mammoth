@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -24,6 +25,10 @@ void install(SendListener on_send, ReceiveListener on_receive, bool (*is_client_
 
 // client thread; false until the client sent a packet of its own, so outside a world or server
 bool send(std::string_view buffer);
+
+// client thread: a LevelEventPacket handed to the client's own handler, as if the server sent it; false until the
+// client handled a packet from its server
+bool deliver_level_event(int event, const std::array<float, 3>& position);
 
 // switches the hooks off; their trampolines are only freed with the module
 void uninstall();

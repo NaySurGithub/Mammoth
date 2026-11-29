@@ -465,5 +465,36 @@
             "field": "0x28",
             "about": "the player's name, from the map's key and value pair"
         }
+    },
+    "ReceiveFrame": {
+        "Handler": {
+            "field": "0x468",
+            "about": "[rbp + this] at DispatchCheck: the client's packet handler; Cortisol 26.63, checked live on 1.26.65.1"
+        },
+        "Source": {
+            "field": "0x490",
+            "about": "[rbp + this] at DispatchCheck: the sender's NetworkIdentifier*"
+        }
+    },
+    "LevelEventPacket": {
+        "Id": {
+            "value": "0x19"
+        },
+        "EventId": {
+            "field": "0x30",
+            "about": "int32 event id"
+        },
+        "Position": {
+            "field": "0x34",
+            "about": "{x, y, z}; SimTimeScale reads its scale from x"
+        },
+        "HandlerSlot": {
+            "vtable": "0x6C8",
+            "about": "the client handler's handle(const NetworkIdentifier&, const LevelEventPacket&)"
+        },
+        "SimTimeScale": {
+            "value": "3007",
+            "about": "the event that sets how fast the client simulates"
+        }
     }
 }

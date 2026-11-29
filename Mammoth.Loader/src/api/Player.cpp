@@ -8,6 +8,7 @@
 #include "game/Player.hpp"
 #include "game/PlayerList.hpp"
 #include "game/Reach.hpp"
+#include "game/Timer.hpp"
 #include "render/ImGuiBridge.hpp"
 
 #include <algorithm>
@@ -299,6 +300,9 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
             out.integer(item->max_damage);
             out.boolean(item->block);
         }
+        return true;
+    case Op::SetTimer:
+        game::timer::set(in.number());
         return true;
     case Op::Component: {
         const std::string type = in.string();

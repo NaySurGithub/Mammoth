@@ -159,13 +159,15 @@ entity doesn't have, like an item's health, is null.
 | Inventory | `getInventory()`, `getHeldItem()`, each an `Item` with its name, count, meta and durability |
 | Reach | `setReach()`, `getReach()`: how far you hit entities; a server keeps its own limit |
 | Hitboxes | `Hitboxes::set()`, `setForType()`, `setForMobs()`, `reset()`: the boxes your client aims and hits with |
-| The game | `Game::setBrightness()` for fullbright, `getFieldOfView()`, `setFieldOfView()`, `getPlayerList()` |
+| The game | `Game::setBrightness()` for fullbright, `getFieldOfView()`, `setFieldOfView()`, `getPlayerList()`, `setTimer()` for the game's speed |
 
 ### Drawing in the world
 
 `mammoth\render\World` projects through the game's own camera, in a `RenderEvent`: `toScreen()`, `drawLine()`,
 `drawBox()`, `drawFilledBox()`, `drawText()`, and `drawEntityBox()`, which draws an entity's hitbox where the frame
 shows it, between two ticks, so it doesn't trail behind a moving mob.
+
+`Mammoth.Examples/EntityView` draws every entity around you with its name and health.
 
 ```php
 public function onRender(RenderEvent $event): void {
