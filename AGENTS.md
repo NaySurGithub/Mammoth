@@ -17,6 +17,7 @@ the game, hooks its functions and embeds the PHP interpreter; plugins use the Po
 - **Build system:** CMake, dependencies pulled with `FetchContent` (PHP 8.4 ZTS x64, SafetyHook).
 - **Platforms:** the Windows game, natively or through Wine on macOS.
 - **Branches:** pull requests target `main`.
+- **License:** LGPL-3.0.
 
 ---
 

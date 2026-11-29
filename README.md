@@ -147,4 +147,6 @@ Everything that ships lands in `build/dist`.
 
 ## License
 
+Mammoth is licensed under the [GNU LGPL v3.0](LICENSE), which supplements the [GNU GPL v3.0](COPYING). Plugins are
+your own and can use any license. Mammoth ships PHP under the [PHP License](https://www.php.net/license/).
 Mammoth is not affiliated with or approved by Mojang. All trademarks belong to their owners.

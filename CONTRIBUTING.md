@@ -158,6 +158,15 @@ AI tools are allowed. Hiding them, or submitting their output unread, is not.
 
 ---
 
+## ⚖️ Licensing
+
+- Contributions are licensed under the **[LGPL-3.0](LICENSE)**, like the rest of Mammoth.
+- Do not copy code from projects with an incompatible license.
+- If your contribution is derived from another open-source project, name the source and its license in the pull
+  request.
+
+---
+
 ## 🤝 Conduct
 
 - Be kind, patient and constructive, especially with newcomers.
