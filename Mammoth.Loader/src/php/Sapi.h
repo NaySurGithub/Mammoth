@@ -31,6 +31,7 @@ typedef struct MammothPhpHost {
     // mammoth\native\* functions
     void (*plugin_log)(int level, const char* text, size_t length);
     void (*listen)(int event, bool listening);
+    bool (*available)(int event);
     void (*send_message)(const char* text, size_t length);
     bool (*in_world)(void);
     bool (*grab_cursor)(void);

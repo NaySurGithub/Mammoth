@@ -29,6 +29,10 @@ ZEND_ARG_TYPE_INFO(0, event, IS_LONG, 0)
 ZEND_ARG_TYPE_INFO(0, listening, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_available, 0, 1, _IS_BOOL, 0)
+ZEND_ARG_TYPE_INFO(0, event, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_send_message, 0, 1, IS_VOID, 0)
 ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
 ZEND_END_ARG_INFO()
@@ -102,6 +106,14 @@ static ZEND_FUNCTION(mammoth_listen) {
     Z_PARAM_BOOL(listening)
     ZEND_PARSE_PARAMETERS_END();
     host.listen((int)event, listening);
+}
+
+static ZEND_FUNCTION(mammoth_available) {
+    zend_long event = 0;
+    ZEND_PARSE_PARAMETERS_START(1, 1)
+    Z_PARAM_LONG(event)
+    ZEND_PARSE_PARAMETERS_END();
+    RETURN_BOOL(host.available((int)event));
 }
 
 static ZEND_FUNCTION(mammoth_send_message) {
@@ -267,6 +279,7 @@ static ZEND_FUNCTION(mammoth_set_dispatcher) {
 static const zend_function_entry native_functions[] = {
     NATIVE(log, arginfo_log)
     NATIVE(listen, arginfo_listen)
+    NATIVE(available, arginfo_available)
     NATIVE(send_message, arginfo_send_message)
     NATIVE(in_world, arginfo_in_world)
     NATIVE(grab_cursor, arginfo_cursor)

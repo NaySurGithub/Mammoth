@@ -19,7 +19,8 @@ using ReceiveListener = bool (*)(const Packet& packet);
 
 // both run on the thread the game sends or handles the packet on; packets sent on the client thread give send()
 // its route to the server
-bool install(SendListener on_send, ReceiveListener on_receive, bool (*is_client_thread)());
+// each hook goes in only if its code matches this build
+void install(SendListener on_send, ReceiveListener on_receive, bool (*is_client_thread)());
 
 // client thread; false until the client sent a packet of its own, so outside a world or server
 bool send(std::string_view buffer);

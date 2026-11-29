@@ -19,7 +19,8 @@ struct Listeners {
                   int face);
 };
 
-bool install(const Listeners& listeners);
+// each hook goes in only if its code matches this build
+void install(const Listeners& listeners);
 
 // game thread, in a world: placing goes through the region's setBlock, only reachable from a live region
 void prepare(std::uintptr_t local_player);

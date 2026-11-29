@@ -82,6 +82,9 @@ void stop();
 // any thread; false while no plugin handles the event, so it is never built
 bool listening(Event event);
 
+// before start(): an event whose game code changed in this build is never raised
+void set_available(Event event, bool available);
+
 // the thread php started on, the only one dispatch may run on
 bool on_php_thread();
 

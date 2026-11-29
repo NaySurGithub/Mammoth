@@ -11,7 +11,8 @@ namespace mammoth::game::chat {
 using Listener = bool (*)(std::string_view text, std::optional<std::string>& replacement);
 
 // on_receive: a line about to show in the chat; on_send: a line the chat box is about to send
-bool install(Listener on_receive, Listener on_send);
+// each hook goes in only if its code matches this build
+void install(Listener on_receive, Listener on_send);
 
 // switches the hooks off; their trampolines are only freed with the module
 void uninstall();

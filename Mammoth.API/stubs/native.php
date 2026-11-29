@@ -16,6 +16,12 @@ function log(int $level, string $message): void {
 function listen(int $event, bool $listening): void {
 }
 
+/**
+ * false when the event's game code changed in this build: it's never raised
+ */
+function available(int $event): bool {
+}
+
 function send_message(string $message): void {
 }
 

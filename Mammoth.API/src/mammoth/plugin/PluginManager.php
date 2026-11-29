@@ -250,6 +250,11 @@ final class PluginManager {
         if (!$handler->plugin->isEnabled()) {
             throw new PluginException(sprintf('%s registered a handler while disabled', $handler->plugin->getName()));
         }
+        $id = array_search($event, NativeEvent::CLASSES, true);
+        if ($id !== false && !native\available($id)) {
+            $this->game->getLogger()->warning(sprintf('%s listens to %s, which this game version doesn\'t support',
+                $handler->plugin->getName(), (new \ReflectionClass($event))->getShortName()));
+        }
         $this->handlers[$event][] = $handler;
         $this->resolved = [];
         $this->updateNativeEvents();

@@ -1,5 +1,6 @@
 #include "game/GameMode.hpp"
 
+#include "game/Hook.hpp"
 #include "game/Image.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
@@ -101,25 +102,15 @@ std::uintptr_t on_attack(std::uintptr_t game_mode, std::uintptr_t target, std::u
     return attack_hook.call<std::uintptr_t>(game_mode, target, third, fourth);
 }
 
-template <typename Function>
-bool hook(safetyhook::InlineHook& hook, const offsets::Function& site, Function replacement) {
-    auto created = safetyhook::InlineHook::create(reinterpret_cast<void*>(Image::current().resolve(site.rva)),
-                                                  reinterpret_cast<void*>(replacement));
-    if (!created) {
-        return false;
-    }
-    hook = std::move(*created);
-    return true;
 }
 
-}
-
-bool install(const Listeners& listeners) {
+void install(const Listeners& listeners) {
     listening = listeners;
-    return hook(interact_hook, offsets::GameMode::BuildBlock, &on_build) &&
-        hook(break_hook, offsets::GameMode::StartDestroyBlock, &on_start_destroy) &&
-        hook(continue_hook, offsets::GameMode::ContinueDestroyBlock, &on_continue_destroy) &&
-        hook(attack_hook, offsets::GameMode::Attack, &on_attack);
+    hook::inline_at(interact_hook, offsets::GameMode::BuildBlock, reinterpret_cast<void*>(&on_build));
+    hook::inline_at(break_hook, offsets::GameMode::StartDestroyBlock, reinterpret_cast<void*>(&on_start_destroy));
+    hook::inline_at(continue_hook, offsets::GameMode::ContinueDestroyBlock,
+                    reinterpret_cast<void*>(&on_continue_destroy));
+    hook::inline_at(attack_hook, offsets::GameMode::Attack, reinterpret_cast<void*>(&on_attack));
 }
 
 void prepare(std::uintptr_t local_player) {

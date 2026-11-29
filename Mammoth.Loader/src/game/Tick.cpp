@@ -1,5 +1,6 @@
 #include "game/Tick.hpp"
 
+#include "game/Hook.hpp"
 #include "game/Image.hpp"
 #include "game/Offsets.hpp"
 
@@ -17,7 +18,7 @@ using Clock = std::chrono::steady_clock;
 constexpr auto kWorldTimeout = std::chrono::seconds(1);
 
 std::vector<Listener> listeners;
-safetyhook::MidHook hook;
+safetyhook::MidHook update_hook;
 std::atomic<Clock::rep> last_update{0};
 
 // mid hook at the entry: rcx is the local player, rdx its turn, and the rest of the signature never matters
@@ -35,18 +36,12 @@ void listen(Listener listener) {
     listeners.push_back(listener);
 }
 
-bool install() {
-    const auto site = Image::current().resolve(offsets::LocalPlayer::ApplyTurnDelta.rva);
-    auto created = safetyhook::MidHook::create(reinterpret_cast<void*>(site), &on_update);
-    if (!created) {
-        return false;
-    }
-    hook = std::move(*created);
-    return true;
+void install() {
+    hook::mid_at(update_hook, offsets::LocalPlayer::ApplyTurnDelta, &on_update);
 }
 
 void uninstall() {
-    (void)hook.disable();
+    (void)update_hook.disable();
 }
 
 bool in_world() {

@@ -22,6 +22,11 @@ std::string pending;
 Bindings bound{};
 std::array<std::atomic<bool>, kEventCount> listened{};
 std::atomic<std::thread::id> php_thread{};
+std::array<bool, kEventCount> available = [] {
+    std::array<bool, kEventCount> all{};
+    all.fill(true);
+    return all;
+}();
 std::optional<std::string> replacement;
 
 // echo and php's displayed errors end up here
@@ -59,8 +64,13 @@ void plugin_log(int level, const char* text, std::size_t length) {
 
 void listen(int event, bool listening) {
     if (event >= 0 && static_cast<std::size_t>(event) < kEventCount) {
-        listened[static_cast<std::size_t>(event)].store(listening, std::memory_order_relaxed);
+        const auto index = static_cast<std::size_t>(event);
+        listened[index].store(listening && available[index], std::memory_order_relaxed);
     }
+}
+
+bool event_available(int event) {
+    return event >= 0 && static_cast<std::size_t>(event) < kEventCount && available[static_cast<std::size_t>(event)];
 }
 
 void send_message(const char* text, std::size_t length) {
@@ -153,6 +163,7 @@ bool start(const std::filesystem::path& extension_dir, const Bindings& bindings)
         .log = &log_message,
         .plugin_log = &plugin_log,
         .listen = &listen,
+        .available = &event_available,
         .send_message = &send_message,
         .in_world = &in_world,
         .grab_cursor = &grab_cursor,
@@ -190,6 +201,10 @@ void stop() {
     for (std::atomic<bool>& event : listened) {
         event.store(false, std::memory_order_relaxed);
     }
+}
+
+void set_available(Event event, bool is_available) {
+    available[static_cast<std::size_t>(event)] = is_available;
 }
 
 bool listening(Event event) {

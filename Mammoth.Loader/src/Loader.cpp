@@ -31,11 +31,52 @@ constexpr DWORD kUnloadDelay = 500;
 
 HMODULE self = nullptr;
 
-void tell(const std::string& text) {
-    const int length = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-    std::wstring wide(static_cast<std::size_t>(length), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), length);
-    MessageBoxW(nullptr, wide.c_str(), L"Mammoth", MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
+// what a feature needs from the game; it stays off when any of that code changed in this build
+struct Needs {
+    std::string_view name;
+    std::vector<const offsets::Function*> code;
+};
+
+struct EventNeeds {
+    php::Event event;
+    Needs needs;
+};
+
+const std::vector<EventNeeds>& event_needs() {
+    using namespace offsets;
+    static const std::vector<EventNeeds> all{
+        {php::Event::PlayerTurn, {"PlayerTurnEvent", {&LocalPlayer::ApplyTurnDelta}}},
+        {php::Event::DataPacketReceive,
+         {"DataPacketReceiveEvent", {&NetworkSystem::ReceiveBuffer, &NetworkSystem::DispatchCheck}}},
+        {php::Event::DataPacketSend, {"DataPacketSendEvent", {&NetworkSystem::SendInternal}}},
+        {php::Event::ChatSend, {"ChatSendEvent", {&ChatScreen::SendChatMessage}}},
+        {php::Event::ChatReceive, {"ChatReceiveEvent", {&GuiData::DisplayClientMessage}}},
+        {php::Event::PlayerInteract, {"PlayerInteractEvent", {&GameMode::BuildBlock}}},
+        {php::Event::BlockBreak, {"BlockBreakEvent", {&GameMode::StartDestroyBlock, &GameMode::ContinueDestroyBlock}}},
+        {php::Event::PlayerAttack, {"PlayerAttackEvent", {&GameMode::Attack}}},
+        {php::Event::BlockPlace, {"BlockPlaceEvent", {&GameMode::BuildBlock}}},
+    };
+    return all;
+}
+
+const std::vector<Needs>& feature_needs() {
+    using namespace offsets;
+    static const std::vector<Needs> all{
+        {"sendMessage() and the commands' replies", {&LocalPlayer::ApplyTurnDelta, &GuiData::DisplayClientMessage}},
+        {"the . commands", {&ChatScreen::SendChatMessage}},
+        {"sendDataPacket()", {&NetworkSystem::SendInternal, &MinecraftPackets::CreatePacket}},
+        {"getSession(), isPlaying(), the cursor and block names", {&LocalPlayer::ApplyTurnDelta}},
+    };
+    return all;
+}
+
+bool works(const game::Image& image, const Needs& needs) {
+    for (const offsets::Function* function : needs.code) {
+        if (!image.matches(*function)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 int session() {
@@ -258,15 +299,25 @@ void uninject() {
     }
 }
 
-// a changed prologue means another build or another mod's patch: hooking it would crash the game
-std::vector<std::string_view> changed_code(const game::Image& image) {
-    std::vector<std::string_view> changed;
+// a changed prologue means another build or another mod's patch: what needs it is turned off, the rest keeps going
+void check_build(const game::Image& image) {
     for (const offsets::Function& function : offsets::kCode) {
         if (!image.matches(function)) {
-            changed.push_back(function.name);
+            log::warning(std::format("{} doesn't match this build, it won't be hooked", function.name));
         }
     }
-    return changed;
+    for (const EventNeeds& event : event_needs()) {
+        const bool available = works(image, event.needs);
+        php::set_available(event.event, available);
+        if (!available) {
+            log::warning(std::format("{} is off on this build", event.needs.name));
+        }
+    }
+    for (const Needs& feature : feature_needs()) {
+        if (!works(image, feature)) {
+            log::warning(std::format("{} won't work on this build", feature.name));
+        }
+    }
 }
 
 }
@@ -279,38 +330,20 @@ void start(void* module) {
     const game::Image& image = game::Image::current();
     log::info(std::format("Mammoth loaded into Minecraft {} (offsets for {})", image.build(), offsets::kBuild));
 
-    const auto changed = changed_code(image);
-    for (const std::string_view name : changed) {
-        log::error(std::format("{} doesn't match this build", name));
-    }
-    if (!changed.empty()) {
-        tell(std::format("Mammoth is made for Minecraft {} and this is {}.\n\n"
-                         "Nothing was changed in the game and Mammoth unloaded itself. See logs/mammoth.log.",
-                         offsets::kBuild, image.build()));
-        FreeLibraryAndExitThread(self, 0);
-    }
+    check_build(image);
 
     game::tick::listen(&on_update);
     unsafe::hooks::listen(&on_custom_hook);
-    if (!game::tick::install()) {
-        log::error("couldn't hook the local player's update");
-        return;
-    }
-    if (!game::network::install(&on_send, &on_receive, &php::on_php_thread)) {
-        log::error("couldn't hook the network, packet events are off");
-    }
-    if (!game::chat::install(&on_chat_receive, &on_chat_send)) {
-        log::error("couldn't hook the chat, chat events are off");
-    }
+    game::tick::install();
+    game::network::install(&on_send, &on_receive, &php::on_php_thread);
+    game::chat::install(&on_chat_receive, &on_chat_send);
     const game::game_mode::Listeners actions{
         .interact = &on_interact,
         .break_block = &on_break,
         .attack = &on_attack,
         .place = &on_place,
     };
-    if (!game::game_mode::install(actions)) {
-        log::error("couldn't hook the game mode, interact, break and attack events are off");
-    }
+    game::game_mode::install(actions);
     const game::window::Listeners listeners{
         .startup = &boot,
         .key = &on_key,

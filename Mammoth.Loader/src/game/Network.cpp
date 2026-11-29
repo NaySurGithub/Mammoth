@@ -1,5 +1,6 @@
 #include "game/Network.hpp"
 
+#include "game/Hook.hpp"
 #include "game/Image.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
@@ -94,31 +95,24 @@ void on_dispatch(safetyhook::Context& context) {
 
 }
 
-bool install(SendListener on_send_packet, ReceiveListener on_receive_packet, bool (*is_client_thread)()) {
+void install(SendListener on_send_packet, ReceiveListener on_receive_packet, bool (*is_client_thread)()) {
     send_listener = on_send_packet;
     receive_listener = on_receive_packet;
     client_thread = is_client_thread;
-    const Image& image = Image::current();
-
-    auto send = safetyhook::InlineHook::create(
-        reinterpret_cast<void*>(image.resolve(offsets::NetworkSystem::SendInternal.rva)), &on_send);
-    auto receive = safetyhook::MidHook::create(
-        reinterpret_cast<void*>(image.resolve(offsets::NetworkSystem::ReceiveBuffer.rva)), &on_receive);
-    auto dispatch = safetyhook::MidHook::create(
-        reinterpret_cast<void*>(image.resolve(offsets::NetworkSystem::DispatchCheck.rva)), &on_dispatch);
-    if (!send || !receive || !dispatch) {
-        return false;
+    hook::inline_at(send_hook, offsets::NetworkSystem::SendInternal, reinterpret_cast<void*>(&on_send));
+    // a dropped packet is decided on its bytes and done where its handler runs: one without the other is no use
+    if (Image::current().matches(offsets::NetworkSystem::ReceiveBuffer) &&
+        Image::current().matches(offsets::NetworkSystem::DispatchCheck)) {
+        hook::mid_at(receive_hook, offsets::NetworkSystem::ReceiveBuffer, &on_receive);
+        hook::mid_at(dispatch_hook, offsets::NetworkSystem::DispatchCheck, &on_dispatch);
     }
-    send_hook = std::move(*send);
-    receive_hook = std::move(*receive);
-    dispatch_hook = std::move(*dispatch);
-    return true;
 }
 
 // a fresh packet of the right id carries the send, since the game reads its reliability and observers watch it;
 // the original function goes past every listener, so a plugin never sees its own packets come back
 bool send(std::string_view buffer) {
-    if (route_system == nullptr || buffer.empty() || !send_hook) {
+    if (route_system == nullptr || buffer.empty() || !send_hook ||
+        !Image::current().matches(offsets::MinecraftPackets::CreatePacket)) {
         return false;
     }
     using CreatePacket = void (*)(SharedPacket* out, int id);

@@ -1,5 +1,6 @@
 #include "game/Chat.hpp"
 
+#include "game/Hook.hpp"
 #include "game/Image.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
@@ -38,6 +39,9 @@ void display(GuiData* gui, const abi::String* message, const void* filtered, con
 }
 
 bool show(std::uintptr_t local_player, std::string_view text) {
+    if (!Image::current().matches(offsets::GuiData::DisplayClientMessage) && !display_hook) {
+        return false;
+    }
     const auto client = memory::read<std::uintptr_t>(local_player + offsets::LocalPlayer::Client);
     const auto vtable = client ? memory::read<std::uintptr_t>(*client) : std::nullopt;
     const auto getter =
@@ -87,24 +91,13 @@ std::uintptr_t on_send(std::uintptr_t model, const abi::String* message) {
     return send_hook.call<std::uintptr_t>(model, &replaced);
 }
 
-template <typename Function>
-bool hook(safetyhook::InlineHook& hook, const offsets::Function& site, Function replacement) {
-    auto created = safetyhook::InlineHook::create(reinterpret_cast<void*>(Image::current().resolve(site.rva)),
-                                                  reinterpret_cast<void*>(replacement));
-    if (!created) {
-        return false;
-    }
-    hook = std::move(*created);
-    return true;
 }
 
-}
-
-bool install(Listener on_receive, Listener on_send_message) {
+void install(Listener on_receive, Listener on_send_message) {
     receive_listener = on_receive;
     send_listener = on_send_message;
-    return hook(display_hook, offsets::GuiData::DisplayClientMessage, &on_display) &&
-        hook(send_hook, offsets::ChatScreen::SendChatMessage, &on_send);
+    hook::inline_at(display_hook, offsets::GuiData::DisplayClientMessage, reinterpret_cast<void*>(&on_display));
+    hook::inline_at(send_hook, offsets::ChatScreen::SendChatMessage, reinterpret_cast<void*>(&on_send));
 }
 
 void uninstall() {

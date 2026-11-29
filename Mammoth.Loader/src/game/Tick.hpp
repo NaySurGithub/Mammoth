@@ -11,7 +11,8 @@ using Listener = void (*)(std::uintptr_t local_player, float* turn);
 // register every listener before install()
 void listen(Listener listener);
 
-bool install();
+// only if the update's code matches this build
+void install();
 
 // switches the hook off; its trampoline is only freed with the module, a thread may still be inside
 void uninstall();
