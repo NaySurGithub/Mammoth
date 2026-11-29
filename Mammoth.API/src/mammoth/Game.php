@@ -149,7 +149,7 @@ final class Game {
     }
 
     /**
-     * frees the mouse from the game, like opening a menu does; false before a world was joined
+     * frees the mouse from the game, like opening a menu does, until grabCursor(); false before a world was joined
      */
     public function releaseCursor(): bool {
         return native\release_cursor();

@@ -314,6 +314,7 @@ void uninject() {
     game::network::uninstall();
     game::chat::uninstall();
     game::game_mode::uninstall();
+    game::client::uninstall();
     unsafe::hooks::remove_all();
     const bool overlay_gone = render::overlay::uninstall();
     const bool restored = game::window::uninstall();

@@ -25,8 +25,11 @@ Session session();
 // in a world with no menu or screen open over it
 bool playing();
 
-// false while no world was joined yet
+// false while no world was joined yet; a released mouse stays free until grab_cursor(), whatever the game does
 bool grab_cursor();
 bool release_cursor();
+
+// switches the grab hook off and gives the mouse back to the game
+void uninstall();
 
 }

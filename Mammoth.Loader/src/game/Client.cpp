@@ -4,6 +4,8 @@
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
 
+#include <safetyhook.hpp>
+
 #include <atomic>
 
 namespace mammoth::game::client {
@@ -11,6 +13,31 @@ namespace {
 
 std::atomic<std::uintptr_t> instance{0};
 std::atomic<std::uintptr_t> player{0};
+// a plugin freed the mouse: the game grabs it back every frame while you play, those grabs are ignored until a plugin
+// grabs it itself
+std::atomic<bool> freed{false};
+safetyhook::InlineHook grab_hook;
+
+void on_grab(std::uintptr_t client) {
+    if (freed.load(std::memory_order_relaxed)) {
+        return;
+    }
+    grab_hook.call<void>(client);
+}
+
+void hook_grab(std::uintptr_t client) {
+    const auto vtable = memory::read<std::uintptr_t>(client);
+    const auto function =
+        vtable ? memory::read<std::uintptr_t>(*vtable + offsets::get().ClientInstance.GrabCursor) : std::nullopt;
+    if (!function || !Image::current().contains_code(*function)) {
+        return;
+    }
+    auto created =
+        safetyhook::InlineHook::create(reinterpret_cast<void*>(*function), reinterpret_cast<void*>(&on_grab));
+    if (created) {
+        grab_hook = std::move(*created);
+    }
+}
 
 bool call(std::uintptr_t slot) {
     const std::uintptr_t client = instance.load(std::memory_order_relaxed);
@@ -33,6 +60,9 @@ void remember(std::uintptr_t local_player) {
     player.store(local_player, std::memory_order_relaxed);
     if (const auto client = memory::read<std::uintptr_t>(local_player + offsets::get().LocalPlayer.Client)) {
         instance.store(*client, std::memory_order_relaxed);
+        if (!grab_hook) {
+            hook_grab(*client);
+        }
     }
 }
 
@@ -68,11 +98,26 @@ Session session() {
 }
 
 bool grab_cursor() {
+    freed = false;
+    const std::uintptr_t client = instance.load(std::memory_order_relaxed);
+    if (grab_hook && client != 0) {
+        grab_hook.call<void>(client);
+        return true;
+    }
     return call(offsets::get().ClientInstance.GrabCursor);
 }
 
 bool release_cursor() {
-    return call(offsets::get().ClientInstance.ReleaseCursor);
+    if (!call(offsets::get().ClientInstance.ReleaseCursor)) {
+        return false;
+    }
+    freed = true;
+    return true;
+}
+
+void uninstall() {
+    freed = false;
+    (void)grab_hook.disable();
 }
 
 }
