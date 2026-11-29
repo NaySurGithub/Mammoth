@@ -29,6 +29,12 @@ function release_cursor(): bool {
 }
 
 /**
+ * only asks: the loader stops php once the current call is done
+ */
+function uninject(): void {
+}
+
+/**
  * @param callable(int, list<int|float>): bool $dispatcher returns whether the event was cancelled
  */
 function set_dispatcher(callable $dispatcher): void {

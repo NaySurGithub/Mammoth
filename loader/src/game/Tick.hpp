@@ -13,6 +13,9 @@ void listen(Listener listener);
 
 bool install();
 
+// switches the hook off; its trampoline is only freed with the module, a thread may still be inside
+void uninstall();
+
 // any thread; the local player updated in the last second
 bool in_world();
 

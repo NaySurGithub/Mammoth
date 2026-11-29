@@ -1,12 +1,13 @@
 #!/bin/sh
 # runs MammothLauncher.exe in the wine prefix the game runs in
-# usage: tools/wine/launch.sh [path/to/dist]
+# usage: tools/wine/launch.sh [--uninject]
+#   MAMMOTH_DIST        the dist folder, build/dist otherwise
 #   MAMMOTH_WINE        the wine binary, found from the running wineserver otherwise
 #   MAMMOTH_WINEPREFIX  the prefix, read from the running wineserver otherwise
 
 set -eu
 
-dist="${1:-$(cd "$(dirname "$0")/../.." && pwd)/build/dist}"
+dist="${MAMMOTH_DIST:-$(cd "$(dirname "$0")/../.." && pwd)/build/dist}"
 launcher="$dist/MammothLauncher.exe"
 if [ ! -f "$launcher" ]; then
     echo "no launcher at $launcher, build first" >&2
@@ -23,4 +24,4 @@ wine="${MAMMOTH_WINE:-$(dirname "$(ps -o command= -p "$server" | sed 's| *$||')"
 # ps prints the env space separated and the prefix has spaces: it ends at the next NAME=
 prefix="${MAMMOTH_WINEPREFIX:-$(ps eww -o command= -p "$server" | perl -ne 'print $1 if /WINEPREFIX=(.+?)(?= [A-Z_][A-Z0-9_]*=|$)/')}"
 
-WINEPREFIX="$prefix" WINEDEBUG=-all "$wine" "$launcher"
+WINEPREFIX="$prefix" WINEDEBUG=-all "$wine" "$launcher" "$@"

@@ -35,6 +35,9 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_cursor, 0, 0, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_uninject, 0, 0, IS_VOID, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_set_dispatcher, 0, 1, IS_VOID, 0)
 ZEND_ARG_TYPE_INFO(0, dispatcher, IS_CALLABLE, 0)
 ZEND_END_ARG_INFO()
@@ -84,6 +87,11 @@ static ZEND_FUNCTION(mammoth_release_cursor) {
     RETURN_BOOL(host.release_cursor());
 }
 
+static ZEND_FUNCTION(mammoth_uninject) {
+    ZEND_PARSE_PARAMETERS_NONE();
+    host.uninject();
+}
+
 static ZEND_FUNCTION(mammoth_set_dispatcher) {
     zend_fcall_info call;
     zend_fcall_info_cache cache;
@@ -101,8 +109,9 @@ static const zend_function_entry native_functions[] = {
             ZEND_NS_NAMED_FE("mammoth\\native", in_world, ZEND_FN(mammoth_in_world), arginfo_in_world)
                 ZEND_NS_NAMED_FE("mammoth\\native", grab_cursor, ZEND_FN(mammoth_grab_cursor), arginfo_cursor)
                     ZEND_NS_NAMED_FE("mammoth\\native", release_cursor, ZEND_FN(mammoth_release_cursor), arginfo_cursor)
-                        ZEND_NS_NAMED_FE("mammoth\\native", set_dispatcher, ZEND_FN(mammoth_set_dispatcher),
-                                         arginfo_set_dispatcher) ZEND_FE_END};
+                        ZEND_NS_NAMED_FE("mammoth\\native", uninject, ZEND_FN(mammoth_uninject), arginfo_uninject)
+                            ZEND_NS_NAMED_FE("mammoth\\native", set_dispatcher, ZEND_FN(mammoth_set_dispatcher),
+                                             arginfo_set_dispatcher) ZEND_FE_END};
 
 static size_t write_output(const char* text, size_t length) {
     host.write(text, length);

@@ -19,6 +19,11 @@
 namespace mammoth::loader {
 namespace {
 
+// long enough for a thread inside a disabled hook to leave it before the code goes away
+constexpr DWORD kUnloadDelay = 500;
+
+HMODULE self = nullptr;
+
 void tell(const std::string& text) {
     const int length = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
     std::wstring wide(static_cast<std::size_t>(length), L'\0');
@@ -33,6 +38,7 @@ void boot() {
         .in_world = &game::tick::in_world,
         .grab_cursor = &game::client::grab_cursor,
         .release_cursor = &game::client::release_cursor,
+        .uninject = &game::window::request_uninject,
     };
     if (!php::start(paths::php() / "ext", bindings)) {
         log::error("PHP failed to start");
@@ -79,6 +85,33 @@ void on_update(std::uintptr_t local_player, float* turn) {
     }
 }
 
+DWORD WINAPI unload(LPVOID) {
+    Sleep(kUnloadDelay);
+    FreeLibraryAndExitThread(self, 0);
+}
+
+// window thread, between two messages: never inside a php call
+void uninject() {
+    static bool done = false;
+    if (done) {
+        return;
+    }
+    done = true;
+    log::info("uninjecting");
+    game::tick::uninstall();
+    const bool restored = game::window::uninstall();
+    php::stop();
+    if (!restored) {
+        log::error("another mod subclassed the window after Mammoth: Mammoth stays loaded, switched off");
+        return;
+    }
+    log::info("Mammoth uninjected");
+    HANDLE thread = CreateThread(nullptr, 0, &unload, nullptr, 0, nullptr);
+    if (thread != nullptr) {
+        CloseHandle(thread);
+    }
+}
+
 // a changed prologue means another build or another mod's patch: hooking it would crash the game
 std::vector<std::string_view> changed_functions(const game::Image& image) {
     std::vector<std::string_view> changed;
@@ -93,6 +126,7 @@ std::vector<std::string_view> changed_functions(const game::Image& image) {
 }
 
 void start(void* module) {
+    self = static_cast<HMODULE>(module);
     paths::init(module);
     log::open(paths::logs() / "mammoth.log");
 
@@ -105,9 +139,9 @@ void start(void* module) {
     }
     if (!changed.empty()) {
         tell(std::format("Mammoth is made for Minecraft {} and this is {}.\n\n"
-                         "Nothing was changed in the game. See logs/mammoth.log for details.",
+                         "Nothing was changed in the game and Mammoth unloaded itself. See logs/mammoth.log.",
                          offsets::kBuild, image.build()));
-        return;
+        FreeLibraryAndExitThread(self, 0);
     }
 
     game::tick::listen(&on_update);
@@ -115,7 +149,12 @@ void start(void* module) {
         log::error("couldn't hook the local player's update");
         return;
     }
-    if (!game::window::install(&boot, &on_key)) {
+    const game::window::Listeners listeners{
+        .startup = &boot,
+        .key = &on_key,
+        .uninject = &uninject,
+    };
+    if (!game::window::install(listeners)) {
         log::error("couldn't find the game's window");
     }
 }

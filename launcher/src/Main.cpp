@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 namespace {
 
@@ -35,9 +36,46 @@ bool inject(mammoth::launcher::Process& game, const std::filesystem::path& home)
     return loaded && *loaded != 0;
 }
 
+struct Uninject {
+    DWORD process;
+    UINT message;
+    bool posted;
+};
+
+// only Mammoth's window procedure knows the message: the game's other windows ignore it
+BOOL CALLBACK post_uninject(HWND window, LPARAM context) {
+    auto& uninject = *reinterpret_cast<Uninject*>(context);
+    DWORD process = 0;
+    GetWindowThreadProcessId(window, &process);
+    if (process == uninject.process && PostMessageW(window, uninject.message, 0, 0)) {
+        uninject.posted = true;
+    }
+    return TRUE;
 }
 
-int wmain() {
+int uninject(const mammoth::launcher::Process& game) {
+    if (!game.has_module(kLoader)) {
+        std::fputs("Mammoth isn't loaded in this game.\n", stdout);
+        return 0;
+    }
+    Uninject uninject{
+        .process = game.id(),
+        .message = RegisterWindowMessageW(L"Mammoth.Uninject"),
+        .posted = false,
+    };
+    EnumWindows(&post_uninject, reinterpret_cast<LPARAM>(&uninject));
+    if (!uninject.posted) {
+        std::fputs("Couldn't reach the game's window.\n", stderr);
+        return 1;
+    }
+    std::fputs("Mammoth is leaving the game. See logs/mammoth.log.\n", stdout);
+    return 0;
+}
+
+}
+
+int wmain(int argc, wchar_t** argv) {
+    const bool uninjecting = argc > 1 && std::wstring_view(argv[1]) == L"--uninject";
     const std::filesystem::path home = own_directory();
     if (!std::filesystem::exists(home / kLoader)) {
         std::fputs("Mammoth.dll is missing, keep the launcher in the Mammoth folder.\n", stderr);
@@ -49,6 +87,9 @@ int wmain() {
         std::fputs("Minecraft isn't running. Start the game, then run the launcher again.\n", stderr);
         return 1;
     }
+    if (uninjecting) {
+        return uninject(*game);
+    }
     if (game->has_module(kLoader)) {
         std::fputs("Mammoth is already loaded in this game.\n", stdout);
         return 0;
@@ -57,6 +98,6 @@ int wmain() {
         std::fputs("Minecraft refused to load Mammoth. See logs/mammoth.log if it exists.\n", stderr);
         return 1;
     }
-    std::printf("Mammoth is loaded into Minecraft (process %lu). Join a world to start it.\n", game->id());
+    std::printf("Mammoth is loaded into Minecraft (process %lu).\n", game->id());
     return 0;
 }

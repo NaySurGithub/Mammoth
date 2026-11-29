@@ -45,6 +45,10 @@ bool install() {
     return true;
 }
 
+void uninstall() {
+    (void)hook.disable();
+}
+
 bool in_world() {
     const Clock::time_point updated{Clock::duration(last_update.load(std::memory_order_relaxed))};
     return updated.time_since_epoch().count() != 0 && Clock::now() - updated < kWorldTimeout;

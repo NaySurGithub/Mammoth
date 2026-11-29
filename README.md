@@ -1,4 +1,9 @@
 <p align="center">
+	<picture>
+		<source media="(prefers-color-scheme: dark)" srcset=".github/logo-white.png">
+		<img src=".github/logo.png" alt="Mammoth" width="256">
+	</picture>
+	<br>
 	<b>Minecraft: Bedrock Edition mod loader for PHP plugins</b>
 	<br>
 	Not affiliated with Mojang AB.
@@ -24,6 +29,9 @@ same format as PocketMine-MP plugins: a `plugin.yml`, a main class and listeners
 
 Download Mammoth from the releases, start Minecraft and run the launcher. It loads Mammoth into the game, then every
 plugin in the `plugins` folder.
+
+`MammothLauncher.exe --uninject` takes Mammoth out of the game again, plugins disabled first, and a plugin can do
+the same with `$this->getGame()->uninject()`.
 
 On macOS, Mammoth runs in the Windows version of the game through Wine, and the launcher finds it on its own.
 
@@ -74,7 +82,8 @@ class Main extends PluginBase implements Listener {
 ```
 
 Handlers take `@priority` and `@handleCancelled` like in PocketMine-MP. A plugin can be a folder or a `.phar`.
-An event no plugin listens to is never raised, so it costs nothing.
+An event no plugin listens to is never raised, so it costs nothing. A plugin can take itself out with
+`$this->getGame()->getPluginManager()->unloadPlugin($this)`, the others keep running.
 
 Everything runs on your side: an event is about you or about what the server sends you, `sendMessage()` writes in
 your own chat, and a cancelled action never reaches the server.

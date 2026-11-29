@@ -126,6 +126,15 @@ final class PluginManager {
     }
 
     /**
+     * disables the plugin and forgets it; its classes stay loaded, php can't unload them
+     */
+    public function unloadPlugin(Plugin $plugin): void {
+        $this->disablePlugin($plugin);
+        unset($this->plugins[$plugin->getName()]);
+        $this->game->getLogger()->info('unloaded ' . $plugin->getDescription()->getFullName());
+    }
+
+    /**
      * every public method of the listener that takes one event becomes a handler
      */
     public function registerEvents(Listener $listener, Plugin $plugin): void {

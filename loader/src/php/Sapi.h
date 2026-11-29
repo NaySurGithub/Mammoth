@@ -26,6 +26,7 @@ typedef struct MammothPhpHost {
     bool (*in_world)(void);
     bool (*grab_cursor)(void);
     bool (*release_cursor)(void);
+    void (*uninject)(void);
     // php.ini lines, key=value
     const char* ini;
 } MammothPhpHost;

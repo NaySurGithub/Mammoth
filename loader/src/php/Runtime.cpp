@@ -77,6 +77,10 @@ bool release_cursor() {
     return bound.release_cursor();
 }
 
+void uninject() {
+    bound.uninject();
+}
+
 std::string make_ini(const std::filesystem::path& extension_dir) {
     // errors are printed and logged, so they reach logs/mammoth.log either way
     return std::format("display_errors=1\n"
@@ -107,6 +111,7 @@ bool start(const std::filesystem::path& extension_dir, const Bindings& bindings)
         .in_world = &in_world,
         .grab_cursor = &grab_cursor,
         .release_cursor = &release_cursor,
+        .uninject = &uninject,
         .ini = ini.c_str(),
     };
     php_thread = std::this_thread::get_id();
@@ -125,6 +130,9 @@ bool execute(const std::filesystem::path& script) {
 
 void stop() {
     mammoth_php_stop();
+    for (std::atomic<bool>& event : listened) {
+        event.store(false, std::memory_order_relaxed);
+    }
 }
 
 bool listening(Event event) {

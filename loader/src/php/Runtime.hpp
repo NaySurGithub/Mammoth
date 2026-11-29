@@ -23,6 +23,8 @@ struct Bindings {
     bool (*in_world)();
     bool (*grab_cursor)();
     bool (*release_cursor)();
+    // only asks: php can't be stopped from inside a php call
+    void (*uninject)();
 };
 
 class Argument {
@@ -40,6 +42,7 @@ private:
 
 bool start(const std::filesystem::path& extension_dir, const Bindings& bindings);
 bool execute(const std::filesystem::path& script);
+// runs the framework's shutdown functions, so plugins are disabled first
 void stop();
 
 // any thread; false while no plugin handles the event, so it is never built

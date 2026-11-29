@@ -36,6 +36,8 @@ final class Game {
         $game = new self($home);
         self::$instance = $game;
         native\set_dispatcher($game->dispatch(...));
+        // the loader stops php on uninject: plugins are disabled before anything goes away
+        register_shutdown_function($game->shutdown(...));
 
         $plugins = $game->pluginManager->loadPlugins($home . '/plugins');
         foreach ($plugins as $plugin) {
@@ -79,6 +81,20 @@ final class Game {
      */
     public function grabCursor(): bool {
         return native\grab_cursor();
+    }
+
+    /**
+     * takes Mammoth out of the game once the current event is done: every plugin is disabled, then unloaded
+     */
+    public function uninject(): void {
+        native\uninject();
+    }
+
+    private function shutdown(): void {
+        foreach (array_reverse($this->pluginManager->getPlugins()) as $plugin) {
+            $this->pluginManager->disablePlugin($plugin);
+        }
+        $this->logger->info('every plugin is disabled');
     }
 
     /**
