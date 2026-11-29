@@ -41,6 +41,7 @@ void boot() {
         .grab_cursor = &game::client::grab_cursor,
         .release_cursor = &game::client::release_cursor,
         .uninject = &game::window::request_uninject,
+        .send_packet = &game::network::send,
     };
     if (!php::start(paths::php() / "ext", bindings)) {
         log::error("PHP failed to start");
@@ -170,7 +171,7 @@ void start(void* module) {
         log::error("couldn't hook the local player's update");
         return;
     }
-    if (!game::network::install(&on_send, &on_receive)) {
+    if (!game::network::install(&on_send, &on_receive, &php::on_php_thread)) {
         log::error("couldn't hook the network, packet events are off");
     }
     const game::window::Listeners listeners{

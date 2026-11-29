@@ -52,5 +52,12 @@
             "fingerprint": "48 85 C9 74 23 48 8B 01 48 8B 40 08 48 8B 95 90",
             "about": "receive loop, test rcx, rcx on the packet's handler right before it runs: rcx 0 skips it"
         }
+    },
+    "MinecraftPackets": {
+        "CreatePacket": {
+            "function": "0x23764E0",
+            "fingerprint": "56 48 83 EC 20 48 89 CE 81 FA 69 01 00 00 77 12",
+            "about": "(std::shared_ptr<Packet>* out, int id): an empty packet of that id, msvc returns the shared_ptr through out"
+        }
     }
 }

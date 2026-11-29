@@ -37,6 +37,7 @@ typedef struct MammothPhpHost {
     bool (*release_cursor)(void);
     void (*uninject)(void);
     void (*replace_buffer)(const char* buffer, size_t length);
+    bool (*send_packet)(const char* buffer, size_t length);
     // php.ini lines, key=value
     const char* ini;
 } MammothPhpHost;

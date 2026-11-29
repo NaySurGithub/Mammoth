@@ -34,6 +34,9 @@ function release_cursor(): bool {
 function uninject(): void {
 }
 
+function send_packet(string $buffer): bool {
+}
+
 /**
  * the bytes a DataPacketSendEvent goes out with instead
  */

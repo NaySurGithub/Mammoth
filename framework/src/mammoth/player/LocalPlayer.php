@@ -17,4 +17,12 @@ final class LocalPlayer {
     public function sendMessage(string $message): void {
         native\send_message($message);
     }
+
+    /**
+     * sends raw packet bytes to the server, header varint first; DataPacketSendEvent doesn't see them
+     * false while the game has sent nothing to a server yet
+     */
+    public function sendDataPacket(string $buffer): bool {
+        return native\send_packet($buffer);
+    }
 }

@@ -83,6 +83,10 @@ void uninject() {
     bound.uninject();
 }
 
+bool send_packet(const char* buffer, std::size_t length) {
+    return bound.send_packet(std::string_view(buffer, length));
+}
+
 void replace_buffer(const char* buffer, std::size_t length) {
     replacement.emplace(buffer, length);
 }
@@ -119,6 +123,7 @@ bool start(const std::filesystem::path& extension_dir, const Bindings& bindings)
         .release_cursor = &release_cursor,
         .uninject = &uninject,
         .replace_buffer = &replace_buffer,
+        .send_packet = &send_packet,
         .ini = ini.c_str(),
     };
     php_thread = std::this_thread::get_id();

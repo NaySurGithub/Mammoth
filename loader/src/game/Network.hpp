@@ -17,8 +17,12 @@ using SendListener = bool (*)(const Packet& packet, std::optional<std::string>& 
 // true drops the packet before the game handles it
 using ReceiveListener = bool (*)(const Packet& packet);
 
-// both run on the thread the game sends or handles the packet on
-bool install(SendListener on_send, ReceiveListener on_receive);
+// both run on the thread the game sends or handles the packet on; packets sent on the client thread give send()
+// its route to the server
+bool install(SendListener on_send, ReceiveListener on_receive, bool (*is_client_thread)());
+
+// client thread; false until the client sent a packet of its own, so outside a world or server
+bool send(std::string_view buffer);
 
 // switches the hooks off; their trampolines are only freed with the module
 void uninstall();

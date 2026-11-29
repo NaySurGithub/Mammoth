@@ -3,22 +3,37 @@
 #include "game/Image.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
+#include "game/abi/SharedCount.hpp"
 #include "game/abi/String.hpp"
 
 #include <safetyhook.hpp>
 
 #include <windows.h>
 
+#include <array>
 #include <atomic>
+#include <cstring>
 
 namespace mammoth::game::network {
 namespace {
+
+// NetworkIdentifier's size; the send copies it, so a copy taken from an earlier send stays usable
+constexpr std::size_t kIdentifierSize = 0xB0;
+
+struct SharedPacket {
+    void* packet = nullptr;
+    abi::SharedCount* count = nullptr;
+};
 
 safetyhook::InlineHook send_hook;
 safetyhook::MidHook receive_hook;
 safetyhook::MidHook dispatch_hook;
 SendListener send_listener = nullptr;
 ReceiveListener receive_listener = nullptr;
+bool (*client_thread)() = nullptr;
+// where the client's own packets went last: the network system and the server's identifier
+void* route_system = nullptr;
+std::array<std::byte, kIdentifierSize> route_identifier{};
 // the thread whose current packet is dropped: set on its bytes, read where its handler would run, both on that
 // thread and in that order; singleplayer's server receives on a thread of its own
 std::atomic<DWORD> dropping{0};
@@ -39,6 +54,10 @@ void on_send(void* system, const void* identifier, const void* packet, const abi
     if (buffer == nullptr) {
         send_hook.call<void>(system, identifier, packet, buffer);
         return;
+    }
+    if (client_thread()) {
+        route_system = system;
+        std::memcpy(route_identifier.data(), identifier, route_identifier.size());
     }
     const std::string_view bytes = buffer->view();
     std::optional<std::string> replacement;
@@ -75,9 +94,10 @@ void on_dispatch(safetyhook::Context& context) {
 
 }
 
-bool install(SendListener on_send_packet, ReceiveListener on_receive_packet) {
+bool install(SendListener on_send_packet, ReceiveListener on_receive_packet, bool (*is_client_thread)()) {
     send_listener = on_send_packet;
     receive_listener = on_receive_packet;
+    client_thread = is_client_thread;
     const Image& image = Image::current();
 
     auto send = safetyhook::InlineHook::create(
@@ -92,6 +112,27 @@ bool install(SendListener on_send_packet, ReceiveListener on_receive_packet) {
     send_hook = std::move(*send);
     receive_hook = std::move(*receive);
     dispatch_hook = std::move(*dispatch);
+    return true;
+}
+
+// a fresh packet of the right id carries the send, since the game reads its reliability and observers watch it;
+// the original function goes past every listener, so a plugin never sees its own packets come back
+bool send(std::string_view buffer) {
+    if (route_system == nullptr || buffer.empty() || !send_hook) {
+        return false;
+    }
+    using CreatePacket = void (*)(SharedPacket* out, int id);
+    SharedPacket created;
+    reinterpret_cast<CreatePacket>(Image::current().resolve(offsets::MinecraftPackets::CreatePacket.rva))(
+        &created, packet_id(buffer));
+    if (created.packet == nullptr) {
+        return false;
+    }
+    const abi::String bytes(buffer);
+    send_hook.call<void>(route_system, route_identifier.data(), created.packet, &bytes);
+    if (created.count != nullptr) {
+        created.count->release();
+    }
     return true;
 }
 

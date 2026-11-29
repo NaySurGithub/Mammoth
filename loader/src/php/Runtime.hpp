@@ -29,6 +29,7 @@ struct Bindings {
     bool (*release_cursor)();
     // only asks: php can't be stopped from inside a php call
     void (*uninject)();
+    bool (*send_packet)(std::string_view buffer);
 };
 
 class Argument {
