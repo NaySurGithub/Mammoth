@@ -117,7 +117,7 @@ your own chat, and a cancelled action never reaches the server.
 | `mammoth\event\server` | `DataPacketSendEvent`, `DataPacketReceiveEvent` |
 | `mammoth\event\render` | `RenderEvent`, where ImGui is drawn |
 | `mammoth\event\entity` | `EntitySpawnEvent`, `EntityDespawnEvent`, as entities come and go around you |
-| `mammoth\event\game` | `ScreenChangeEvent`, a menu, an inventory or the chat opening over the world or closing |
+| `mammoth\event\game` | `ScreenChangeEvent`, a screen opening over the world, closing or giving way to another, by name |
 
 `PlayerHurtEvent`, `PlayerDeathEvent`, `ServerJoinEvent` and `ServerQuitEvent` sit with the player and server ones.
 
@@ -170,6 +170,7 @@ entity doesn't have, like an item's health, is null.
 | What you aim at | `getTargetBlock()`, `getTargetEntity()` |
 | The world | `getWorld()->getBlock()`, `getDimension()`, `getTime()`, `getTimeOfDay()` |
 | Chat | `chat()` says a line to the server, `runCommand()` runs one like the chat box's / does |
+| Screens | `Game::getScreen()`: `inventory_screen`, `chat_screen`, a chest's; the web ui ones, the pause menu and the settings, are `menu` |
 
 `chat()` sends the packet your last line of chat went out as with the new text, since that packet changes with every
 version: it works once you typed one line yourself on that server. The time comes from the server's last

@@ -507,5 +507,26 @@
             "value": "0x0A",
             "about": "its body is the world's time, a zigzag varint"
         }
+    },
+    "ScreenView": {
+        "SetupAndRender": {
+            "function": "0x4CB3260",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 B8 38 12 00",
+            "about": "(view, UIRenderContext&): draws one screen of the stack, render thread; Cortisol's, ported"
+        },
+        "Tree": {
+            "field": "0x70"
+        },
+        "TreeHolder": {
+            "field": "0x30"
+        },
+        "HolderRoot": {
+            "field": "0x160",
+            "about": "the screen's root UIControl"
+        },
+        "ControlName": {
+            "field": "0x20",
+            "about": "UIControl: std::string, its name"
+        }
     }
 }

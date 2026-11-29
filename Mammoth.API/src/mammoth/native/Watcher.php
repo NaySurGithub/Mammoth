@@ -39,7 +39,7 @@ final class Watcher {
     /** @var array<int, Entity>|null by runtime id, null until the first look */
     private ?array $entities = null;
     private int $session = Session::NONE;
-    private ?bool $playing = null;
+    private ?string $screen = null;
 
     public function __construct(private readonly Game $game) {
     }
@@ -67,7 +67,7 @@ final class Watcher {
             $this->session = $session;
             $this->health = null;
             $this->entities = null;
-            $this->playing = null;
+            $this->screen = null;
         }
         if ($player === null) {
             return;
@@ -105,11 +105,12 @@ final class Watcher {
         }
 
         if ($manager->hasHandlers(ScreenChangeEvent::class)) {
-            $playing = $this->game->isPlaying();
-            if ($this->playing !== null && $playing !== $this->playing) {
-                $this->call(ScreenChangeEvent::class, fn() => new ScreenChangeEvent(!$playing));
+            $screen = $this->game->getScreen() ?? '';
+            if ($this->screen !== null && $screen !== $this->screen) {
+                $previous = $this->screen;
+                $this->call(ScreenChangeEvent::class, fn() => new ScreenChangeEvent($previous, $screen));
             }
-            $this->playing = $playing;
+            $this->screen = $screen;
         }
     }
 

@@ -67,6 +67,8 @@ enum class Op : int {
     Hit = 43,
     Dimension = 44,
     Time = 45,
+    // the screen over the world, empty while there is none
+    Screen = 46,
 };
 
 // window thread; null on success, otherwise why the call failed

@@ -29,6 +29,8 @@ final class Game {
     private const SET_FIELD_OF_VIEW = 34;
     private const PLAYER_LIST = 35;
     private const SET_TIMER = 37;
+    private const SCREEN = 46;
+    public const UNNAMED_SCREEN = 'menu';
 
     private static ?Game $instance = null;
 
@@ -212,6 +214,19 @@ final class Game {
      */
     public function setTimer(float $speed): bool {
         return self::player(self::SET_TIMER, [$speed]) !== null;
+    }
+
+    /**
+     * the game's name for the screen over the world, like inventory_screen or chat_screen; empty while you play, null
+     * outside a world. the screens drawn with the game's web ui, the pause menu and the settings, have no name the
+     * client can read: they are "menu"
+     */
+    public function getScreen(): ?string {
+        $screen = self::player(self::SCREEN)[0] ?? null;
+        if (!is_string($screen)) {
+            return null;
+        }
+        return $screen === '' && !$this->isPlaying() ? self::UNNAMED_SCREEN : $screen;
     }
 
     /**

@@ -14,6 +14,7 @@
 #include "game/Options.hpp"
 #include "game/Player.hpp"
 #include "game/Reach.hpp"
+#include "game/Screen.hpp"
 #include "game/Tick.hpp"
 #include "game/Timer.hpp"
 #include "game/Window.hpp"
@@ -360,6 +361,7 @@ void uninject() {
     game::reach::uninstall();
     game::timer::uninstall();
     game::options::uninstall();
+    game::screen::uninstall();
     if (game::client::in_world()) {
         game::hitbox::reset(game::client::local_player());
     }
@@ -439,6 +441,7 @@ void start(void* module) {
     };
     game::game_mode::install(actions);
     game::options::install();
+    game::screen::install();
     const game::window::Listeners listeners{
         .startup = &boot,
         .tick = &on_tick,

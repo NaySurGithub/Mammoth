@@ -10,6 +10,7 @@
 #include "game/Player.hpp"
 #include "game/PlayerList.hpp"
 #include "game/Reach.hpp"
+#include "game/Screen.hpp"
 #include "game/Timer.hpp"
 #include "render/ImGuiBridge.hpp"
 
@@ -358,6 +359,9 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
         }
         return time.has_value();
     }
+    case Op::Screen:
+        out.string(game::screen::current().c_str());
+        return true;
     case Op::Component: {
         const std::string type = in.string();
         const auto size = static_cast<std::size_t>(in.integer());

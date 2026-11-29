@@ -20,8 +20,9 @@ Mammoth loads PHP plugins into the Minecraft: Bedrock Edition client, in the for
 
 ## Getting started
 
-Download the Mammoth app from the releases, start Minecraft and press **Inject**. Drop a plugin folder or `.phar` on
-the app to install it.
+Download the Mammoth app from the [releases](https://github.com/NaySurGithub/Mammoth/releases), start Minecraft and
+press **Inject**. Drop a plugin folder or `.phar` on the app to install it. On macOS the app isn't signed yet: open it
+with a right click the first time.
 
 ## A plugin
 

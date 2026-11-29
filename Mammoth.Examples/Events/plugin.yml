@@ -1,0 +1,6 @@
+name: Events
+main: example\events\Main
+version: 1.0.0
+api: 1.0.0
+author: Mammoth
+description: Says in your chat when you get hurt, die, join or leave, when entities come and go and when screens change.
