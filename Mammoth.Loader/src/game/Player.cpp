@@ -167,6 +167,15 @@ bool solid(std::uintptr_t player, const world::BlockPosition& position) {
            block.find("lava") == std::string::npos;
 }
 
+// update only: the arm swing a click makes, animation and packet
+void swing_now(std::uintptr_t player) {
+    // the source and flag go into the packet the server reads: an unknown source gets the player kicked
+    if (const auto function = virtual_function(player, offsets::get().Player.Swing)) {
+        using Swing = bool (*)(std::uintptr_t player, std::uint8_t source, std::uint8_t flag);
+        reinterpret_cast<Swing>(*function)(player, static_cast<std::uint8_t>(offsets::get().Player.SwingSource), 0);
+    }
+}
+
 // update only: a right click on the face
 void build(std::uintptr_t player, const world::BlockPosition& position, int face) {
     const std::uintptr_t mode = game_mode(player);
@@ -272,13 +281,7 @@ void hold(Hold key, std::optional<bool> held) {
 }
 
 void swing() {
-    actions.emplace_back([](std::uintptr_t player) {
-        // the source and flag go into the packet the server reads: an unknown source gets the player kicked
-        if (const auto function = virtual_function(player, offsets::get().Player.Swing)) {
-            using Swing = bool (*)(std::uintptr_t player, std::uint8_t source, std::uint8_t flag);
-            reinterpret_cast<Swing>(*function)(player, static_cast<std::uint8_t>(offsets::get().Player.SwingSource), 0);
-        }
-    });
+    actions.emplace_back(&swing_now);
 }
 
 std::optional<Attribute> health(std::uintptr_t player) {
@@ -319,6 +322,8 @@ bool attack(std::uintptr_t target, std::uint64_t runtime_id) {
         if (!function || !where || entity::runtime_id(target) != runtime_id) {
             return;
         }
+        // a click swings the arm on its own, the game mode's attack is only the hit
+        swing_now(player);
         using Attack = bool (*)(std::uintptr_t mode, std::uintptr_t target, const float* hit);
         reinterpret_cast<Attack>(*function)(mode, target, where->data());
     });

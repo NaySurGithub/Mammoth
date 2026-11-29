@@ -128,6 +128,11 @@ std::optional<std::array<float, 3>> position(std::uintptr_t actor) {
     return std::array<float, 3>{(*origin)[0], bottom.value_or((*origin)[1]), (*origin)[2]};
 }
 
+std::optional<std::array<float, 6>> bounds(std::uintptr_t actor) {
+    const auto shape = component(actor, kShape, static_cast<std::size_t>(offsets::get().Components.ShapeSize));
+    return shape ? memory::read<std::array<float, 6>>(*shape) : std::nullopt;
+}
+
 std::string name_tag(std::uintptr_t actor) {
     // the synched data's items, the name tag at index 4: an item holding a std::string
     constexpr std::uintptr_t kNameItem = 4 * sizeof(std::uintptr_t);

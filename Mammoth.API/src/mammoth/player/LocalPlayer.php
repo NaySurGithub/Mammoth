@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace mammoth\player;
 
 use mammoth\entity\Entity;
+use mammoth\math\AxisAlignedBB;
 use mammoth\math\Vector3;
 use mammoth\native;
 use mammoth\world\Facing;
@@ -45,7 +46,7 @@ final class LocalPlayer {
     private const SELECTED_SLOT = 24;
     private const NEARBY_ENTITIES = 26;
     // what each entity takes in NEARBY_ENTITIES' result
-    private const ENTITY_FIELDS = 7;
+    private const ENTITY_FIELDS = 23;
 
     // from the feet, standing
     private const EYE_HEIGHT = 1.62;
@@ -214,9 +215,25 @@ final class LocalPlayer {
         $values = self::call(self::NEARBY_ENTITIES, [$radius]);
         $entities = [];
         for ($at = 0; $at + self::ENTITY_FIELDS <= count($values); $at += self::ENTITY_FIELDS) {
-            [$type, $runtimeId, $x, $y, $z, $nameTag, $address] = array_slice($values, $at, self::ENTITY_FIELDS);
-            $entities[] = new Entity((string) $type, $runtimeId === -1 ? null : (int) $runtimeId,
-                new Vector3((float) $x, (float) $y, (float) $z), (int) $address, (string) $nameTag);
+            [$type, $runtimeId, $x, $y, $z, $nameTag, $address, $health, $maxHealth, $minX, $minY, $minZ, $maxX,
+                $maxY, $maxZ, $motionX, $motionY, $motionZ, $pitch, $yaw, $onGround, $sneaking, $sprinting] =
+                array_slice($values, $at, self::ENTITY_FIELDS);
+            $entities[] = new Entity(
+                (string) $type,
+                $runtimeId === -1 ? null : (int) $runtimeId,
+                new Vector3((float) $x, (float) $y, (float) $z),
+                (int) $address,
+                (string) $nameTag,
+                $health,
+                $maxHealth,
+                $minX === null ? null : new AxisAlignedBB($minX, $minY, $minZ, $maxX, $maxY, $maxZ),
+                $motionX === null ? null : new Vector3($motionX, $motionY, $motionZ),
+                $pitch,
+                $yaw,
+                (bool) $onGround,
+                (bool) $sneaking,
+                (bool) $sprinting,
+            );
         }
         return $entities;
     }

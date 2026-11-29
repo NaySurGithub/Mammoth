@@ -7,7 +7,8 @@
 #include <optional>
 #include <string>
 
-// the local player read and driven like the game itself does; window thread, in a world.
+// the local player read and driven like the game itself does; window thread, in a world. the readers take any
+// actor, they read components every actor may have.
 // reads and writes of its components happen at once; what calls into the game waits for the player's next update,
 // the only place the game expects it, and true there means it was queued
 namespace mammoth::game::player {

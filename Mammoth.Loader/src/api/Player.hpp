@@ -35,7 +35,8 @@ enum class Op : int {
     SelectedSlot = 24,
     // mammoth\unsafe: where one of the player's components lives, by type name and size
     Component = 25,
-    // the entities within a radius, nearest first: type, runtime id, x, y, z, name tag, address each
+    // the entities within a radius, nearest first, 23 values each: type, runtime id, x, y, z, name tag, address,
+    // health, max health, the hitbox's min and max xyz, motion xyz, pitch, yaw, on ground, sneaking, sprinting
     NearbyEntities = 26,
 };
 

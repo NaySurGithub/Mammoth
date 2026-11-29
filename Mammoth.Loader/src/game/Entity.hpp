@@ -35,6 +35,9 @@ std::optional<std::uint64_t> runtime_id(std::uintptr_t actor);
 // feet position, the bottom of the bounding box
 std::optional<std::array<float, 3>> position(std::uintptr_t actor);
 
+// {min x, y, z, max x, y, z}, the hitbox
+std::optional<std::array<float, 6>> bounds(std::uintptr_t actor);
+
 // the name above its head: a player's gamertag, a named mob's name; empty when it has none
 std::string name_tag(std::uintptr_t actor);
 

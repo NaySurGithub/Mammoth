@@ -148,7 +148,11 @@ go through its own checks and raise their events too: a plugin's `breakBlock()` 
 plugin can cancel. The server still checks movement, singleplayer included, so `teleport()` and `setMotion()` move
 your client and a server may pull you back.
 
-An `Entity` is what the client saw when it was handed over: its type, runtime id, position and name tag.
+An `Entity` is what the client saw when it was handed over: its type, runtime id, position, name tag, health,
+hitbox as an `AxisAlignedBB`, motion, rotation, and whether it is on the ground, sneaking or sprinting. What an
+entity doesn't have, like an item's health, is null.
+
+`attack()` swings your arm first, like a click does: the game's hit itself doesn't.
 
 ## Drawing with ImGui
 

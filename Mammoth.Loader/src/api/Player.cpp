@@ -44,6 +44,14 @@ std::optional<bool> held(Reader& in) {
     return value != nullptr ? std::optional<bool>(*value) : std::nullopt;
 }
 
+void nullable(Writer& out, std::optional<float> value) {
+    if (value) {
+        out.number(*value);
+    } else {
+        out.nullable_boolean(nullptr);
+    }
+}
+
 void floats(Writer& out, const auto& values) {
     for (const float value : values) {
         out.number(value);
@@ -194,6 +202,24 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
             floats(out, entity.position);
             out.string(game::entity::name_tag(entity.actor).c_str());
             out.integer(static_cast<std::int64_t>(entity.actor));
+            // the same components the local player has; what an actor lacks comes back null
+            const auto health = game::player::health(entity.actor);
+            nullable(out, health ? std::optional<float>(health->current) : std::nullopt);
+            nullable(out, health ? std::optional<float>(health->max) : std::nullopt);
+            const auto box = game::entity::bounds(entity.actor);
+            for (std::size_t index = 0; index < 6; ++index) {
+                nullable(out, box ? std::optional<float>((*box)[index]) : std::nullopt);
+            }
+            const auto speed = game::player::motion(entity.actor);
+            for (std::size_t index = 0; index < 3; ++index) {
+                nullable(out, speed ? std::optional<float>((*speed)[index]) : std::nullopt);
+            }
+            const auto turned = game::player::rotation(entity.actor);
+            nullable(out, turned ? std::optional<float>((*turned)[0]) : std::nullopt);
+            nullable(out, turned ? std::optional<float>((*turned)[1]) : std::nullopt);
+            out.boolean(game::player::on_ground(entity.actor));
+            out.boolean(game::player::sneaking(entity.actor));
+            out.boolean(game::player::sprinting(entity.actor));
         }
         return true;
     }
