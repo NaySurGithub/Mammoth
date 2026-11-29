@@ -118,8 +118,12 @@ void on_custom_hook(int id, unsafe::hooks::Registers& registers) {
     }
 }
 
+// installed once the window thread runs, below
+void install_hooks();
+
 // window thread: php starts here and never runs anywhere else
 void boot() {
+    install_hooks();
     const php::Bindings bindings{
         .send_message = &game::chat::queue,
         .in_world = &in_world,
@@ -393,6 +397,24 @@ void uninject() {
     }
 }
 
+// window thread, which is the game's main one: it can't be running the code being patched while it patches it.
+// patched from another thread, the game sometimes froze or crashed under Wine
+void install_hooks() {
+    game::tick::install();
+    game::network::install(&on_send, &on_receive, &php::on_php_thread);
+    game::chat::install(&on_chat_receive, &on_chat_send);
+    const game::game_mode::Listeners actions{
+        .interact = &on_interact,
+        .break_block = &on_break,
+        .attack = &on_attack,
+        .place = &on_place,
+    };
+    game::game_mode::install(actions);
+    game::options::install();
+    game::screen::install();
+    game::container::install();
+}
+
 // a changed prologue means another build or another mod's patch: what needs it is turned off, the rest keeps going
 void check_build(const game::Image& image) {
     for (const offsets::Function* function : offsets::get().code()) {
@@ -434,19 +456,6 @@ void start(void* module) {
 
     game::tick::listen(&on_update);
     unsafe::hooks::listen(&on_custom_hook);
-    game::tick::install();
-    game::network::install(&on_send, &on_receive, &php::on_php_thread);
-    game::chat::install(&on_chat_receive, &on_chat_send);
-    const game::game_mode::Listeners actions{
-        .interact = &on_interact,
-        .break_block = &on_break,
-        .attack = &on_attack,
-        .place = &on_place,
-    };
-    game::game_mode::install(actions);
-    game::options::install();
-    game::screen::install();
-    game::container::install();
     const game::window::Listeners listeners{
         .startup = &boot,
         .tick = &on_tick,

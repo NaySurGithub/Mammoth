@@ -1,6 +1,9 @@
 #include "game/Hook.hpp"
 
 #include "game/Image.hpp"
+#include "Log.hpp"
+
+#include <format>
 
 namespace mammoth::game::hook {
 
@@ -11,6 +14,7 @@ bool inline_at(safetyhook::InlineHook& hook, const offsets::Function& site, void
     }
     auto created = safetyhook::InlineHook::create(reinterpret_cast<void*>(image.resolve(site.rva)), replacement);
     if (!created) {
+        log::warning(std::format("{} couldn't be hooked", site.name));
         return false;
     }
     hook = std::move(*created);
@@ -24,6 +28,7 @@ bool mid_at(safetyhook::MidHook& hook, const offsets::Function& site, safetyhook
     }
     auto created = safetyhook::MidHook::create(reinterpret_cast<void*>(image.resolve(site.rva)), callback);
     if (!created) {
+        log::warning(std::format("{} couldn't be hooked", site.name));
         return false;
     }
     hook = std::move(*created);
