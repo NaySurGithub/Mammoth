@@ -82,6 +82,8 @@ class Main extends PluginBase implements Listener {
 ```
 
 Handlers take `@priority` and `@handleCancelled` like in PocketMine-MP. A plugin can be a folder or a `.phar`.
+Tasks run on the game's ticks, 20 a second, through `$this->getScheduler()`, and `saveDefaultConfig()`,
+`getConfig()` and `saveConfig()` keep a plugin's `config.yml` in `plugin_data/<name>/`, both like in PocketMine-MP.
 A plugin can declare its own events by extending `mammoth\event\Event` and raise them with `$event->call()`.
 An event no plugin listens to is never raised, so it costs nothing. A plugin can take itself out with
 `$this->getGame()->getPluginManager()->unloadPlugin($this)`, the others keep running.

@@ -38,6 +38,8 @@ struct Scroll {
 struct Listeners {
     // once, right after install
     void (*startup)();
+    // 20 times a second, in menus too
+    void (*tick)();
     // true swallows the key, the game never sees it; ignored for releases
     bool (*key)(const Key& key);
     // true swallows the press or the scroll; ignored for releases

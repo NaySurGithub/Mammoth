@@ -118,9 +118,9 @@
         }
     },
     "BlockType": {
-        "Name": {
-            "field": "0x8",
-            "about": "std::string, the block's namespaced name"
+        "FullName": {
+            "field": "0xE8",
+            "about": "std::string inside a HashedString, the namespaced name like minecraft:stone; seen live on 1.26.65.1"
         }
     },
     "Actor": {

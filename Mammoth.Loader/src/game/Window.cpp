@@ -13,6 +13,9 @@ namespace {
 
 constexpr auto kSearchInterval = std::chrono::milliseconds(100);
 constexpr auto kSearchTimeout = std::chrono::minutes(5);
+// the game's own tick rate; an id no game timer uses
+constexpr UINT kTickMilliseconds = 50;
+constexpr UINT_PTR kTickTimer = 0x4D414D4D;
 
 HWND window = nullptr;
 WNDPROC original = nullptr;
@@ -55,7 +58,15 @@ std::optional<Click> click_of(UINT message, WPARAM wparam) {
 
 LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM wparam, LPARAM lparam) {
     if (message == startup_message) {
+        // the window's own thread has to start its timers
+        SetTimer(handle, kTickTimer, kTickMilliseconds, nullptr);
         listening.startup();
+        return 0;
+    }
+    if (message == WM_TIMER && wparam == kTickTimer) {
+        if (installed) {
+            listening.tick();
+        }
         return 0;
     }
     if (message == uninject_message) {
@@ -156,6 +167,7 @@ void request_uninject() {
 
 bool uninstall() {
     installed = false;
+    KillTimer(window, kTickTimer);
     const auto current = reinterpret_cast<WNDPROC>(GetWindowLongPtrW(window, GWLP_WNDPROC));
     if (current != &procedure) {
         return false;

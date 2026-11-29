@@ -1,0 +1,10 @@
+name: Reminder
+main: example\reminder\Main
+version: 1.0.0
+api: 1.0.0
+author: Mammoth
+description: Repeats a message from its config, .reminder changes how often.
+commands:
+  reminder:
+    description: Sets how many seconds between reminders, 0 turns them off
+    usage: .reminder <seconds>

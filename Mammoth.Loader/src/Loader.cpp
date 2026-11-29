@@ -164,6 +164,12 @@ bool on_receive(const game::network::Packet& packet) {
     return php::dispatch(php::Event::DataPacketReceive, {static_cast<std::int64_t>(packet.id), packet.buffer});
 }
 
+void on_tick() {
+    if (php::listening(php::Event::Tick)) {
+        php::dispatch(php::Event::Tick, {});
+    }
+}
+
 bool on_click(const game::window::Click& click) {
     if (!php::listening(php::Event::MouseButton)) {
         return false;
@@ -355,6 +361,7 @@ void start(void* module) {
     game::game_mode::install(actions);
     const game::window::Listeners listeners{
         .startup = &boot,
+        .tick = &on_tick,
         .key = &on_key,
         .click = &on_click,
         .scroll = &on_scroll,

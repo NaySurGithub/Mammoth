@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace mammoth\utils;
 
 /**
- * the yaml plugin.yml and configs use: nested maps and lists, inline [lists], scalars, comments, | and > blocks
+ * the yaml plugin.yml and configs use: nested maps and lists, inline [lists], scalars, comments, | and > blocks;
+ * emit() writes what parse() reads back
  * the windows php build has no yaml extension, hence this
  */
 final class Yaml {
@@ -45,6 +46,55 @@ final class Yaml {
             throw new YamlException(sprintf('unexpected "%s"', $parser->lines[$parser->position][1]));
         }
         return is_array($value) ? $value : [$value];
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    public static function emit(array $data): string {
+        return $data === [] ? "{}\n" : implode("\n", self::emitBlock($data, 0)) . "\n";
+    }
+
+    /**
+     * @param array<mixed> $data
+     * @return list<string>
+     */
+    private static function emitBlock(array $data, int $indent): array {
+        $pad = str_repeat(' ', $indent);
+        $lines = [];
+        $isList = array_is_list($data);
+        foreach ($data as $key => $value) {
+            $head = $isList ? $pad . '-' : $pad . self::emitScalar((string) $key) . ':';
+            if (!is_array($value) || $value === []) {
+                $lines[] = $head . ' ' . (is_array($value) ? ($isList ? '[]' : '{}') : self::emitScalar($value));
+                continue;
+            }
+            $lines[] = $head;
+            array_push($lines, ...self::emitBlock($value, $indent + 2));
+        }
+        return $lines;
+    }
+
+    private static function emitScalar(mixed $value): string {
+        return match (true) {
+            $value === null => 'null',
+            is_bool($value) => $value ? 'true' : 'false',
+            is_int($value) => (string) $value,
+            is_float($value) => is_finite($value) && floor($value) === $value ? sprintf('%.1f', $value) : (string) $value,
+            default => self::emitString((string) $value),
+        };
+    }
+
+    /**
+     * plain when it reads back as the same string, quoted otherwise
+     */
+    private static function emitString(string $value): string {
+        $plain = preg_match('/^[A-Za-z_][A-Za-z0-9_ .\/@-]*$/', $value) === 1 && trim($value) === $value
+            && !in_array(strtolower($value), ['true', 'false', 'null', '~', 'yes', 'no'], true);
+        if ($plain && self::scalar($value) === $value) {
+            return $value;
+        }
+        return '"' . addcslashes($value, "\"\\\n\r\t\0") . '"';
     }
 
     private function parseBlock(int $indent): mixed {

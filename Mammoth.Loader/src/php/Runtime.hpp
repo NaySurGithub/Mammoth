@@ -27,6 +27,8 @@ enum class Event : int {
     BlockBreak = 11,
     PlayerAttack = 12,
     BlockPlace = 13,
+    // the scheduler's heartbeat, not an event plugins see
+    Tick = 14,
     Count,
 };
 

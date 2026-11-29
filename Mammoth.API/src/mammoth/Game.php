@@ -12,7 +12,9 @@ use mammoth\event\server\DataPacketSendEvent;
 use mammoth\log\Logger;
 use mammoth\native\NativeEvent;
 use mammoth\player\LocalPlayer;
+use mammoth\plugin\Plugin;
 use mammoth\plugin\PluginManager;
+use mammoth\scheduler\TaskScheduler;
 use mammoth\unsafe\Hook;
 
 final class Game {
@@ -24,6 +26,9 @@ final class Game {
     private readonly Logger $logger;
     private readonly PluginManager $pluginManager;
     private readonly CommandMap $commandMap;
+    private int $tick = 0;
+    /** @var array<string, TaskScheduler> by plugin name */
+    private array $schedulers = [];
     private readonly LocalPlayer $localPlayer;
 
     private function __construct(private readonly string $home) {
@@ -75,6 +80,40 @@ final class Game {
 
     public function getCommandMap(): CommandMap {
         return $this->commandMap;
+    }
+
+    /**
+     * game ticks since Mammoth started, 20 a second
+     */
+    public function getTick(): int {
+        return $this->tick;
+    }
+
+    /**
+     * @internal each plugin gets its own through PluginBase::getScheduler()
+     */
+    public function createScheduler(Plugin $plugin): TaskScheduler {
+        return $this->schedulers[$plugin->getName()] = new TaskScheduler($plugin->getLogger(), fn(): int => $this->tick,
+            $this->updateTicking(...));
+    }
+
+    /**
+     * @internal
+     */
+    public function removeScheduler(Plugin $plugin): void {
+        unset($this->schedulers[$plugin->getName()]);
+        $this->updateTicking();
+    }
+
+    /**
+     * the loader only ticks php while some task waits
+     */
+    private function updateTicking(): void {
+        $busy = false;
+        foreach ($this->schedulers as $scheduler) {
+            $busy = $busy || !$scheduler->isEmpty();
+        }
+        native\listen(NativeEvent::TICK, $busy);
     }
 
     /**
@@ -142,6 +181,13 @@ final class Game {
      */
     private function dispatch(int $id, array $arguments): bool {
         try {
+            if ($id === NativeEvent::TICK) {
+                $this->tick++;
+                foreach ($this->schedulers as $scheduler) {
+                    $scheduler->heartbeat($this->tick);
+                }
+                return false;
+            }
             $event = NativeEvent::create($id, $arguments);
             if ($event === null) {
                 return false;

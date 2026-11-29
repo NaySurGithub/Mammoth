@@ -35,7 +35,7 @@ std::string name_of(std::uintptr_t block) {
     if (!type || *type == 0) {
         return {};
     }
-    return abi::read_string(*type + offsets::get().BlockType.Name, kMaxNameLength);
+    return abi::read_string(*type + offsets::get().BlockType.FullName, kMaxNameLength);
 }
 
 std::string block_name(std::uintptr_t local_player, const BlockPosition& position) {

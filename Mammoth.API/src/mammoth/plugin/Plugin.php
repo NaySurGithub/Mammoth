@@ -7,6 +7,7 @@ namespace mammoth\plugin;
 use mammoth\command\Command;
 use mammoth\Game;
 use mammoth\log\Logger;
+use mammoth\scheduler\TaskScheduler;
 
 interface Plugin {
 
@@ -17,6 +18,8 @@ interface Plugin {
     public function getGame(): Game;
 
     public function getLogger(): Logger;
+
+    public function getScheduler(): TaskScheduler;
 
     public function getDataFolder(): string;
 

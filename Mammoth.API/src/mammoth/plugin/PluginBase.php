@@ -7,11 +7,15 @@ namespace mammoth\plugin;
 use mammoth\command\Command;
 use mammoth\Game;
 use mammoth\log\Logger;
+use mammoth\scheduler\TaskScheduler;
+use mammoth\utils\Config;
 
 abstract class PluginBase implements Plugin {
 
     private bool $enabled = false;
     private readonly Logger $logger;
+    private readonly TaskScheduler $scheduler;
+    private ?Config $config = null;
 
     final public function __construct(
         private readonly Game $game,
@@ -20,6 +24,7 @@ abstract class PluginBase implements Plugin {
         private readonly string $file,
     ) {
         $this->logger = new Logger($description->getName());
+        $this->scheduler = $game->createScheduler($this);
         $this->onLoad();
     }
 
@@ -55,6 +60,58 @@ abstract class PluginBase implements Plugin {
 
     final public function getLogger(): Logger {
         return $this->logger;
+    }
+
+    /**
+     * this plugin's tasks; they're all cancelled when it's disabled
+     */
+    final public function getScheduler(): TaskScheduler {
+        return $this->scheduler;
+    }
+
+    /**
+     * a file from the plugin's resources/ folder, null when there's none
+     */
+    final public function getResource(string $name): ?string {
+        $path = $this->file . '/resources/' . ltrim(str_replace('\\', '/', $name), '/');
+        return is_file($path) ? $path : null;
+    }
+
+    /**
+     * copies a resource into the data folder; false when it's missing, or there already and not replaced
+     */
+    final public function saveResource(string $name, bool $replace = false): bool {
+        $source = $this->getResource($name);
+        $target = $this->getDataFolder() . '/' . ltrim(str_replace('\\', '/', $name), '/');
+        if ($source === null || (!$replace && is_file($target))) {
+            return false;
+        }
+        if (!is_dir(dirname($target))) {
+            mkdir(dirname($target), 0777, true);
+        }
+        return copy($source, $target);
+    }
+
+    /**
+     * puts resources/config.yml in the data folder the first time
+     */
+    final public function saveDefaultConfig(): bool {
+        return $this->saveResource('config.yml');
+    }
+
+    /**
+     * config.yml in the data folder, loaded on first use
+     */
+    final public function getConfig(): Config {
+        return $this->config ??= new Config($this->getDataFolder() . '/config.yml');
+    }
+
+    final public function saveConfig(): void {
+        $this->getConfig()->save();
+    }
+
+    final public function reloadConfig(): void {
+        $this->getConfig()->reload();
     }
 
     /**

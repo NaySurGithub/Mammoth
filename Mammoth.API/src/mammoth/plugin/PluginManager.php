@@ -129,6 +129,7 @@ final class PluginManager {
     public function disablePlugin(Plugin $plugin): void {
         $this->unregisterPlugin($plugin);
         $this->game->getCommandMap()->unregisterPlugin($plugin);
+        $plugin->getScheduler()->cancelAllTasks();
         Hook::removeAll($plugin);
         if (!$plugin->isEnabled()) {
             return;
@@ -147,6 +148,7 @@ final class PluginManager {
     public function unloadPlugin(Plugin $plugin): void {
         $this->disablePlugin($plugin);
         unset($this->plugins[$plugin->getName()]);
+        $this->game->removeScheduler($plugin);
         $this->game->getLogger()->info('unloaded ' . $plugin->getDescription()->getFullName());
     }
 
