@@ -18,7 +18,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-IMGUI_H = ROOT / "Mammoth.Loader/libraries/imgui/imgui.h"
+IMGUI_H = ROOT / "Mammoth.Libraries/imgui/imgui.h"
 CPP_OUT = ROOT / "Mammoth.Loader/src/render/ImGuiCalls.cpp"
 PHP_DIR = ROOT / "Mammoth.API/src/mammoth/imgui"
 
