@@ -86,6 +86,22 @@ A plugin can declare its own events by extending `mammoth\event\Event` and raise
 An event no plugin listens to is never raised, so it costs nothing. A plugin can take itself out with
 `$this->getGame()->getPluginManager()->unloadPlugin($this)`, the others keep running.
 
+### Autocompletion
+
+Plugins don't bundle the API, Mammoth provides it in game. For your IDE, require it in your plugin's `composer.json`:
+
+```json
+{
+    "repositories": [{"type": "vcs", "url": "https://github.com/NaySurGithub/Mammoth"}],
+    "require-dev": {"naysurgithub/mammoth": "dev-main"}
+}
+```
+
+### PHP
+
+Plugins run on PHP 8.4 with opcache, curl, openssl, mbstring, sqlite3, PDO SQLite, sockets, sodium, zip, gd and
+fileinfo. Every other extension PHP ships is in `php/ext`: enable it in `php/php.ini`.
+
 Everything runs on your side: an event is about you or about what the server sends you, `sendMessage()` writes in
 your own chat, and a cancelled action never reaches the server.
 

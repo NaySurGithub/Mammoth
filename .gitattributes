@@ -1,0 +1,9 @@
+# what composer downloads for plugin authors: the api and its stubs, nothing to build
+/Mammoth.Loader export-ignore
+/Mammoth.Launcher export-ignore
+/Mammoth.Tools export-ignore
+/Mammoth.Examples export-ignore
+/.github export-ignore
+/build.sh export-ignore
+/CMakeLists.txt export-ignore
+/.clang-format export-ignore

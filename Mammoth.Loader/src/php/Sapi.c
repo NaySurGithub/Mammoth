@@ -325,8 +325,10 @@ static int startup(sapi_module_struct* module) {
     return php_module_startup(module, NULL);
 }
 
+// opcache only caches for the sapis it knows, and "cli" with opcache.enable_cli is the one that fits a long running
+// process; plugins see it as PHP_SAPI
 static sapi_module_struct module = {
-    .name = "mammoth",
+    .name = "cli",
     .pretty_name = "Mammoth",
     .startup = startup,
     .shutdown = php_module_shutdown_wrapper,
@@ -371,7 +373,7 @@ bool mammoth_php_start(const MammothPhpHost* new_host) {
     ZEND_TSRMLS_CACHE_UPDATE();
     sapi_startup(&module);
     module.ini_entries = host.ini;
-    module.php_ini_ignore = 1;
+    module.php_ini_path_override = (char*)host.ini_path;
     module.phpinfo_as_text = 1;
     module.additional_functions = native_functions;
 

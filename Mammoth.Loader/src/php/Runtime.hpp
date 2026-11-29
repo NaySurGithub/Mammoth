@@ -74,7 +74,8 @@ private:
     std::string_view text_;
 };
 
-bool start(const std::filesystem::path& extension_dir, const Bindings& bindings);
+// php_dir holds php.ini, ext/ and the libraries the extensions need
+bool start(const std::filesystem::path& php_dir, const Bindings& bindings);
 bool execute(const std::filesystem::path& script);
 // runs the framework's shutdown functions, so plugins are disabled first
 void stop();

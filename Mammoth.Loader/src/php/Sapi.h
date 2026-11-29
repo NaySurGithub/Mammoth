@@ -49,8 +49,9 @@ typedef struct MammothPhpHost {
     uint64_t (*call)(uint64_t address, const uint64_t* arguments, size_t count);
     int (*hook_add)(uint64_t address);
     void (*hook_remove)(int id);
-    // php.ini lines, key=value
+    // php.ini lines, key=value, applied over the php.ini file
     const char* ini;
+    const char* ini_path;
 } MammothPhpHost;
 
 // also opens the request every script runs in

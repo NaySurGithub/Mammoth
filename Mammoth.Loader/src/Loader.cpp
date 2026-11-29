@@ -120,7 +120,7 @@ void boot() {
         .hook_add = &unsafe::hooks::add,
         .hook_remove = &unsafe::hooks::remove,
     };
-    if (!php::start(paths::php() / "ext", bindings)) {
+    if (!php::start(paths::php(), bindings)) {
         log::error("PHP failed to start");
         return;
     }

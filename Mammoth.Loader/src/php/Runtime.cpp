@@ -3,6 +3,8 @@
 #include "Log.hpp"
 #include "php/Sapi.h"
 
+#include <windows.h>
+
 #include <array>
 #include <atomic>
 #include <format>
@@ -18,6 +20,7 @@ constexpr std::size_t kEventCount = static_cast<std::size_t>(Event::Count);
 constexpr std::size_t kMaxArguments = 12;
 
 std::string ini;
+std::string ini_path;
 std::string pending;
 Bindings bound{};
 std::array<std::atomic<bool>, kEventCount> listened{};
@@ -137,8 +140,8 @@ void replace_buffer(const char* buffer, std::size_t length) {
     replacement.emplace(buffer, length);
 }
 
+// what Mammoth relies on, over whatever php.ini says; errors are printed and logged, so they reach the log either way
 std::string make_ini(const std::filesystem::path& extension_dir) {
-    // errors are printed and logged, so they reach logs/mammoth.log either way
     return std::format("display_errors=1\n"
                        "display_startup_errors=1\n"
                        "html_errors=0\n"
@@ -147,7 +150,6 @@ std::string make_ini(const std::filesystem::path& extension_dir) {
                        "output_buffering=0\n"
                        "implicit_flush=1\n"
                        "max_execution_time=0\n"
-                       "memory_limit=256M\n"
                        "register_argc_argv=0\n"
                        "extension_dir=\"{}\"\n",
                        extension_dir.string());
@@ -155,9 +157,10 @@ std::string make_ini(const std::filesystem::path& extension_dir) {
 
 }
 
-bool start(const std::filesystem::path& extension_dir, const Bindings& bindings) {
+bool start(const std::filesystem::path& php_dir, const Bindings& bindings) {
     bound = bindings;
-    ini = make_ini(extension_dir);
+    ini = make_ini(php_dir / "ext");
+    ini_path = (php_dir / "php.ini").string();
     const MammothPhpHost host{
         .write = &write,
         .log = &log_message,
@@ -181,9 +184,14 @@ bool start(const std::filesystem::path& extension_dir, const Bindings& bindings)
         .hook_add = &hook_add,
         .hook_remove = &hook_remove,
         .ini = ini.c_str(),
+        .ini_path = ini_path.c_str(),
     };
     php_thread = std::this_thread::get_id();
-    return mammoth_php_start(&host);
+    // the extensions load now, and the libraries they link against sit in php_dir, not next to the game
+    SetDllDirectoryW(php_dir.wstring().c_str());
+    const bool started = mammoth_php_start(&host);
+    SetDllDirectoryW(nullptr);
+    return started;
 }
 
 bool execute(const std::filesystem::path& script) {

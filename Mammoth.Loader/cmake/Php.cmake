@@ -50,7 +50,8 @@ target_include_directories(php SYSTEM INTERFACE
 target_compile_definitions(php INTERFACE ZEND_WIN32 PHP_WIN32 WIN32 _WINDOWS ZTS=1 ZEND_DEBUG=0)
 target_link_libraries(php INTERFACE "${php_imports_dir}/libphp8ts.a")
 
-set(MAMMOTH_PHP_RUNTIME_FILES
-    "${php_runtime_SOURCE_DIR}/php8ts.dll"
-    "${php_runtime_SOURCE_DIR}/license.txt"
-)
+# php itself, its license, and every library the extensions in ext/ link against
+file(GLOB MAMMOTH_PHP_RUNTIME_FILES "${php_runtime_SOURCE_DIR}/*.dll")
+list(FILTER MAMMOTH_PHP_RUNTIME_FILES EXCLUDE REGEX "php8(apache2_4|phpdbg)\\.dll$")
+list(APPEND MAMMOTH_PHP_RUNTIME_FILES "${php_runtime_SOURCE_DIR}/license.txt")
+set(MAMMOTH_PHP_EXTENSIONS_DIR "${php_runtime_SOURCE_DIR}/ext")

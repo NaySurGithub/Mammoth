@@ -1,0 +1,15 @@
+{
+    "name": "naysurgithub/mammoth",
+    "description": "The PHP API of Mammoth, a Minecraft: Bedrock Edition mod loader, for autocompletion while writing plugins",
+    "type": "library",
+    "license": "LGPL-3.0-only",
+    "homepage": "https://github.com/NaySurGithub/Mammoth",
+    "require": {
+        "php": "^8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "mammoth\\": "Mammoth.API/src/mammoth/"
+        }
+    }
+}
