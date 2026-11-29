@@ -1,0 +1,21 @@
+# game executables stay local, only their offsets are tracked
+/Binaries/**
+!/Binaries/
+!/Binaries/*/
+!/Binaries/*/*/
+!/Binaries/*/*/offsets/
+!/Binaries/*/*/offsets/**
+
+/build/
+# PHP runtime fetched by the build
+/php/
+# plugins and data from local test runs
+/plugins/
+/plugin_data/
+
+__pycache__/
+*.pyc
+
+.DS_Store
+.vscode/
+.idea/

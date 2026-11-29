@@ -1,0 +1,31 @@
+{
+    "build": "1.26.63.1",
+    "LocalPlayer": {
+        "ApplyTurnDelta": {
+            "function": "0x6DA5530",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC E0 00 00",
+            "about": "runs on the game thread for every client update while in a world, rcx is the local player"
+        },
+        "Client": {
+            "field": "0xD98",
+            "about": "the ClientInstance that owns the local player"
+        }
+    },
+    "ClientInstance": {
+        "GetGuiData": {
+            "vtable": "0x6C0",
+            "about": "(client, NonOwnerPointer<GuiData>* out); same slot as 26.60, where the TextPacket chat path calls it"
+        }
+    },
+    "GuiData": {
+        "DisplayClientMessage": {
+            "function": "0xE94030",
+            "fingerprint": "55 41 57 41 56 56 57 53 48 81 EC 88 02 00 00 48",
+            "about": "(gui, const std::string& message, const std::optional<std::string>& filtered, const std::string& tts, int type)"
+        },
+        "ClientMessageType": {
+            "value": "4",
+            "about": "the type the game itself uses for its own client side lines, like the narrator toggle"
+        }
+    }
+}

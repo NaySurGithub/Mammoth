@@ -1,0 +1,40 @@
+#pragma once
+
+#include <cstddef>
+#include <string_view>
+
+namespace mammoth::game::abi {
+
+// msvc std::string: 16 byte small buffer or heap pointer, size, capacity
+// only passed as const&: the game copies what it keeps, the buffer stays ours
+class String {
+public:
+    String() = default;
+    explicit String(std::string_view text);
+    ~String();
+
+    String(const String&) = delete;
+    String& operator=(const String&) = delete;
+
+private:
+    static constexpr std::size_t kSmallCapacity = 15;
+
+    union {
+        char small[kSmallCapacity + 1] = {};
+        char* large;
+    } storage_;
+    std::size_t size_ = 0;
+    std::size_t capacity_ = kSmallCapacity;
+};
+
+static_assert(sizeof(String) == 32);
+
+// msvc std::optional<std::string>: storage, then the engaged flag
+struct EmptyOptionalString {
+    alignas(8) std::byte storage[sizeof(String)] = {};
+    bool engaged = false;
+};
+
+static_assert(sizeof(EmptyOptionalString) == 40);
+
+}
