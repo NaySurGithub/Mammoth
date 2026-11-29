@@ -6,6 +6,7 @@ namespace example\showcase;
 
 use mammoth\command\Command;
 use mammoth\event\block\BlockBreakEvent;
+use mammoth\event\block\BlockPlaceEvent;
 use mammoth\event\chat\ChatReceiveEvent;
 use mammoth\event\chat\ChatSendEvent;
 use mammoth\event\input\MouseButtonEvent;
@@ -36,6 +37,17 @@ class Main extends PluginBase implements Listener {
     public function onBreak(BlockBreakEvent $event): void {
         $block = $event->getBlock();
         $this->tell(sprintf("§7breaking §f%s §7at %d %d %d", $block->getName(), $block->getX(), $block->getY(), $block->getZ()));
+    }
+
+    public function onPlace(BlockPlaceEvent $event): void {
+        $block = $event->getBlock();
+        if (str_contains($block->getName(), 'tnt')) {
+            $event->cancel();
+            $this->tell("§cno tnt here");
+            return;
+        }
+        $this->tell(sprintf("§7placed §f%s §7at %d %d %d against %s", $block->getName(), $block->getX(), $block->getY(),
+            $block->getZ(), $event->getBlockAgainst()->getName()));
     }
 
     public function onAttack(PlayerAttackEvent $event): void {

@@ -15,7 +15,7 @@ namespace {
 
 constexpr std::size_t kEventCount = static_cast<std::size_t>(Event::Count);
 // dispatch runs every frame for some events: arguments stay on the stack
-constexpr std::size_t kMaxArguments = 8;
+constexpr std::size_t kMaxArguments = 12;
 
 std::string ini;
 std::string pending;

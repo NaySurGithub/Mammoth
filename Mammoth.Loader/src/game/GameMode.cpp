@@ -1,6 +1,7 @@
 #include "game/GameMode.hpp"
 
 #include "game/Image.hpp"
+#include "game/Memory.hpp"
 #include "game/Offsets.hpp"
 
 #include <safetyhook.hpp>
@@ -16,6 +17,7 @@ safetyhook::InlineHook interact_hook;
 safetyhook::InlineHook break_hook;
 safetyhook::InlineHook continue_hook;
 safetyhook::InlineHook attack_hook;
+safetyhook::InlineHook set_block_hook;
 Listeners listening{};
 
 // the block each thread breaks: holding attack only calls continue, and continue only matters when the block
@@ -26,6 +28,15 @@ struct Breaking {
 };
 std::mutex breaking_mutex;
 Breaking breaking;
+
+// the interact running on the game thread, which a setBlock inside it belongs to
+struct Interacting {
+    DWORD thread = 0;
+    world::BlockPosition position{};
+    int face = 0;
+    bool cancelled = false;
+};
+Interacting interacting;
 
 bool moved_on(const world::BlockPosition& position) {
     std::lock_guard lock(breaking_mutex);
@@ -39,10 +50,29 @@ bool moved_on(const world::BlockPosition& position) {
 // arguments past the ones read are passed through untouched, as raw registers and stack slots
 std::uintptr_t on_build(std::uintptr_t game_mode, const world::BlockPosition* position, std::uintptr_t face,
                         std::uintptr_t fourth, std::uintptr_t fifth) {
-    if (position != nullptr && listening.interact(*position, static_cast<int>(face & 0xFF))) {
+    if (position == nullptr) {
+        return interact_hook.call<std::uintptr_t>(game_mode, position, face, fourth, fifth);
+    }
+    if (listening.interact(*position, static_cast<int>(face & 0xFF))) {
         return 0;
     }
-    return interact_hook.call<std::uintptr_t>(game_mode, position, face, fourth, fifth);
+    const Interacting outer = interacting;
+    interacting = {GetCurrentThreadId(), *position, static_cast<int>(face & 0xFF), false};
+    const std::uintptr_t result = interact_hook.call<std::uintptr_t>(game_mode, position, face, fourth, fifth);
+    const bool cancelled = interacting.cancelled;
+    interacting = outer;
+    return cancelled ? 0 : result;
+}
+
+std::uintptr_t on_set_block(std::uintptr_t region, const world::BlockPosition* position, std::uintptr_t block,
+                            std::uintptr_t flags, std::uintptr_t message, std::uintptr_t context) {
+    // only the client predicting a block inside an interact is a placement, everything else is the world changing
+    if (position != nullptr && interacting.thread == GetCurrentThreadId() && !interacting.cancelled &&
+        listening.place(*position, block, interacting.position, interacting.face)) {
+        interacting.cancelled = true;
+        return 0;
+    }
+    return set_block_hook.call<std::uintptr_t>(region, position, block, flags, message, context);
 }
 
 std::uintptr_t on_start_destroy(std::uintptr_t game_mode, const world::BlockPosition* position, std::uintptr_t face,
@@ -92,11 +122,34 @@ bool install(const Listeners& listeners) {
         hook(attack_hook, offsets::GameMode::Attack, &on_attack);
 }
 
+void prepare(std::uintptr_t local_player) {
+    if (set_block_hook) {
+        return;
+    }
+    const std::uintptr_t region = world::region(local_player);
+    const auto vtable = region != 0 ? memory::read<std::uintptr_t>(region) : std::nullopt;
+    const auto set_block =
+        vtable ? memory::read<std::uintptr_t>(*vtable + offsets::BlockSource::SetBlock) : std::nullopt;
+    if (!set_block || !Image::current().contains_code(*set_block)) {
+        return;
+    }
+    auto created =
+        safetyhook::InlineHook::create(reinterpret_cast<void*>(*set_block), reinterpret_cast<void*>(&on_set_block));
+    if (created) {
+        set_block_hook = std::move(*created);
+    }
+}
+
+bool placement_cancelled() {
+    return interacting.thread == GetCurrentThreadId() && interacting.cancelled;
+}
+
 void uninstall() {
     (void)interact_hook.disable();
     (void)break_hook.disable();
     (void)continue_hook.disable();
     (void)attack_hook.disable();
+    (void)set_block_hook.disable();
 }
 
 }

@@ -12,7 +12,13 @@ struct BlockPosition {
     int z;
 };
 
-// minecraft:stone, minecraft:air...; empty when the chunk isn't loaded or unreadable
+// the local player's dimension, 0 when unreadable
+std::uintptr_t region(std::uintptr_t local_player);
+
+// the block's name as the game keeps it; empty when unreadable
+std::string name_of(std::uintptr_t block);
+
+// empty when the chunk isn't loaded or unreadable
 std::string block_name(std::uintptr_t local_player, const BlockPosition& position);
 
 }

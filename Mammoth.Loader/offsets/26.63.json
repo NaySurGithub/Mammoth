@@ -105,6 +105,10 @@
         "GetBlock": {
             "vtable": "0x10",
             "about": "(region, const BlockPos&) -> const Block&"
+        },
+        "SetBlock": {
+            "vtable": "0x100",
+            "about": "(region, const BlockPos&, const Block&, int flags, const ActorBlockSyncMessage*, const void* context) -> bool: how the client predicts a block it places"
         }
     },
     "Block": {
@@ -180,6 +184,12 @@
         "RealmId": {
             "field": "0x58",
             "about": "int inside the realm session, non-zero on a realm"
+        }
+    },
+    "InventoryTransactionPacket": {
+        "Id": {
+            "value": "0x1E",
+            "about": "what the client sends to use an item on a block, placing included"
         }
     }
 }

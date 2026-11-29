@@ -26,6 +26,7 @@ enum class Event : int {
     PlayerInteract = 10,
     BlockBreak = 11,
     PlayerAttack = 12,
+    BlockPlace = 13,
     Count,
 };
 

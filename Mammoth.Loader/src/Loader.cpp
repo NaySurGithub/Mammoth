@@ -100,6 +100,10 @@ bool on_key(const game::window::Key& key) {
 
 // the game sends and receives on its main thread, the window's; singleplayer's server does it on its own thread
 bool on_send(const game::network::Packet& packet, std::optional<std::string>& replacement) {
+    // a cancelled placement never reached the client's world, so the server must not hear of it either
+    if (packet.id == offsets::InventoryTransactionPacket::Id && game::game_mode::placement_cancelled()) {
+        return true;
+    }
     if (!php::listening(php::Event::DataPacketSend) || !php::on_php_thread()) {
         return false;
     }
@@ -170,6 +174,21 @@ bool on_break(const game::world::BlockPosition& position, int face) {
     return on_block(php::Event::BlockBreak, position, face);
 }
 
+bool on_place(const game::world::BlockPosition& placed, std::uintptr_t block, const game::world::BlockPosition& against,
+              int face) {
+    if (!php::listening(php::Event::BlockPlace) || !php::on_php_thread()) {
+        return false;
+    }
+    const std::uintptr_t player = game::tick::in_world() ? game::client::local_player() : 0;
+    const std::string name = game::world::name_of(block);
+    const std::string against_name = player != 0 ? game::world::block_name(player, against) : std::string();
+    return php::dispatch(
+        php::Event::BlockPlace,
+        {static_cast<std::int64_t>(placed.x), static_cast<std::int64_t>(placed.y), static_cast<std::int64_t>(placed.z),
+         std::string_view(name), static_cast<std::int64_t>(against.x), static_cast<std::int64_t>(against.y),
+         static_cast<std::int64_t>(against.z), std::string_view(against_name), static_cast<std::int64_t>(face)});
+}
+
 bool on_attack(std::uintptr_t target) {
     if (!php::listening(php::Event::PlayerAttack) || !php::on_php_thread()) {
         return false;
@@ -187,6 +206,7 @@ bool on_attack(std::uintptr_t target) {
 // game thread
 void on_update(std::uintptr_t local_player, float* turn) {
     game::client::remember(local_player);
+    game::game_mode::prepare(local_player);
     game::chat::flush(local_player);
 
     if (turn == nullptr || (turn[0] == 0.0F && turn[1] == 0.0F) || !php::listening(php::Event::PlayerTurn)) {
@@ -286,6 +306,7 @@ void start(void* module) {
         .interact = &on_interact,
         .break_block = &on_break,
         .attack = &on_attack,
+        .place = &on_place,
     };
     if (!game::game_mode::install(actions)) {
         log::error("couldn't hook the game mode, interact, break and attack events are off");
