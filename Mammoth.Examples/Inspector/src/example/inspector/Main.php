@@ -14,19 +14,23 @@ use mammoth\unsafe\Registers;
 
 class Main extends PluginBase {
 
-    // ClientInstance::grabCursor in 1.26.63.1; the game calls it every frame while you play
-    private const GRAB_CURSOR = 0x65BBA00;
+    // ClientInstance::grabCursor per game build; the game calls it every frame while you play
+    private const GRAB_CURSOR = [
+        '1.26.63.1' => 0x65BBA00,
+        '1.26.65.1' => 0x65BC090,
+    ];
 
     private int $grabs = 0;
     private int $client = 0;
 
     protected function onEnable(): void {
-        if ($this->getGame()->getVersion() !== '1.26.63.1') {
-            $this->getLogger()->warning('the cursor hook is made for 1.26.63.1, skipped');
+        $rva = self::GRAB_CURSOR[$this->getGame()->getVersion()] ?? null;
+        if ($rva === null) {
+            $this->getLogger()->warning('no cursor hook address for this game version, skipped');
             return;
         }
         // a hook on a hot function runs this every frame: keep it this small
-        Hook::mid($this, Memory::resolve(self::GRAB_CURSOR), function (Registers $registers): void {
+        Hook::mid($this, Memory::resolve($rva), function (Registers $registers): void {
             $this->grabs++;
             $this->client = $registers->get('rcx');
         });

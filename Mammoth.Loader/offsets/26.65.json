@@ -1,0 +1,195 @@
+{
+    "build": "1.26.65.1",
+    "LocalPlayer": {
+        "ApplyTurnDelta": {
+            "function": "0x6DA6050",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC E0 00 00",
+            "about": "runs on the game thread for every client update while in a world: rcx is the local player, rdx its {pitch, yaw} turn in degrees"
+        },
+        "Client": {
+            "field": "0xD98",
+            "about": "the ClientInstance that owns the local player"
+        }
+    },
+    "ClientInstance": {
+        "GetGuiData": {
+            "vtable": "0x6C0",
+            "about": "(client, NonOwnerPointer<GuiData>* out); same slot as 26.60, where the TextPacket chat path calls it"
+        },
+        "GrabCursor": {
+            "vtable": "0x990",
+            "about": "(client): locks the mouse into the game like when you leave a menu"
+        },
+        "ReleaseCursor": {
+            "vtable": "0x998",
+            "about": "(client): frees the mouse like when a menu opens"
+        },
+        "GetRegion": {
+            "vtable": "0xE8",
+            "about": "(client) -> BlockSource*: the local player's dimension"
+        },
+        "MinecraftGame": {
+            "field": "0x1C8",
+            "about": "the MinecraftGame running this client (0x1A8 in 26.52)"
+        },
+        "IsPlaying": {
+            "vtable": "0x4E0",
+            "about": "(client) -> bool: in a world with no menu or screen open over it; same slot and body as 26.60"
+        }
+    },
+    "GuiData": {
+        "DisplayClientMessage": {
+            "function": "0xE94030",
+            "fingerprint": "55 41 57 41 56 56 57 53 48 81 EC 88 02 00 00 48",
+            "about": "(gui, const std::string& message, const std::optional<std::string>& filtered, const std::string& tts, int type)"
+        },
+        "ClientMessageType": {
+            "value": "4",
+            "about": "the type the game itself uses for its own client side lines, like the narrator toggle"
+        }
+    },
+    "NetworkSystem": {
+        "SendInternal": {
+            "function": "0x23830C0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 58",
+            "about": "(system, const NetworkIdentifier&, const Packet&, const std::string& buffer): a serialized packet, header varint first, right before it goes to the connection"
+        },
+        "ReceiveBuffer": {
+            "site": "0x237EB07",
+            "fingerprint": "48 8D 0D C2 1F D0 0C 48 89 8D 80 01 00 00 48 8D",
+            "about": "receive loop, one packet's bytes about to be read: rax is the buffer, rdi its size"
+        },
+        "DispatchCheck": {
+            "site": "0x237F606",
+            "fingerprint": "48 85 C9 74 23 48 8B 01 48 8B 40 08 48 8B 95 90",
+            "about": "receive loop, test rcx, rcx on the packet's handler right before it runs: rcx 0 skips it"
+        }
+    },
+    "MinecraftPackets": {
+        "CreatePacket": {
+            "function": "0x23764D0",
+            "fingerprint": "56 48 83 EC 20 48 89 CE 81 FA 69 01 00 00 77 12",
+            "about": "(std::shared_ptr<Packet>* out, int id): an empty packet of that id, msvc returns the shared_ptr through out"
+        }
+    },
+    "ChatScreen": {
+        "SendChatMessage": {
+            "function": "0x2680900",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18",
+            "about": "(screen model, const std::string& message) -> bool: what the chat box sends, commands with a / go elsewhere"
+        }
+    },
+    "GameMode": {
+        "BuildBlock": {
+            "function": "0x376AFD0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 58",
+            "about": "(game mode, const BlockPos&, uint8 face, bool, bool) -> bool: a right click on a block, to use it or place against it"
+        },
+        "StartDestroyBlock": {
+            "function": "0x37696C0",
+            "fingerprint": "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 78",
+            "about": "(game mode, const BlockPos&, uint8 face, bool& destroyed) -> bool: the player starts breaking a block"
+        },
+        "Attack": {
+            "function": "0x3769090",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC F0 01 00",
+            "about": "(game mode, Actor& target, ...) -> bool: a left click on an entity"
+        },
+        "ContinueDestroyBlock": {
+            "function": "0x376A370",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC D8",
+            "about": "(game mode, const BlockPos&, uint8 face, const Vec3&, bool& destroyed) -> bool: each tick of holding attack; restarts the progress when the block changed"
+        }
+    },
+    "BlockSource": {
+        "GetBlock": {
+            "vtable": "0x10",
+            "about": "(region, const BlockPos&) -> const Block&"
+        },
+        "SetBlock": {
+            "vtable": "0x100",
+            "about": "(region, const BlockPos&, const Block&, int flags, const ActorBlockSyncMessage*, const void* context) -> bool: how the client predicts a block it places"
+        }
+    },
+    "Block": {
+        "Type": {
+            "field": "0x68",
+            "about": "the BlockType behind a block state"
+        }
+    },
+    "BlockType": {
+        "Name": {
+            "field": "0x8",
+            "about": "std::string, the block's namespaced name"
+        }
+    },
+    "Actor": {
+        "TypeIdentifier": {
+            "field": "0x210",
+            "about": "std::string, the entity type like minecraft:zombie"
+        },
+        "Registry": {
+            "field": "0x10",
+            "about": "the entt registry the actor's components live in"
+        },
+        "EntityId": {
+            "field": "0x18",
+            "about": "uint32 entt id: low 18 bits index, high 14 bits version"
+        }
+    },
+    "EnttRegistry": {
+        "BucketsBegin": {
+            "field": "0x48",
+            "about": "hash buckets of the component storages, by type hash"
+        },
+        "BucketsEnd": {
+            "field": "0x50"
+        },
+        "NodesBegin": {
+            "field": "0x68",
+            "about": "bucket nodes: next index at +0, type hash at +0x8, storage at +0x10, 0x20 each"
+        },
+        "NodesEnd": {
+            "field": "0x70"
+        }
+    },
+    "EnttStorage": {
+        "SparseBegin": {
+            "field": "0x8",
+            "about": "sparse pages of 2048 uint32 entries"
+        },
+        "SparseEnd": {
+            "field": "0x10"
+        },
+        "PackedPages": {
+            "field": "0x50",
+            "about": "component pages of 128 components"
+        }
+    },
+    "MinecraftGame": {
+        "MultiplayerServiceManager": {
+            "field": "0x1630",
+            "about": "Social::MultiplayerServiceManager, what the current session is connected to (0x15B0 in 26.52)"
+        }
+    },
+    "MultiplayerServiceManager": {
+        "Hosting": {
+            "field": "0x148",
+            "about": "byte, bit 0 set while this client hosts the world: singleplayer"
+        },
+        "Realm": {
+            "field": "0x58",
+            "about": "pointer to the realm session; a non-zero int at its +0x58 means the world is a realm"
+        },
+        "RealmId": {
+            "field": "0x58",
+            "about": "int inside the realm session, non-zero on a realm"
+        }
+    },
+    "InventoryTransactionPacket": {
+        "Id": {
+            "value": "0x1E",
+            "about": "what the client sends to use an item on a block, placing included"
+        }
+    }
+}

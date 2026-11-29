@@ -47,9 +47,9 @@ final class Game {
         // the loader stops php on uninject: plugins are disabled before anything goes away
         register_shutdown_function($game->shutdown(...));
 
-        $game->logger->info(sprintf('PHP %s with %s', PHP_VERSION, implode(', ', array_merge(
+        $game->logger->info(sprintf('PHP %s with %s', PHP_VERSION, implode(', ', array_unique(array_merge(
             array_diff(get_loaded_extensions(), ['Core', 'date', 'hash', 'json', 'pcre', 'random', 'Reflection', 'SPL',
-                'standard']), get_loaded_extensions(true)))));
+                'standard']), get_loaded_extensions(true))))));
         $plugins = $game->pluginManager->loadPlugins($home . '/plugins');
         foreach ($plugins as $plugin) {
             $game->pluginManager->enablePlugin($plugin);

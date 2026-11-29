@@ -104,7 +104,8 @@ issue first so the approach can be agreed on before you write the code.
 3. `./build.sh` compiles every version in, and test every event in game. Keep the older files: players don't all
    update at once.
 
-Never commit a game executable. `Binaries/` is ignored except for its `offsets/` folders.
+Keep each build's executable in `Binaries/<version>/windows/`, the next port starts from it. Never commit one:
+`Binaries/` is ignored.
 
 ---
 
