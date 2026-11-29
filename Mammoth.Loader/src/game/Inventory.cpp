@@ -46,6 +46,34 @@ int damage_of(std::uintptr_t stack) {
     return value != 0 ? memory::read<std::int32_t>(value + layout.IntTagValue).value_or(0) : 0;
 }
 
+// the stack's "ench" list: a compound per enchantment, its short "id" and "lvl"
+std::vector<std::pair<int, int>> enchantments_of(std::uintptr_t stack) {
+    constexpr std::size_t kMaxEnchantments = 32;
+    const auto& layout = offsets::get().ItemStack;
+    std::vector<std::pair<int, int>> found;
+    const auto tag = memory::read<std::uintptr_t>(stack + layout.UserData);
+    const std::uintptr_t list = tag && *tag != 0 ? find_tag(*tag + layout.TagMap, "ench") : 0;
+    const auto begin = list != 0 ? memory::read<std::uintptr_t>(list + layout.ListTagItems) : std::nullopt;
+    const auto end = list != 0 ? memory::read<std::uintptr_t>(list + layout.ListTagItems + sizeof(std::uintptr_t))
+                               : std::nullopt;
+    if (!begin || !end || *end < *begin) {
+        return found;
+    }
+    for (std::uintptr_t at = *begin; at < *end && found.size() < kMaxEnchantments; at += sizeof(std::uintptr_t)) {
+        const auto compound = memory::read<std::uintptr_t>(at);
+        if (!compound || *compound == 0) {
+            continue;
+        }
+        const std::uintptr_t id = find_tag(*compound + layout.TagMap, "id");
+        const std::uintptr_t level = find_tag(*compound + layout.TagMap, "lvl");
+        if (id != 0 && level != 0) {
+            found.emplace_back(memory::read<std::int16_t>(id + layout.ShortTagValue).value_or(0),
+                               memory::read<std::int16_t>(level + layout.ShortTagValue).value_or(0));
+        }
+    }
+    return found;
+}
+
 }
 
 std::optional<Item> item(std::uintptr_t player, int slot) {
@@ -75,7 +103,33 @@ std::optional<Item> item(std::uintptr_t player, int slot) {
     found.max_damage = memory::read<std::int16_t>(*definition + layout.ItemMaxDamage).value_or(0);
     found.damage = found.max_damage > 0 ? damage_of(stack) : 0;
     found.block = memory::read<std::uintptr_t>(stack + layout.Block).value_or(0) != 0;
+    found.enchantments = enchantments_of(stack);
     return found;
+}
+
+void select(std::uintptr_t player, int slot) {
+    constexpr int kHotbar = 9;
+    const offsets::Function& function = offsets::get().PlayerInventory.SelectSlot;
+    const auto owner = memory::read<std::uintptr_t>(player + offsets::get().Inventory.PlayerInventory);
+    const auto client = memory::read<std::uintptr_t>(player + offsets::get().LocalPlayer.Client);
+    const auto vtable = client && *client != 0 ? memory::read<std::uintptr_t>(*client) : std::nullopt;
+    const auto sync = vtable ? memory::read<std::uintptr_t>(*vtable + offsets::get().ClientInstance.SyncSelectedSlot)
+                             : std::nullopt;
+    if (slot < 0 || slot >= kHotbar || !owner || *owner == 0 || !sync || !Image::current().contains_code(*sync) ||
+        !Image::current().matches(function)) {
+        return;
+    }
+    reinterpret_cast<void (*)(std::uintptr_t, int, int)>(Image::current().resolve(function.rva))(*owner, slot, 0);
+    // the scroll handler tells the server through the client, the inventory alone keeps it local
+    reinterpret_cast<void (*)(std::uintptr_t, int)>(*sync)(*client, 0);
+}
+
+void drop(std::uintptr_t player) {
+    const offsets::Function& function = offsets::get().ClientInstance.DropSelectedItem;
+    const auto client = memory::read<std::uintptr_t>(player + offsets::get().LocalPlayer.Client);
+    if (client && *client != 0 && Image::current().matches(function)) {
+        reinterpret_cast<void (*)(std::uintptr_t)>(Image::current().resolve(function.rva))(*client);
+    }
 }
 
 }

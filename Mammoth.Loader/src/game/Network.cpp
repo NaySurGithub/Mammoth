@@ -12,12 +12,19 @@
 #include <windows.h>
 
 #include <array>
+#include <chrono>
+#include <string>
+#include <utility>
 #include <atomic>
 #include <cstdint>
 #include <cstring>
 
 namespace mammoth::game::network {
 namespace {
+
+constexpr int kTextPacket = 0x09;
+// a world's day goes 20 ticks a second
+constexpr std::int64_t kTicksPerSecond = 20;
 
 // NetworkIdentifier's size; the send copies it, so a copy taken from an earlier send stays usable
 constexpr std::size_t kIdentifierSize = 0xB0;
@@ -44,6 +51,50 @@ std::atomic<DWORD> dropping{0};
 std::uintptr_t client_handler = 0;
 std::array<std::byte, kIdentifierSize> client_source{};
 bool client_source_known = false;
+// the client's own last chat line, the serialized TextPacket it went out as and its text: a template for chat(),
+// since the packet's layout changes between versions and the game builds it from the chat box only
+std::string chat_template;
+std::string chat_text;
+std::string pending_chat_text;
+// the world's time from the last SetTimePacket, and when it came; the client thread only
+std::optional<std::int64_t> world_time;
+std::chrono::steady_clock::time_point world_time_at{};
+
+void varint(std::string& out, std::uint64_t value) {
+    do {
+        auto byte = static_cast<char>(value & 0x7F);
+        value >>= 7;
+        if (value != 0) {
+            byte = static_cast<char>(byte | 0x80);
+        }
+        out.push_back(byte);
+    } while (value != 0);
+}
+
+// a protocol string: its length as a varint, then its bytes
+std::string encoded(std::string_view text) {
+    std::string out;
+    varint(out, text.size());
+    out.append(text);
+    return out;
+}
+
+// the varint at the start of the body, after the header varint; nullopt when cut short
+std::optional<std::uint64_t> body_varint(std::string_view buffer) {
+    std::size_t at = 0;
+    while (at < buffer.size() && (static_cast<unsigned char>(buffer[at]) & 0x80) != 0) {
+        ++at;
+    }
+    ++at;
+    std::uint64_t value = 0;
+    for (int shift = 0; at < buffer.size() && shift < 64; ++at, shift += 7) {
+        value |= static_cast<std::uint64_t>(buffer[at] & 0x7F) << shift;
+        if ((buffer[at] & 0x80) == 0) {
+            return value;
+        }
+    }
+    return std::nullopt;
+}
 
 // low 10 bits of the header varint, the rest are sub-client ids
 int packet_id(std::string_view buffer) {
@@ -67,6 +118,11 @@ void on_send(void* system, const void* identifier, const void* packet, const abi
         std::memcpy(route_identifier.data(), identifier, route_identifier.size());
     }
     const std::string_view bytes = buffer->view();
+    if (client_thread() && packet_id(bytes) == kTextPacket && !pending_chat_text.empty() &&
+        bytes.find(encoded(pending_chat_text)) != std::string_view::npos) {
+        chat_template = bytes;
+        chat_text = std::exchange(pending_chat_text, {});
+    }
     std::optional<std::string> replacement;
     if (send_listener(Packet{packet_id(bytes), bytes}, replacement)) {
         return;
@@ -83,6 +139,13 @@ void on_receive(safetyhook::Context& context) {
     const auto* data = reinterpret_cast<const char*>(context.rax);
     const auto size = static_cast<std::size_t>(context.rdi);
     const DWORD thread = GetCurrentThreadId();
+    if (data != nullptr && size != 0 && client_thread() &&
+        packet_id({data, size}) == offsets::get().SetTimePacket.Id) {
+        if (const auto zigzag = body_varint({data, size})) {
+            world_time = static_cast<std::int64_t>(*zigzag >> 1) ^ -static_cast<std::int64_t>(*zigzag & 1);
+            world_time_at = std::chrono::steady_clock::now();
+        }
+    }
     const bool drop = data != nullptr && size != 0 && receive_listener(Packet{packet_id({data, size}), {data, size}});
     if (drop) {
         dropping.store(thread, std::memory_order_relaxed);
@@ -131,33 +194,60 @@ void install(SendListener on_send_packet, ReceiveListener on_receive_packet, boo
 
 bool deliver_level_event(int event, const std::array<float, 3>& position) {
     const auto& layout = offsets::get().LevelEventPacket;
-    if (!client_source_known || client_handler == 0 || layout.HandlerSlot == 0 ||
-        !Image::current().matches(offsets::get().MinecraftPackets.CreatePacket)) {
-        return false;
-    }
-    const auto vtable = memory::read<std::uintptr_t>(client_handler);
-    const auto handle = vtable ? memory::read<std::uintptr_t>(*vtable + layout.HandlerSlot) : std::nullopt;
-    if (!handle || !Image::current().contains_code(*handle)) {
+    const auto& packets = offsets::get().MinecraftPackets;
+    if (!client_source_known || client_handler == 0 || !Image::current().matches(packets.CreatePacket)) {
         return false;
     }
     using CreatePacket = void (*)(SharedPacket* out, int id);
     SharedPacket created;
-    reinterpret_cast<CreatePacket>(Image::current().resolve(offsets::get().MinecraftPackets.CreatePacket.rva))(
-        &created, layout.Id);
+    reinterpret_cast<CreatePacket>(Image::current().resolve(packets.CreatePacket.rva))(&created, layout.Id);
     if (created.packet == nullptr) {
         return false;
     }
+    // the way the receive loop hands a packet over: the packet's own dispatcher, given the source, the client's
+    // handler and the shared_ptr
     const auto packet = reinterpret_cast<std::uintptr_t>(created.packet);
+    const auto dispatcher = memory::read<std::uintptr_t>(packet + packets.Dispatcher);
+    const auto vtable = dispatcher && *dispatcher != 0 ? memory::read<std::uintptr_t>(*dispatcher) : std::nullopt;
+    const auto handle = vtable ? memory::read<std::uintptr_t>(*vtable + packets.DispatchSlot) : std::nullopt;
     const auto id = static_cast<std::int32_t>(event);
-    const bool written = memory::write(packet + layout.EventId, id) && memory::write(packet + layout.Position, position);
-    if (written) {
-        using Handle = void (*)(std::uintptr_t handler, const void* source, std::uintptr_t packet);
-        reinterpret_cast<Handle>(*handle)(client_handler, client_source.data(), packet);
+    const bool ready = handle && Image::current().contains_code(*handle) && memory::write(packet + layout.EventId, id) &&
+                       memory::write(packet + layout.Position, position);
+    if (ready) {
+        using Handle = void (*)(std::uintptr_t dispatcher, const void* source, std::uintptr_t handler, SharedPacket* packet);
+        reinterpret_cast<Handle>(*handle)(*dispatcher, client_source.data(), client_handler, &created);
     }
     if (created.count != nullptr) {
         created.count->release();
     }
-    return written;
+    return ready;
+}
+
+void note_chat(std::string_view text) {
+    pending_chat_text = text;
+}
+
+bool chat(std::string_view text) {
+    const std::string from = encoded(chat_text);
+    if (chat_template.empty() || chat_text.empty() || text.empty()) {
+        return false;
+    }
+    // the text can appear twice, as the message and as its filtered copy
+    std::string packet = chat_template;
+    const std::string to = encoded(text);
+    for (std::size_t at = 0; (at = packet.find(from, at)) != std::string::npos; at += to.size()) {
+        packet.replace(at, from.size(), to);
+    }
+    return send(packet);
+}
+
+std::optional<std::int64_t> time() {
+    if (!world_time) {
+        return std::nullopt;
+    }
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() -
+                                                                               world_time_at);
+    return *world_time + elapsed.count() * kTicksPerSecond / 1000;
 }
 
 // a fresh packet of the right id carries the send, since the game reads its reliability and observers watch it;

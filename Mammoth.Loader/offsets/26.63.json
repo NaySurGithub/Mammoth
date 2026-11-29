@@ -35,6 +35,19 @@
         "IsPlaying": {
             "vtable": "0x4E0",
             "about": "(client) -> bool: in a world with no menu or screen open over it; same slot and body as 26.60"
+        },
+        "DropSelectedItem": {
+            "function": "0x6582790",
+            "fingerprint": "55 41 57 41 56 56 57 53 48 81 EC F8 00 00 00 48",
+            "about": "(client): drops one of the held stack like the drop key"
+        },
+        "SyncSelectedSlot": {
+            "vtable": "0x9B0",
+            "about": "(client, int): tells the server which hotbar slot is held, like the scroll handler"
+        },
+        "Control": {
+            "field": "0x8",
+            "about": "the control block of the NonOwnerPointer the client hands out of itself, then its owner at +0x10"
         }
     },
     "GuiData": {
@@ -70,6 +83,14 @@
             "function": "0x23764E0",
             "fingerprint": "56 48 83 EC 20 48 89 CE 81 FA 69 01 00 00 77 12",
             "about": "(std::shared_ptr<Packet>* out, int id): an empty packet of that id, msvc returns the shared_ptr through out"
+        },
+        "Dispatcher": {
+            "field": "0x20",
+            "about": "Packet: the dispatcher that hands it to its handler, what the receive loop calls"
+        },
+        "DispatchSlot": {
+            "vtable": "0x8",
+            "about": "(dispatcher, const NetworkIdentifier&, NetEventCallback&, std::shared_ptr<Packet>&)"
         }
     },
     "ChatScreen": {
@@ -273,6 +294,9 @@
         },
         "AttributesSize": {
             "value": "80"
+        },
+        "DimensionTypeSize": {
+            "value": "4"
         }
     },
     "ActorFlags": {
@@ -450,6 +474,13 @@
         "ItemMaxDamage": {
             "field": "0x150",
             "about": "Item: int16, 0 for an item that doesn't wear out"
+        },
+        "ListTagItems": {
+            "field": "0x8",
+            "about": "ListTag: std::vector<std::unique_ptr<Tag>>"
+        },
+        "ShortTagValue": {
+            "field": "0x8"
         }
     },
     "PlayerList": {
@@ -488,13 +519,52 @@
             "field": "0x34",
             "about": "{x, y, z}; SimTimeScale reads its scale from x"
         },
-        "HandlerSlot": {
-            "vtable": "0x6C8",
-            "about": "the client handler's handle(const NetworkIdentifier&, const LevelEventPacket&)"
-        },
         "SimTimeScale": {
             "value": "3007",
             "about": "the event that sets how fast the client simulates"
+        }
+    },
+    "Commands": {
+        "Execute": {
+            "function": "0x683060",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC 80 01 00",
+            "about": "(const std::string& line, NonOwnerPointer<IClientInstance>&): the chat box's / path; Cortisol's, ported"
+        }
+    },
+    "PlayerInventory": {
+        "SelectSlot": {
+            "function": "0x2CD260",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88",
+            "about": "(inventory, int slot, int container): picks the hotbar slot"
+        }
+    },
+    "Level": {
+        "GetHitResult": {
+            "vtable": "0xA78",
+            "about": "(level) -> HitResult*: what the crosshair is on"
+        }
+    },
+    "HitResult": {
+        "Type": {
+            "field": "0x18",
+            "about": "0 a block, 1 an entity, 3 nothing"
+        },
+        "Face": {
+            "field": "0x1C"
+        },
+        "Block": {
+            "field": "0x20",
+            "about": "BlockPos"
+        },
+        "Point": {
+            "field": "0x2C",
+            "about": "Vec3 where the ray met it"
+        }
+    },
+    "SetTimePacket": {
+        "Id": {
+            "value": "0x0A",
+            "about": "its body is the world's time, a zigzag varint"
         }
     }
 }

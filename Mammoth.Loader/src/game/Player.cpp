@@ -4,6 +4,7 @@
 #include "game/Image.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
+#include "game/Tick.hpp"
 #include "game/abi/String.hpp"
 
 #include <algorithm>
@@ -26,6 +27,7 @@ constexpr std::uint32_t kFlags = entity::type_hash("ActorDataFlagComponent");
 constexpr std::uint32_t kMoveInput = entity::type_hash("MoveInputComponent");
 constexpr std::uint32_t kGameType = entity::type_hash("ActorGameTypeComponent");
 constexpr std::uint32_t kAttributes = entity::type_hash("AttributesComponent");
+constexpr std::uint32_t kDimensionType = entity::type_hash("DimensionTypeComponent");
 
 // StateVectorComponent: {position, previous position, delta}, three floats each
 constexpr std::uintptr_t kPrevious = 12;
@@ -53,6 +55,8 @@ struct Breaking {
 };
 
 Breaking breaking;
+// the player's region as its last update had it
+std::uintptr_t region = 0;
 // what waits for the player's update
 std::vector<std::function<void(std::uintptr_t player)>> actions;
 std::optional<std::array<float, 2>> wanted_rotation;
@@ -395,7 +399,46 @@ void stop_breaking() {
     actions.emplace_back(&stop);
 }
 
+void queue(std::function<void(std::uintptr_t player)> action) {
+    actions.push_back(std::move(action));
+}
+
+std::optional<Hit> hit(std::uintptr_t player) {
+    const auto& layout = offsets::get().HitResult;
+    const auto level = memory::read<std::uintptr_t>(player + offsets::get().PlayerList.Level);
+    const auto getter = level && *level != 0 ? virtual_function(*level, offsets::get().Level.GetHitResult) : std::nullopt;
+    if (!getter) {
+        return std::nullopt;
+    }
+    // the getter only returns a member, safe from anywhere
+    const std::uintptr_t result = reinterpret_cast<std::uintptr_t (*)(std::uintptr_t)>(*getter)(*level);
+    const auto type = result != 0 ? memory::read<std::int32_t>(result + layout.Type) : std::nullopt;
+    const auto face = result != 0 ? memory::read<std::int32_t>(result + layout.Face) : std::nullopt;
+    const auto block = result != 0 ? memory::read<world::BlockPosition>(result + layout.Block) : std::nullopt;
+    const auto point = result != 0 ? memory::read<std::array<float, 3>>(result + layout.Point) : std::nullopt;
+    if (!type || !face || !block || !point) {
+        return std::nullopt;
+    }
+    return Hit{*type, *face, *block, *point};
+}
+
+std::optional<int> dimension(std::uintptr_t player) {
+    const auto found = find(player, kDimensionType, offsets::get().Components.DimensionTypeSize);
+    const auto type = found ? memory::read<std::int32_t>(*found) : std::nullopt;
+    return type ? std::optional<int>(*type) : std::nullopt;
+}
+
+std::string block_name(const world::BlockPosition& position) {
+    // the region is only asked for inside an update, asking it elsewhere can hang the game; a world that stopped
+    // updating, paused or left, has no region to read
+    if (region == 0 || !tick::in_world()) {
+        return {};
+    }
+    return world::block_name_in(region, position);
+}
+
 void update(std::uintptr_t player, float* turn) {
+    region = world::region(player);
     for (const auto& action : std::exchange(actions, {})) {
         action(player);
     }

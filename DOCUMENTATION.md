@@ -116,8 +116,14 @@ your own chat, and a cancelled action never reaches the server.
 | `mammoth\event\input` | `KeyPressEvent`, `KeyHeldEvent`, `KeyReleaseEvent`, `MouseButtonEvent`, `MouseScrollEvent` |
 | `mammoth\event\server` | `DataPacketSendEvent`, `DataPacketReceiveEvent` |
 | `mammoth\event\render` | `RenderEvent`, where ImGui is drawn |
+| `mammoth\event\entity` | `EntitySpawnEvent`, `EntityDespawnEvent`, as entities come and go around you |
+| `mammoth\event\game` | `ScreenChangeEvent`, a menu, an inventory or the chat opening over the world or closing |
 
-Every event but `RenderEvent` can be cancelled. Chat text and packet bytes can be changed before they go on.
+`PlayerHurtEvent`, `PlayerDeathEvent`, `ServerJoinEvent` and `ServerQuitEvent` sit with the player and server ones.
+
+The game's own actions can be cancelled; chat text and packet bytes can be changed before they go on. Hurting,
+dying, entities coming and going, joining and leaving and screens are seen on the tick they happened, once they
+did, so they can't be.
 
 ## Playing as you
 
@@ -160,6 +166,14 @@ entity doesn't have, like an item's health, is null.
 | Reach | `setReach()`, `getReach()`: how far you hit entities; a server keeps its own limit |
 | Hitboxes | `Hitboxes::set()`, `setForType()`, `setForMobs()`, `reset()`: the boxes your client aims and hits with |
 | The game | `Game::setBrightness()` for fullbright, `getFieldOfView()`, `setFieldOfView()`, `getPlayerList()`, `setTimer()` for the game's speed |
+| Hotbar | `setHeldItemIndex()`, `dropItem()`, `Item::getEnchantments()` |
+| What you aim at | `getTargetBlock()`, `getTargetEntity()` |
+| The world | `getWorld()->getBlock()`, `getDimension()`, `getTime()`, `getTimeOfDay()` |
+| Chat | `chat()` says a line to the server, `runCommand()` runs one like the chat box's / does |
+
+`chat()` sends the packet your last line of chat went out as with the new text, since that packet changes with every
+version: it works once you typed one line yourself on that server. The time comes from the server's last
+`SetTimePacket`, so it stays null until one comes; `getBlock()` reads nothing while the world is paused.
 
 ### Drawing in the world
 

@@ -16,7 +16,24 @@ final class Item {
         private readonly int $damage,
         private readonly int $maxDurability,
         private readonly bool $block,
+        private readonly array $enchantments = [],
     ) {
+    }
+
+    /**
+     * enchantment id => level, like 9 => 5 for sharpness V
+     *
+     * @return array<int, int>
+     */
+    public function getEnchantments(): array {
+        return $this->enchantments;
+    }
+
+    /**
+     * 0 when the item doesn't have it
+     */
+    public function getEnchantmentLevel(int $id): int {
+        return $this->enchantments[$id] ?? 0;
     }
 
     /**

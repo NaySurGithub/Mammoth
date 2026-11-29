@@ -250,7 +250,11 @@ bool on_chat(php::Event event, std::string_view text, std::optional<std::string>
 }
 
 bool on_chat_send(std::string_view text, std::optional<std::string>& replacement) {
-    return on_chat(php::Event::ChatSend, text, replacement);
+    const bool cancelled = on_chat(php::Event::ChatSend, text, replacement);
+    if (!cancelled) {
+        game::network::note_chat(replacement.value_or(std::string(text)));
+    }
+    return cancelled;
 }
 
 bool on_chat_receive(std::string_view text, std::optional<std::string>& replacement) {

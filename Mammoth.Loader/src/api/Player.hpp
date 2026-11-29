@@ -52,10 +52,21 @@ enum class Op : int {
     SetFieldOfView = 34,
     // the names in the player list
     PlayerList = 35,
-    // per slot: name, count, aux, damage, max damage, block; null for an empty slot
+    // per slot: name, count, aux, damage, max damage, block, how many enchantments then id and level each; null for an
+    // empty slot
     Inventory = 36,
     // the simulation speed, 1 the game's own
     SetTimer = 37,
+    RunCommand = 38,
+    Chat = 39,
+    SelectSlot = 40,
+    DropItem = 41,
+    // x, y, z -> the block's name
+    Block = 42,
+    // type, face, block x, y, z, point x, y, z
+    Hit = 43,
+    Dimension = 44,
+    Time = 45,
 };
 
 // window thread; null on success, otherwise why the call failed

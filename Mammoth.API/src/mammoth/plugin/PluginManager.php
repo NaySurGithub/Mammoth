@@ -194,6 +194,15 @@ final class PluginManager {
     }
 
     /**
+     * a handler would run for the event: one registered for its class or a parent
+     *
+     * @param class-string<Event> $event
+     */
+    public function hasHandlers(string $event): bool {
+        return ($this->resolved[$event] ??= $this->resolve($event)) !== [];
+    }
+
+    /**
      * runs the handlers of the event's class and of every parent class, by priority
      */
     public function callEvent(Event $event): void {
@@ -300,6 +309,8 @@ final class PluginManager {
             }
             native\listen($id, $listening);
         }
+        // the watched events ride on the tick
+        $this->game->refreshTicking();
     }
 
     /**

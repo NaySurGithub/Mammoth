@@ -3,6 +3,7 @@
 #include "game/World.hpp"
 
 #include <array>
+#include <functional>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -68,6 +69,27 @@ void place_block(const world::BlockPosition& position);
 // starts breaking the block; the updates that follow keep at it, like holding attack, until it breaks
 bool break_block(const world::BlockPosition& position, int face);
 void stop_breaking();
+
+// runs on the player's next update, where the game expects calls into it
+void queue(std::function<void(std::uintptr_t player)> action);
+
+struct Hit {
+    // 0 a block, 1 an entity, 3 nothing
+    int type;
+    int face;
+    world::BlockPosition block;
+    std::array<float, 3> point;
+};
+
+// what the crosshair is on, as the game picked it this frame
+std::optional<Hit> hit(std::uintptr_t player);
+
+// 0 the overworld, 1 the nether, 2 the end
+std::optional<int> dimension(std::uintptr_t player);
+
+// the block's name, through the region the last update saw; empty when the world isn't updating or the chunk isn't
+// loaded
+std::string block_name(const world::BlockPosition& position);
 
 // the player's update, before it turns: queued actions, the turn asked for, held keys, the block being broken
 void update(std::uintptr_t player, float* turn);

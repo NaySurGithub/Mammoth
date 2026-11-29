@@ -39,7 +39,10 @@ std::string name_of(std::uintptr_t block) {
 }
 
 std::string block_name(std::uintptr_t local_player, const BlockPosition& position) {
-    const std::uintptr_t source = region(local_player);
+    return block_name_in(region(local_player), position);
+}
+
+std::string block_name_in(std::uintptr_t source, const BlockPosition& position) {
     const auto get_block = source != 0 ? virtual_function(source, offsets::get().BlockSource.GetBlock) : std::nullopt;
     if (!get_block) {
         return {};

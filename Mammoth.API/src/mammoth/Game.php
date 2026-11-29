@@ -11,6 +11,7 @@ use mammoth\event\chat\ChatSendEvent;
 use mammoth\event\server\DataPacketSendEvent;
 use mammoth\log\Logger;
 use mammoth\native\AppLink;
+use mammoth\native\Watcher;
 use mammoth\native\NativeEvent;
 use mammoth\player\LocalPlayer;
 use mammoth\plugin\Plugin;
@@ -39,6 +40,7 @@ final class Game {
     private array $schedulers = [];
     private readonly LocalPlayer $localPlayer;
     private readonly AppLink $appLink;
+    private readonly Watcher $watcher;
 
     private function __construct(private readonly string $home) {
         $this->logger = new Logger('Mammoth');
@@ -46,6 +48,7 @@ final class Game {
         $this->pluginManager = new PluginManager($this);
         $this->localPlayer = new LocalPlayer();
         $this->appLink = new AppLink($this);
+        $this->watcher = new Watcher($this);
     }
 
     /**
@@ -134,11 +137,18 @@ final class Game {
      * the loader only ticks php while some task waits
      */
     private function updateTicking(): void {
-        $busy = false;
+        $busy = isset($this->watcher) && $this->watcher->wanted();
         foreach ($this->schedulers as $scheduler) {
             $busy = $busy || !$scheduler->isEmpty();
         }
         native\listen(NativeEvent::TICK, $busy);
+    }
+
+    /**
+     * @internal the plugin manager's handlers changed
+     */
+    public function refreshTicking(): void {
+        $this->updateTicking();
     }
 
     /**
@@ -266,6 +276,9 @@ final class Game {
                 $this->tick++;
                 foreach ($this->schedulers as $scheduler) {
                     $scheduler->heartbeat($this->tick);
+                }
+                if ($this->watcher->wanted()) {
+                    $this->watcher->tick();
                 }
                 return false;
             }

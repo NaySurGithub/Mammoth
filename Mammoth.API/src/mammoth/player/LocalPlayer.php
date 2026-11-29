@@ -6,6 +6,8 @@ namespace mammoth\player;
 
 use mammoth\entity\Entity;
 use mammoth\item\Item;
+use mammoth\world\HitResult;
+use mammoth\world\World;
 use mammoth\math\AxisAlignedBB;
 use mammoth\math\Vector3;
 use mammoth\native;
@@ -50,13 +52,20 @@ final class LocalPlayer {
     private const REACH = 28;
     private const INVENTORY = 36;
     private const HOTBAR_SIZE = 9;
-    // what each item takes in INVENTORY's result; an empty slot takes one null
-    private const ITEM_FIELDS = 6;
+    // what each item takes in INVENTORY's result before its enchantments; an empty slot takes one null
+    private const ITEM_FIELDS = 7;
+    private const RUN_COMMAND = 38;
+    private const CHAT = 39;
+    private const SELECT_SLOT = 40;
+    private const DROP_ITEM = 41;
+    private const HIT = 43;
     // what each entity takes in NEARBY_ENTITIES' result
     private const ENTITY_FIELDS = 23;
 
     // from the feet, standing
     private const EYE_HEIGHT = 1.62;
+
+    private ?World $world = null;
 
     /**
      * shows up in your own chat only, the server never sees it
@@ -220,9 +229,14 @@ final class LocalPlayer {
                 $at++;
                 continue;
             }
-            [$name, $count, $meta, $damage, $max, $block] = array_slice($values, $at, self::ITEM_FIELDS);
-            $slots[] = new Item((string) $name, (int) $count, (int) $meta, (int) $damage, (int) $max, (bool) $block);
+            [$name, $count, $meta, $damage, $max, $block, $enchanted] = array_slice($values, $at, self::ITEM_FIELDS);
             $at += self::ITEM_FIELDS;
+            $enchantments = [];
+            for ($left = (int) $enchanted; $left > 0; $left--, $at += 2) {
+                $enchantments[(int) $values[$at]] = (int) $values[$at + 1];
+            }
+            $slots[] = new Item((string) $name, (int) $count, (int) $meta, (int) $damage, (int) $max, (bool) $block,
+                $enchantments);
         }
         return $slots;
     }
@@ -233,6 +247,105 @@ final class LocalPlayer {
     public function getHeldItem(): ?Item {
         $slot = $this->getHeldItemIndex();
         return $slot >= 0 && $slot < self::HOTBAR_SIZE ? $this->getInventory()[$slot] ?? null : null;
+    }
+
+    /**
+     * holds another hotbar slot, 0 to 8, and tells the server like scrolling to it; on the next tick
+     */
+    public function setHeldItemIndex(int $slot): bool {
+        if ($slot < 0 || $slot >= self::HOTBAR_SIZE) {
+            return false;
+        }
+        self::call(self::SELECT_SLOT, [$slot]);
+        return true;
+    }
+
+    /**
+     * drops one of the held stack, like the drop key; on the next tick
+     */
+    public function dropItem(): void {
+        self::call(self::DROP_ITEM);
+    }
+
+    /**
+     * says it in the chat, to the server, as if you typed it; a line starting with / runs as a command.
+     * false until you sent one line of your own on this server: the packet it went out as is the one reused, since
+     * the chat packet changes with every version
+     */
+    public function chat(string $message): bool {
+        if (str_starts_with($message, '/')) {
+            return $this->runCommand($message);
+        }
+        return (bool) (self::call(self::CHAT, [$message])[0] ?? false);
+    }
+
+    /**
+     * runs a command the way the chat box does, the / is optional: /gamemode 1, /tp ~ ~10 ~
+     */
+    public function runCommand(string $command): bool {
+        $line = str_starts_with($command, '/') ? $command : '/' . $command;
+        return (bool) (self::call(self::RUN_COMMAND, [$line])[0] ?? false);
+    }
+
+    public function getWorld(): World {
+        return $this->world ??= new World();
+    }
+
+    /**
+     * what your crosshair is on; null when the client couldn't read it
+     */
+    public function getTargetBlock(): ?HitResult {
+        $values = self::call(self::HIT);
+        if (count($values) < 8) {
+            return null;
+        }
+        [$type, $face, $x, $y, $z, $px, $py, $pz] = $values;
+        return new HitResult((int) $type, (int) $face, new Vector3($x, $y, $z), new Vector3($px, $py, $pz));
+    }
+
+    /**
+     * the nearest entity your line of sight goes through, within the range; its hitbox is what counts
+     */
+    public function getTargetEntity(float $range = 6.0): ?Entity {
+        $feet = $this->getPosition();
+        $eye = new Vector3($feet->x, $feet->y + self::EYE_HEIGHT, $feet->z);
+        $pitch = deg2rad($this->getPitch());
+        $yaw = deg2rad($this->getYaw());
+        $direction = new Vector3(-sin($yaw) * cos($pitch), -sin($pitch), cos($yaw) * cos($pitch));
+        $best = null;
+        $nearest = INF;
+        foreach ($this->getNearbyEntities($range + 2.0) as $entity) {
+            $box = $entity->getBoundingBox();
+            $distance = $box === null ? null : self::rayHits($eye, $direction, $box);
+            if ($distance !== null && $distance <= $range && $distance < $nearest) {
+                $nearest = $distance;
+                $best = $entity;
+            }
+        }
+        return $best;
+    }
+
+    /**
+     * how far along the ray it enters the box, the slab method; null when it misses
+     */
+    private static function rayHits(Vector3 $from, Vector3 $direction, AxisAlignedBB $box): ?float {
+        $enter = 0.0;
+        $leave = INF;
+        foreach ([['x', 'minX', 'maxX'], ['y', 'minY', 'maxY'], ['z', 'minZ', 'maxZ']] as [$axis, $min, $max]) {
+            $origin = $from->$axis;
+            $step = $direction->$axis;
+            if (abs($step) < 1e-9) {
+                if ($origin < $box->$min || $origin > $box->$max) {
+                    return null;
+                }
+                continue;
+            }
+            $a = ($box->$min - $origin) / $step;
+            $b = ($box->$max - $origin) / $step;
+            $enter = max($enter, min($a, $b));
+            $leave = min($leave, max($a, $b));
+        }
+        return $enter <= $leave ? $enter : null;
     }
 
     /**

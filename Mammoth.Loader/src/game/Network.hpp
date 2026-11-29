@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -29,6 +30,16 @@ bool send(std::string_view buffer);
 // client thread: a LevelEventPacket handed to the client's own handler, as if the server sent it; false until the
 // client handled a packet from its server
 bool deliver_level_event(int event, const std::array<float, 3>& position);
+
+// client thread, from the chat box: the line the next TextPacket out carries, to keep that packet as chat()'s template
+void note_chat(std::string_view text);
+
+// a chat line to the server, as if typed; false until the player sent one line of their own on this server, the
+// packet that line went out as is the template
+bool chat(std::string_view text);
+
+// the world's time in ticks, from the server's last SetTimePacket counted on; nullopt before one came
+std::optional<std::int64_t> time();
 
 // switches the hooks off; their trampolines are only freed with the module
 void uninstall();

@@ -21,4 +21,7 @@ std::string name_of(std::uintptr_t block);
 // empty when the chunk isn't loaded or unreadable
 std::string block_name(std::uintptr_t local_player, const BlockPosition& position);
 
+// the same, in a region already known
+std::string block_name_in(std::uintptr_t region, const BlockPosition& position);
+
 }

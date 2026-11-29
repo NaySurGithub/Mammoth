@@ -1,9 +1,11 @@
 #include "api/Player.hpp"
 
 #include "game/Client.hpp"
+#include "game/Commands.hpp"
 #include "game/Entity.hpp"
 #include "game/Hitbox.hpp"
 #include "game/Inventory.hpp"
+#include "game/Network.hpp"
 #include "game/Options.hpp"
 #include "game/Player.hpp"
 #include "game/PlayerList.hpp"
@@ -299,11 +301,63 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
             out.integer(item->damage);
             out.integer(item->max_damage);
             out.boolean(item->block);
+            out.integer(static_cast<std::int64_t>(item->enchantments.size()));
+            for (const auto& [id, level] : item->enchantments) {
+                out.integer(id);
+                out.integer(level);
+            }
         }
         return true;
     case Op::SetTimer:
         game::timer::set(in.number());
         return true;
+    case Op::RunCommand:
+        out.boolean(game::commands::run(self, in.string()));
+        return true;
+    case Op::Chat:
+        out.boolean(game::network::chat(in.string()));
+        return true;
+    case Op::SelectSlot: {
+        const auto slot = static_cast<int>(in.integer());
+        game::player::queue([slot](std::uintptr_t player) {
+            game::inventory::select(player, slot);
+        });
+        return true;
+    }
+    case Op::DropItem:
+        game::player::queue(&game::inventory::drop);
+        return true;
+    case Op::Block: {
+        const std::string name = game::player::block_name(block(in));
+        out.string(name.c_str());
+        return !name.empty();
+    }
+    case Op::Hit: {
+        const auto hit = game::player::hit(self);
+        if (hit) {
+            out.integer(hit->type);
+            out.integer(hit->face);
+            out.integer(hit->block.x);
+            out.integer(hit->block.y);
+            out.integer(hit->block.z);
+            floats(out, hit->point);
+        }
+        return hit.has_value();
+    }
+    case Op::Dimension: {
+        const auto dimension = game::player::dimension(self);
+        if (dimension) {
+            out.integer(*dimension);
+        }
+        return dimension.has_value();
+    }
+    case Op::Time: {
+        const auto time = game::network::time();
+        if (time) {
+            out.integer(*time);
+        }
+        return time.has_value();
+    }
     case Op::Component: {
         const std::string type = in.string();
         const auto size = static_cast<std::size_t>(in.integer());
