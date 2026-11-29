@@ -163,6 +163,14 @@
         "EntityId": {
             "field": "0x18",
             "about": "uint32 entt id: low 18 bits index, high 14 bits version"
+        },
+        "SynchedData": {
+            "field": "0x150",
+            "about": "the synched actor data: a vector of items, the name tag at index 4"
+        },
+        "NameItemString": {
+            "field": "0x10",
+            "about": "the std::string inside the name tag's data item"
         }
     },
     "EnttRegistry": {
@@ -192,6 +200,13 @@
         "PackedPages": {
             "field": "0x50",
             "about": "component pages of 128 components"
+        },
+        "PackedBegin": {
+            "field": "0x20",
+            "about": "the storage's entities, uint32 each, in component order"
+        },
+        "PackedEnd": {
+            "field": "0x28"
         }
     },
     "MinecraftGame": {
@@ -228,14 +243,6 @@
         "Swing": {
             "vtable": "0x368",
             "about": "(player, uint8 source, uint8 flag) -> bool: swings the arm and sends the AnimatePacket"
-        },
-        "SynchedData": {
-            "field": "0x150",
-            "about": "the synched actor data: a vector of items, the name tag at index 4"
-        },
-        "NameItemString": {
-            "field": "0x10",
-            "about": "the std::string inside the name tag's data item"
         },
         "SwingSource": {
             "value": "4",
@@ -292,6 +299,13 @@
         "SneakPressedBits": {
             "value": "0x800000",
             "about": "the press edge the game starts sneaking on"
+        },
+        "JumpBits": {
+            "value": "0x80"
+        },
+        "JumpPressedBits": {
+            "value": "0x4000000",
+            "about": "the press edge the game jumps on"
         }
     },
     "Attributes": {

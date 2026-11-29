@@ -4,6 +4,7 @@
 #include "game/Offsets.hpp"
 #include "game/abi/String.hpp"
 
+#include <algorithm>
 #include <string_view>
 
 namespace mammoth::game::entity {
@@ -24,6 +25,12 @@ constexpr std::size_t kMaxTypeLength = 160;
 constexpr std::uint32_t kRuntimeId = type_hash("RuntimeIDComponent");
 // {position xyz, previous position xyz, delta xyz}
 constexpr std::uint32_t kStateVector = type_hash("StateVectorComponent");
+constexpr std::uint32_t kShape = type_hash("AABBShapeComponent");
+// holds the Actor* of the entity
+constexpr std::uint32_t kActorOwner = type_hash("ActorOwnerComponent");
+constexpr std::size_t kMaxNameLength = 64;
+// a loaded world holds a few hundred at most
+constexpr std::size_t kMaxActors = 4096;
 
 std::optional<std::uintptr_t> storage_of(std::uintptr_t registry, std::uint32_t hash) {
     const auto& layout = offsets::get().EnttRegistry;
@@ -110,9 +117,61 @@ std::optional<std::uint64_t> runtime_id(std::uintptr_t actor) {
 }
 
 std::optional<std::array<float, 3>> position(std::uintptr_t actor) {
-    constexpr std::size_t kStateVectorSize = 36;
-    const auto found = component(actor, kStateVector, kStateVectorSize);
-    return found ? memory::read<std::array<float, 3>>(*found) : std::nullopt;
+    const auto state = component(actor, kStateVector, static_cast<std::size_t>(offsets::get().Components.StateVectorSize));
+    const auto origin = state ? memory::read<std::array<float, 3>>(*state) : std::nullopt;
+    if (!origin) {
+        return std::nullopt;
+    }
+    // a player's position is its eyes: the box gives the feet for every actor alike
+    const auto shape = component(actor, kShape, static_cast<std::size_t>(offsets::get().Components.ShapeSize));
+    const auto bottom = shape ? memory::read<float>(*shape + sizeof(float)) : std::nullopt;
+    return std::array<float, 3>{(*origin)[0], bottom.value_or((*origin)[1]), (*origin)[2]};
+}
+
+std::string name_tag(std::uintptr_t actor) {
+    // the synched data's items, the name tag at index 4: an item holding a std::string
+    constexpr std::uintptr_t kNameItem = 4 * sizeof(std::uintptr_t);
+    const auto& layout = offsets::get().Actor;
+    const auto data = layout.SynchedData != 0 ? memory::read<std::uintptr_t>(actor + layout.SynchedData) : std::nullopt;
+    const auto items = data && *data != 0 ? memory::read<std::uintptr_t>(*data) : std::nullopt;
+    const auto item = items && *items != 0 ? memory::read<std::uintptr_t>(*items + kNameItem) : std::nullopt;
+    if (!item || *item == 0) {
+        return {};
+    }
+    return abi::read_string(*item + layout.NameItemString, kMaxNameLength);
+}
+
+std::vector<std::uintptr_t> actors(std::uintptr_t actor) {
+    std::vector<std::uintptr_t> found;
+    const auto registry = memory::read<std::uintptr_t>(actor + offsets::get().Actor.Registry);
+    const auto storage = registry ? storage_of(*registry, kActorOwner) : std::nullopt;
+    const auto& layout = offsets::get().EnttStorage;
+    const auto begin = storage && *storage != 0 ? memory::read<std::uintptr_t>(*storage + layout.PackedBegin) : std::nullopt;
+    const auto end = storage && *storage != 0 ? memory::read<std::uintptr_t>(*storage + layout.PackedEnd) : std::nullopt;
+    const auto pages = storage && *storage != 0 ? memory::read<std::uintptr_t>(*storage + layout.PackedPages) : std::nullopt;
+    if (!begin || !end || !pages || *end < *begin || layout.PackedBegin == 0) {
+        return found;
+    }
+    // the owners storage keeps an Actor* per entity, in the same order as its entities
+    const std::size_t count = std::min<std::size_t>((*end - *begin) / sizeof(std::uint32_t), kMaxActors);
+    for (std::size_t index = 0; index < count; ++index) {
+        const auto id = memory::read<std::uint32_t>(*begin + index * sizeof(std::uint32_t));
+        // a removed entity leaves a tombstone behind
+        if (!id || (*id & kEntityMask) == kEntityMask) {
+            continue;
+        }
+        const auto page = memory::read<std::uintptr_t>(*pages + (index / kPackedPage) * sizeof(std::uintptr_t));
+        const auto owned = page && *page != 0
+            ? memory::read<std::uintptr_t>(*page + (index % kPackedPage) * sizeof(std::uintptr_t))
+            : std::nullopt;
+        // the actor has to point back at this entity of this registry
+        if (!owned || *owned == 0 || memory::read<std::uintptr_t>(*owned + offsets::get().Actor.Registry) != registry ||
+            memory::read<std::uint32_t>(*owned + offsets::get().Actor.EntityId) != *id) {
+            continue;
+        }
+        found.push_back(*owned);
+    }
+    return found;
 }
 
 }

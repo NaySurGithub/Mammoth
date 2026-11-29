@@ -34,8 +34,8 @@ constexpr std::uintptr_t kDelta = 24;
 constexpr std::uintptr_t kShapeMax = 12;
 // ActorRotationComponent: {pitch, yaw, previous pitch, previous yaw}
 constexpr std::uintptr_t kRotationPrevious = 8;
-// what a jump gives from the ground, before jump boost
-constexpr float kJumpSpeed = 0.42F;
+// how long the jump key stays down; one update can fall between two input reads
+constexpr int kJumpUpdates = 2;
 // a block that resists longer than this many updates isn't being broken by hand
 constexpr int kMaxBreakingUpdates = 20 * 60;
 constexpr std::size_t kMaxNameLength = 64;
@@ -56,6 +56,7 @@ Breaking breaking;
 // what waits for the player's update
 std::vector<std::function<void(std::uintptr_t player)>> actions;
 std::optional<std::array<float, 2>> wanted_rotation;
+int jump_updates = 0;
 std::optional<bool> held_sneak;
 std::optional<bool> held_sprint;
 // a key handed back while held down is let go once, then the keyboard owns it again
@@ -249,14 +250,8 @@ bool jump(std::uintptr_t player) {
     if (!on_ground(player)) {
         return false;
     }
-    // in the update, where the game moves the player by it; set from outside, the update recomputes it first
-    actions.emplace_back([](std::uintptr_t self) {
-        auto speed = motion(self);
-        if (speed && on_ground(self)) {
-            (*speed)[1] = kJumpSpeed;
-            set_motion(self, *speed);
-        }
-    });
+    // the jump key, pressed for a couple of updates: the game's own jump, boosts and all
+    jump_updates = kJumpUpdates;
     return true;
 }
 
@@ -301,16 +296,7 @@ std::optional<int> game_type(std::uintptr_t player) {
 }
 
 std::string name(std::uintptr_t player) {
-    // the synched data's items, the name tag at index 4: an item holding a std::string
-    constexpr std::uintptr_t kNameItem = 4 * sizeof(std::uintptr_t);
-    const auto& layout = offsets::get().Player;
-    const auto data = layout.SynchedData != 0 ? memory::read<std::uintptr_t>(player + layout.SynchedData) : std::nullopt;
-    const auto items = data ? memory::read<std::uintptr_t>(*data) : std::nullopt;
-    const auto item = items ? memory::read<std::uintptr_t>(*items + kNameItem) : std::nullopt;
-    if (!item || *item == 0) {
-        return {};
-    }
-    return abi::read_string(*item + layout.NameItemString, kMaxNameLength);
+    return entity::name_tag(player);
 }
 
 int selected_slot(std::uintptr_t player) {
@@ -418,6 +404,10 @@ void update(std::uintptr_t player, float* turn) {
         wanted_rotation.reset();
     }
     const auto& input = offsets::get().MoveInput;
+    if (jump_updates > 0) {
+        --jump_updates;
+        press(player, static_cast<std::uint32_t>(input.JumpBits | input.JumpPressedBits), jump_updates > 0);
+    }
     if (held_sneak || std::exchange(release_sneak, false)) {
         const bool down = held_sneak.value_or(false);
         // the game starts sneaking on the press edge, not on the key being down

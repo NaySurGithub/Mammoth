@@ -35,6 +35,8 @@ enum class Op : int {
     SelectedSlot = 24,
     // mammoth\unsafe: where one of the player's components lives, by type name and size
     Component = 25,
+    // the entities within a radius, nearest first: type, runtime id, x, y, z, name tag, address each
+    NearbyEntities = 26,
 };
 
 // window thread; null on success, otherwise why the call failed

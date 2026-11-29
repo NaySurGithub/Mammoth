@@ -43,6 +43,9 @@ final class LocalPlayer {
     private const BREAK_BLOCK = 22;
     private const STOP_BREAKING = 23;
     private const SELECTED_SLOT = 24;
+    private const NEARBY_ENTITIES = 26;
+    // what each entity takes in NEARBY_ENTITIES' result
+    private const ENTITY_FIELDS = 7;
 
     // from the feet, standing
     private const EYE_HEIGHT = 1.62;
@@ -200,6 +203,34 @@ final class LocalPlayer {
      */
     public function getHeldItemIndex(): int {
         return (int) (self::call(self::SELECTED_SLOT)[0] ?? -1);
+    }
+
+    /**
+     * every entity your client knows within the radius, in blocks from your feet, nearest first; you aren't in it
+     *
+     * @return list<Entity>
+     */
+    public function getNearbyEntities(float $radius = 16.0): array {
+        $values = self::call(self::NEARBY_ENTITIES, [$radius]);
+        $entities = [];
+        for ($at = 0; $at + self::ENTITY_FIELDS <= count($values); $at += self::ENTITY_FIELDS) {
+            [$type, $runtimeId, $x, $y, $z, $nameTag, $address] = array_slice($values, $at, self::ENTITY_FIELDS);
+            $entities[] = new Entity((string) $type, $runtimeId === -1 ? null : (int) $runtimeId,
+                new Vector3((float) $x, (float) $y, (float) $z), (int) $address, (string) $nameTag);
+        }
+        return $entities;
+    }
+
+    /**
+     * the nearest entity of that type within the radius, like minecraft:zombie; null when there's none
+     */
+    public function getNearestEntity(string $type, float $radius = 16.0): ?Entity {
+        foreach ($this->getNearbyEntities($radius) as $entity) {
+            if ($entity->getType() === $type) {
+                return $entity;
+            }
+        }
+        return null;
     }
 
     /**

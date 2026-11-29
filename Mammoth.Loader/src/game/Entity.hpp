@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // an Actor of the game, read through its entt components; game thread
 namespace mammoth::game::entity {
@@ -31,7 +32,13 @@ std::string type(std::uintptr_t actor);
 // the id the server knows the entity by, the one packets carry
 std::optional<std::uint64_t> runtime_id(std::uintptr_t actor);
 
-// feet position
+// feet position, the bottom of the bounding box
 std::optional<std::array<float, 3>> position(std::uintptr_t actor);
+
+// the name above its head: a player's gamertag, a named mob's name; empty when it has none
+std::string name_tag(std::uintptr_t actor);
+
+// every actor the client knows in the registry of this one, itself included; memory reads only
+std::vector<std::uintptr_t> actors(std::uintptr_t actor);
 
 }

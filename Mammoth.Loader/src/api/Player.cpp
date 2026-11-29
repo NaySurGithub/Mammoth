@@ -5,10 +5,13 @@
 #include "game/Player.hpp"
 #include "render/ImGuiBridge.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace mammoth::api::player {
 namespace {
@@ -158,6 +161,42 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
     case Op::SelectedSlot:
         out.integer(game::player::selected_slot(self));
         return true;
+    case Op::NearbyEntities: {
+        const float radius = in.number();
+        const auto feet = game::player::position(self);
+        if (!feet) {
+            return false;
+        }
+        struct Near {
+            std::uintptr_t actor;
+            float distance;
+            std::array<float, 3> position;
+        };
+        std::vector<Near> near;
+        for (const std::uintptr_t actor : game::entity::actors(self)) {
+            const auto where = actor != self ? game::entity::position(actor) : std::nullopt;
+            if (!where) {
+                continue;
+            }
+            const float dx = (*where)[0] - (*feet)[0];
+            const float dy = (*where)[1] - (*feet)[1];
+            const float dz = (*where)[2] - (*feet)[2];
+            const float distance = std::sqrt(dx * dx + dy * dy + dz * dz);
+            if (distance <= radius) {
+                near.push_back({actor, distance, *where});
+            }
+        }
+        std::ranges::sort(near, {}, &Near::distance);
+        for (const Near& entity : near) {
+            const auto runtime_id = game::entity::runtime_id(entity.actor);
+            out.string(game::entity::type(entity.actor).c_str());
+            out.integer(runtime_id ? static_cast<std::int64_t>(*runtime_id) : -1);
+            floats(out, entity.position);
+            out.string(game::entity::name_tag(entity.actor).c_str());
+            out.integer(static_cast<std::int64_t>(entity.actor));
+        }
+        return true;
+    }
     case Op::Component: {
         const std::string type = in.string();
         const auto size = static_cast<std::size_t>(in.integer());

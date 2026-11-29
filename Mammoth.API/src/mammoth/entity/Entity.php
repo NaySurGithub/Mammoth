@@ -7,7 +7,7 @@ namespace mammoth\entity;
 use mammoth\math\Vector3;
 
 /**
- * an entity as the client sees it when the event happens
+ * an entity as the client saw it when it was handed over: an event, or LocalPlayer::getNearbyEntities()
  */
 final class Entity {
 
@@ -16,6 +16,7 @@ final class Entity {
         private readonly ?int $runtimeId,
         private readonly Vector3 $position,
         private readonly ?int $address = null,
+        private readonly string $nameTag = '',
     ) {
     }
 
@@ -31,6 +32,13 @@ final class Entity {
      */
     public function getRuntimeId(): ?int {
         return $this->runtimeId;
+    }
+
+    /**
+     * the name above its head: a player's gamertag, a named mob's name; empty when it has none
+     */
+    public function getNameTag(): string {
+        return $this->nameTag;
     }
 
     /**
