@@ -38,6 +38,42 @@ function send_packet(string $buffer): bool {
 }
 
 /**
+ * one of the mammoth\Session constants
+ */
+function session(): int {
+}
+
+function game_version(): string {
+}
+
+function game_base(): int {
+}
+
+function memory_read(int $address, int $length): string|false {
+}
+
+function memory_write(int $address, string $bytes): bool {
+}
+
+function call(int $address, int ...$arguments): int {
+}
+
+/**
+ * -1 when the address can't be hooked or the 64 slots are taken
+ */
+function hook_add(int $address): int {
+}
+
+function hook_remove(int $id): void {
+}
+
+/**
+ * @param callable(int, list<int>): ?list<int> $dispatcher returns the changed registers
+ */
+function set_hook_dispatcher(callable $dispatcher): void {
+}
+
+/**
  * the bytes a DataPacketSendEvent goes out with, or the text a ChatEvent shows or sends, instead
  */
 function replace_buffer(string $buffer): void {

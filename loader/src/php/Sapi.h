@@ -38,6 +38,15 @@ typedef struct MammothPhpHost {
     void (*uninject)(void);
     void (*replace_buffer)(const char* buffer, size_t length);
     bool (*send_packet)(const char* buffer, size_t length);
+    int (*session)(void);
+    const char* (*game_version)(void);
+    // mammoth\unsafe
+    uint64_t (*game_base)(void);
+    bool (*memory_read)(uint64_t address, char* out, size_t length);
+    bool (*memory_write)(uint64_t address, const char* bytes, size_t length);
+    uint64_t (*call)(uint64_t address, const uint64_t* arguments, size_t count);
+    int (*hook_add)(uint64_t address);
+    void (*hook_remove)(int id);
     // php.ini lines, key=value
     const char* ini;
 } MammothPhpHost;
@@ -50,6 +59,9 @@ bool mammoth_php_execute(const char* path);
 
 // calls the dispatcher the framework registered; true when the event was cancelled
 bool mammoth_php_dispatch(int event, const MammothPhpArgument* arguments, size_t count);
+
+// calls the hook dispatcher with the hook's registers, and reads back what it changed
+void mammoth_php_hook(int id, int64_t* registers, size_t count);
 
 void mammoth_php_stop(void);
 

@@ -11,6 +11,17 @@ void remember(std::uintptr_t local_player);
 // the local player of the last update; stale once the world is left, check tick::in_world() first
 std::uintptr_t local_player();
 
+enum class Session {
+    None,
+    // this client hosts the world
+    Singleplayer,
+    Realm,
+    Server,
+};
+
+// what the client plays on right now; None outside a world
+Session session();
+
 // false while no world was joined yet
 bool grab_cursor();
 bool release_cursor();

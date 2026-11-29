@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <initializer_list>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -37,6 +38,16 @@ struct Bindings {
     // only asks: php can't be stopped from inside a php call
     void (*uninject)();
     bool (*send_packet)(std::string_view buffer);
+    // same values as framework/src/mammoth/Session.php
+    int (*session)();
+    const char* (*game_version)();
+    // mammoth\unsafe
+    std::uintptr_t (*game_base)();
+    bool (*memory_read)(std::uintptr_t address, std::span<std::byte> out);
+    bool (*memory_write)(std::uintptr_t address, std::span<const std::byte> bytes);
+    std::uint64_t (*call)(std::uintptr_t address, std::span<const std::uint64_t> arguments);
+    int (*hook_add)(std::uintptr_t address);
+    void (*hook_remove)(int id);
 };
 
 class Argument {
@@ -74,6 +85,9 @@ bool on_php_thread();
 
 // true when a plugin cancelled the event
 bool dispatch(Event event, std::initializer_list<Argument> arguments);
+
+// php thread; the plugin's hook reads and may change the registers
+void run_hook(int id, std::span<std::int64_t> registers);
 
 // the packet bytes or chat text a plugin set during the last dispatch, if any
 std::optional<std::string> take_replacement();

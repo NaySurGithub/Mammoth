@@ -14,6 +14,10 @@ static bool started = false;
 // a bailout leaves the engine unusable: nothing runs after one
 static bool broken = false;
 static zval dispatcher;
+static zval hook_dispatcher;
+// a plugin can't read more than this in one call
+#define MAMMOTH_MAX_READ (16 * 1024 * 1024)
+#define MAMMOTH_MAX_CALL_ARGUMENTS 8
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_log, 0, 2, IS_VOID, 0)
 ZEND_ARG_TYPE_INFO(0, level, IS_LONG, 0)
@@ -44,6 +48,35 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_send_packet, 0, 1, _IS_BOOL, 0)
 ZEND_ARG_TYPE_INFO(0, buffer, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_long, 0, 0, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_string, 0, 0, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_MASK_EX(arginfo_memory_read, 0, 2, MAY_BE_STRING | MAY_BE_FALSE)
+ZEND_ARG_TYPE_INFO(0, address, IS_LONG, 0)
+ZEND_ARG_TYPE_INFO(0, length, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_memory_write, 0, 2, _IS_BOOL, 0)
+ZEND_ARG_TYPE_INFO(0, address, IS_LONG, 0)
+ZEND_ARG_TYPE_INFO(0, bytes, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_call, 0, 1, IS_LONG, 0)
+ZEND_ARG_TYPE_INFO(0, address, IS_LONG, 0)
+ZEND_ARG_VARIADIC_TYPE_INFO(0, arguments, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_hook_add, 0, 1, IS_LONG, 0)
+ZEND_ARG_TYPE_INFO(0, address, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_hook_remove, 0, 1, IS_VOID, 0)
+ZEND_ARG_TYPE_INFO(0, id, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_set_dispatcher, 0, 1, IS_VOID, 0)
@@ -118,6 +151,100 @@ static ZEND_FUNCTION(mammoth_send_packet) {
     RETURN_BOOL(host.send_packet(buffer, length));
 }
 
+static ZEND_FUNCTION(mammoth_session) {
+    ZEND_PARSE_PARAMETERS_NONE();
+    RETURN_LONG(host.session());
+}
+
+static ZEND_FUNCTION(mammoth_game_version) {
+    ZEND_PARSE_PARAMETERS_NONE();
+    RETURN_STRING(host.game_version());
+}
+
+static ZEND_FUNCTION(mammoth_game_base) {
+    ZEND_PARSE_PARAMETERS_NONE();
+    RETURN_LONG((zend_long)host.game_base());
+}
+
+static ZEND_FUNCTION(mammoth_memory_read) {
+    zend_long address = 0;
+    zend_long length = 0;
+    ZEND_PARSE_PARAMETERS_START(2, 2)
+    Z_PARAM_LONG(address)
+    Z_PARAM_LONG(length)
+    ZEND_PARSE_PARAMETERS_END();
+    if (length < 0 || length > MAMMOTH_MAX_READ) {
+        RETURN_FALSE;
+    }
+    zend_string* bytes = zend_string_alloc((size_t)length, 0);
+    if (!host.memory_read((uint64_t)address, ZSTR_VAL(bytes), (size_t)length)) {
+        zend_string_efree(bytes);
+        RETURN_FALSE;
+    }
+    ZSTR_VAL(bytes)[length] = '\0';
+    RETURN_NEW_STR(bytes);
+}
+
+static ZEND_FUNCTION(mammoth_memory_write) {
+    zend_long address = 0;
+    char* bytes = NULL;
+    size_t length = 0;
+    ZEND_PARSE_PARAMETERS_START(2, 2)
+    Z_PARAM_LONG(address)
+    Z_PARAM_STRING(bytes, length)
+    ZEND_PARSE_PARAMETERS_END();
+    RETURN_BOOL(host.memory_write((uint64_t)address, bytes, length));
+}
+
+static ZEND_FUNCTION(mammoth_call) {
+    zend_long address = 0;
+    zval* arguments = NULL;
+    uint32_t count = 0;
+    ZEND_PARSE_PARAMETERS_START(1, -1)
+    Z_PARAM_LONG(address)
+    Z_PARAM_VARIADIC('*', arguments, count)
+    ZEND_PARSE_PARAMETERS_END();
+    uint64_t values[MAMMOTH_MAX_CALL_ARGUMENTS] = {0};
+    if (count > MAMMOTH_MAX_CALL_ARGUMENTS) {
+        zend_argument_count_error("at most %d arguments can be passed", MAMMOTH_MAX_CALL_ARGUMENTS);
+        RETURN_THROWS();
+    }
+    for (uint32_t index = 0; index < count; ++index) {
+        if (Z_TYPE(arguments[index]) != IS_LONG) {
+            zend_argument_type_error(index + 2, "must be of type int");
+            RETURN_THROWS();
+        }
+        values[index] = (uint64_t)Z_LVAL(arguments[index]);
+    }
+    RETURN_LONG((zend_long)host.call((uint64_t)address, values, count));
+}
+
+static ZEND_FUNCTION(mammoth_hook_add) {
+    zend_long address = 0;
+    ZEND_PARSE_PARAMETERS_START(1, 1)
+    Z_PARAM_LONG(address)
+    ZEND_PARSE_PARAMETERS_END();
+    RETURN_LONG(host.hook_add((uint64_t)address));
+}
+
+static ZEND_FUNCTION(mammoth_hook_remove) {
+    zend_long id = 0;
+    ZEND_PARSE_PARAMETERS_START(1, 1)
+    Z_PARAM_LONG(id)
+    ZEND_PARSE_PARAMETERS_END();
+    host.hook_remove((int)id);
+}
+
+static ZEND_FUNCTION(mammoth_set_hook_dispatcher) {
+    zend_fcall_info call;
+    zend_fcall_info_cache cache;
+    ZEND_PARSE_PARAMETERS_START(1, 1)
+    Z_PARAM_FUNC(call, cache)
+    ZEND_PARSE_PARAMETERS_END();
+    zval_ptr_dtor(&hook_dispatcher);
+    ZVAL_COPY(&hook_dispatcher, &call.function_name);
+}
+
 static ZEND_FUNCTION(mammoth_set_dispatcher) {
     zend_fcall_info call;
     zend_fcall_info_cache cache;
@@ -128,20 +255,33 @@ static ZEND_FUNCTION(mammoth_set_dispatcher) {
     ZVAL_COPY(&dispatcher, &call.function_name);
 }
 
+#define NATIVE(name, arginfo) ZEND_NS_NAMED_FE("mammoth\\native", name, ZEND_FN(mammoth_##name), arginfo)
+
+// the entries carry their own commas, which clang-format can't see
+// clang-format off
 static const zend_function_entry native_functions[] = {
-    ZEND_NS_NAMED_FE("mammoth\\native", log, ZEND_FN(mammoth_log),
-                     arginfo_log) ZEND_NS_NAMED_FE("mammoth\\native", listen, ZEND_FN(mammoth_listen), arginfo_listen)
-        ZEND_NS_NAMED_FE("mammoth\\native", send_message, ZEND_FN(mammoth_send_message), arginfo_send_message)
-            ZEND_NS_NAMED_FE("mammoth\\native", in_world, ZEND_FN(mammoth_in_world), arginfo_in_world)
-                ZEND_NS_NAMED_FE("mammoth\\native", grab_cursor, ZEND_FN(mammoth_grab_cursor), arginfo_cursor)
-                    ZEND_NS_NAMED_FE("mammoth\\native", release_cursor, ZEND_FN(mammoth_release_cursor), arginfo_cursor)
-                        ZEND_NS_NAMED_FE("mammoth\\native", uninject, ZEND_FN(mammoth_uninject), arginfo_uninject)
-                            ZEND_NS_NAMED_FE("mammoth\\native", replace_buffer, ZEND_FN(mammoth_replace_buffer),
-                                             arginfo_replace_buffer)
-                                ZEND_NS_NAMED_FE("mammoth\\native", send_packet, ZEND_FN(mammoth_send_packet),
-                                                 arginfo_send_packet)
-                                    ZEND_NS_NAMED_FE("mammoth\\native", set_dispatcher, ZEND_FN(mammoth_set_dispatcher),
-                                                     arginfo_set_dispatcher) ZEND_FE_END};
+    NATIVE(log, arginfo_log)
+    NATIVE(listen, arginfo_listen)
+    NATIVE(send_message, arginfo_send_message)
+    NATIVE(in_world, arginfo_in_world)
+    NATIVE(grab_cursor, arginfo_cursor)
+    NATIVE(release_cursor, arginfo_cursor)
+    NATIVE(uninject, arginfo_uninject)
+    NATIVE(replace_buffer, arginfo_replace_buffer)
+    NATIVE(send_packet, arginfo_send_packet)
+    NATIVE(session, arginfo_long)
+    NATIVE(game_version, arginfo_string)
+    NATIVE(game_base, arginfo_long)
+    NATIVE(memory_read, arginfo_memory_read)
+    NATIVE(memory_write, arginfo_memory_write)
+    NATIVE(call, arginfo_call)
+    NATIVE(hook_add, arginfo_hook_add)
+    NATIVE(hook_remove, arginfo_hook_remove)
+    NATIVE(set_hook_dispatcher, arginfo_set_dispatcher)
+    NATIVE(set_dispatcher, arginfo_set_dispatcher)
+    ZEND_FE_END
+};
+// clang-format on
 
 static size_t write_output(const char* text, size_t length) {
     host.write(text, length);
@@ -231,6 +371,7 @@ bool mammoth_php_start(const MammothPhpHost* new_host) {
     SG(headers_sent) = 1;
     SG(request_info).no_headers = 1;
     ZVAL_UNDEF(&dispatcher);
+    ZVAL_UNDEF(&hook_dispatcher);
     started = true;
     return true;
 }
@@ -297,6 +438,43 @@ bool mammoth_php_dispatch(int event, const MammothPhpArgument* arguments, size_t
     return cancelled;
 }
 
+void mammoth_php_hook(int id, int64_t* registers, size_t count) {
+    if (!started || broken || Z_TYPE(hook_dispatcher) == IS_UNDEF) {
+        return;
+    }
+    zend_try {
+        zval parameters[2];
+        zval result;
+        ZVAL_LONG(&parameters[0], id);
+        array_init_size(&parameters[1], (uint32_t)count);
+        for (size_t index = 0; index < count; ++index) {
+            add_next_index_long(&parameters[1], registers[index]);
+        }
+        ZVAL_UNDEF(&result);
+        // the dispatcher returns the registers it changed, or null
+        if (call_user_function(NULL, NULL, &hook_dispatcher, &result, 2, parameters) == SUCCESS &&
+            Z_TYPE(result) == IS_ARRAY) {
+            for (size_t index = 0; index < count; ++index) {
+                zval* value = zend_hash_index_find(Z_ARRVAL(result), index);
+                if (value != NULL && Z_TYPE_P(value) == IS_LONG) {
+                    registers[index] = Z_LVAL_P(value);
+                }
+            }
+        }
+        if (EG(exception) != NULL) {
+            host.log("an exception escaped the hook dispatcher");
+            zend_clear_exception();
+        }
+        zval_ptr_dtor(&result);
+        zval_ptr_dtor(&parameters[1]);
+    }
+    zend_catch {
+        broken = true;
+        host.log("a fatal error stopped php, events are no longer dispatched");
+    }
+    zend_end_try();
+}
+
 void mammoth_php_stop(void) {
     if (!started) {
         return;
@@ -304,6 +482,8 @@ void mammoth_php_stop(void) {
     started = false;
     zval_ptr_dtor(&dispatcher);
     ZVAL_UNDEF(&dispatcher);
+    zval_ptr_dtor(&hook_dispatcher);
+    ZVAL_UNDEF(&hook_dispatcher);
     php_request_shutdown(NULL);
     php_module_shutdown();
     sapi_shutdown();

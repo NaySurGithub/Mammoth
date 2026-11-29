@@ -1,0 +1,12 @@
+name: Inspector
+main: example\inspector\Main
+version: 1.0.0
+api: 1.0.0
+author: Mammoth
+description: Tells what you play on, reads game memory and hooks the game's own cursor grab.
+commands:
+  session:
+    description: Says if you play in singleplayer, on a realm or a server
+  peek:
+    description: Dumps game memory
+    usage: .peek <rva in hex> [length]

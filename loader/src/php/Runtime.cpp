@@ -83,6 +83,38 @@ void uninject() {
     bound.uninject();
 }
 
+int session() {
+    return bound.session();
+}
+
+const char* game_version() {
+    return bound.game_version();
+}
+
+std::uint64_t game_base() {
+    return bound.game_base();
+}
+
+bool memory_read(std::uint64_t address, char* out, std::size_t length) {
+    return bound.memory_read(address, std::span(reinterpret_cast<std::byte*>(out), length));
+}
+
+bool memory_write(std::uint64_t address, const char* bytes, std::size_t length) {
+    return bound.memory_write(address, std::span(reinterpret_cast<const std::byte*>(bytes), length));
+}
+
+std::uint64_t call(std::uint64_t address, const std::uint64_t* arguments, std::size_t count) {
+    return bound.call(address, std::span(arguments, count));
+}
+
+int hook_add(std::uint64_t address) {
+    return bound.hook_add(address);
+}
+
+void hook_remove(int id) {
+    bound.hook_remove(id);
+}
+
 bool send_packet(const char* buffer, std::size_t length) {
     return bound.send_packet(std::string_view(buffer, length));
 }
@@ -124,6 +156,14 @@ bool start(const std::filesystem::path& extension_dir, const Bindings& bindings)
         .uninject = &uninject,
         .replace_buffer = &replace_buffer,
         .send_packet = &send_packet,
+        .session = &session,
+        .game_version = &game_version,
+        .game_base = &game_base,
+        .memory_read = &memory_read,
+        .memory_write = &memory_write,
+        .call = &call,
+        .hook_add = &hook_add,
+        .hook_remove = &hook_remove,
         .ini = ini.c_str(),
     };
     php_thread = std::this_thread::get_id();
@@ -183,6 +223,10 @@ bool dispatch(Event event, std::initializer_list<Argument> arguments) {
     }
     replacement.reset();
     return mammoth_php_dispatch(static_cast<int>(event), converted.data(), count);
+}
+
+void run_hook(int id, std::span<std::int64_t> registers) {
+    mammoth_php_hook(id, registers.data(), registers.size());
 }
 
 std::optional<std::string> take_replacement() {

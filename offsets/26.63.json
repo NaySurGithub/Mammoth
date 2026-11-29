@@ -27,6 +27,10 @@
         "GetRegion": {
             "vtable": "0xE8",
             "about": "(client) -> BlockSource*: the local player's dimension"
+        },
+        "MinecraftGame": {
+            "field": "0x1A8",
+            "about": "the MinecraftGame running this client"
         }
     },
     "GuiData": {
@@ -147,6 +151,26 @@
         "PackedPages": {
             "field": "0x50",
             "about": "component pages of 128 components"
+        }
+    },
+    "MinecraftGame": {
+        "MultiplayerServiceManager": {
+            "field": "0x15B0",
+            "about": "Social::MultiplayerServiceManager, what the current session is connected to"
+        }
+    },
+    "MultiplayerServiceManager": {
+        "Hosting": {
+            "field": "0x148",
+            "about": "byte, set while this client hosts the world: singleplayer"
+        },
+        "Realm": {
+            "field": "0x58",
+            "about": "pointer to the realm session; a non-zero int at its +0x58 means the world is a realm"
+        },
+        "RealmId": {
+            "field": "0x58",
+            "about": "int inside the realm session, non-zero on a realm"
         }
     }
 }

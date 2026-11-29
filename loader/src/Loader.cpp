@@ -12,6 +12,8 @@
 #include "game/Tick.hpp"
 #include "game/Window.hpp"
 #include "php/Runtime.hpp"
+#include "unsafe/Hooks.hpp"
+#include "unsafe/Memory.hpp"
 
 #include <windows.h>
 
@@ -36,6 +38,21 @@ void tell(const std::string& text) {
     MessageBoxW(nullptr, wide.c_str(), L"Mammoth", MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
 }
 
+int session() {
+    return static_cast<int>(game::tick::in_world() ? game::client::session() : game::client::Session::None);
+}
+
+const char* game_version() {
+    return game::Image::current().build().c_str();
+}
+
+// a plugin's own hook; hits off the php thread go by untouched
+void on_custom_hook(int id, unsafe::hooks::Registers& registers) {
+    if (php::on_php_thread()) {
+        php::run_hook(id, registers);
+    }
+}
+
 // window thread: php starts here and never runs anywhere else
 void boot() {
     const php::Bindings bindings{
@@ -45,6 +62,14 @@ void boot() {
         .release_cursor = &game::client::release_cursor,
         .uninject = &game::window::request_uninject,
         .send_packet = &game::network::send,
+        .session = &session,
+        .game_version = &game_version,
+        .game_base = &unsafe::memory::game_base,
+        .memory_read = &unsafe::memory::read,
+        .memory_write = &unsafe::memory::write,
+        .call = &unsafe::memory::call,
+        .hook_add = &unsafe::hooks::add,
+        .hook_remove = &unsafe::hooks::remove,
     };
     if (!php::start(paths::php() / "ext", bindings)) {
         log::error("PHP failed to start");
@@ -194,6 +219,7 @@ void uninject() {
     game::network::uninstall();
     game::chat::uninstall();
     game::game_mode::uninstall();
+    unsafe::hooks::remove_all();
     const bool restored = game::window::uninstall();
     php::stop();
     if (!restored) {
@@ -240,6 +266,7 @@ void start(void* module) {
     }
 
     game::tick::listen(&on_update);
+    unsafe::hooks::listen(&on_custom_hook);
     if (!game::tick::install()) {
         log::error("couldn't hook the local player's update");
         return;

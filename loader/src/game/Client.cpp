@@ -36,6 +36,24 @@ void remember(std::uintptr_t local_player) {
     }
 }
 
+Session session() {
+    using namespace offsets;
+    const std::uintptr_t client = instance.load(std::memory_order_relaxed);
+    const auto game = client != 0 ? memory::read<std::uintptr_t>(client + ClientInstance::MinecraftGame) : std::nullopt;
+    const auto service =
+        game ? memory::read<std::uintptr_t>(*game + MinecraftGame::MultiplayerServiceManager) : std::nullopt;
+    if (!service || *service == 0) {
+        return Session::None;
+    }
+    if (memory::read<std::uint8_t>(*service + MultiplayerServiceManager::Hosting).value_or(0) != 0) {
+        return Session::Singleplayer;
+    }
+    const auto realm = memory::read<std::uintptr_t>(*service + MultiplayerServiceManager::Realm);
+    const auto realm_id =
+        realm && *realm != 0 ? memory::read<std::int32_t>(*realm + MultiplayerServiceManager::RealmId) : std::nullopt;
+    return realm_id.value_or(0) != 0 ? Session::Realm : Session::Server;
+}
+
 bool grab_cursor() {
     return call(offsets::ClientInstance::GrabCursor);
 }

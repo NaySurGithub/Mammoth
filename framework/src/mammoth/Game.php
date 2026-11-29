@@ -13,6 +13,7 @@ use mammoth\log\Logger;
 use mammoth\native\NativeEvent;
 use mammoth\player\LocalPlayer;
 use mammoth\plugin\PluginManager;
+use mammoth\unsafe\Hook;
 
 final class Game {
 
@@ -42,6 +43,7 @@ final class Game {
         $game = new self($home);
         self::$instance = $game;
         native\set_dispatcher($game->dispatch(...));
+        native\set_hook_dispatcher(Hook::dispatch(...));
         // the loader stops php on uninject: plugins are disabled before anything goes away
         register_shutdown_function($game->shutdown(...));
 
@@ -77,6 +79,20 @@ final class Game {
      */
     public function getLocalPlayer(): ?LocalPlayer {
         return native\in_world() ? $this->localPlayer : null;
+    }
+
+    /**
+     * what you play on right now, one of the Session constants
+     */
+    public function getSession(): int {
+        return native\session();
+    }
+
+    /**
+     * the game build, like 1.26.63.1; offsets in mammoth\unsafe code only hold for one
+     */
+    public function getVersion(): string {
+        return native\game_version();
     }
 
     /**

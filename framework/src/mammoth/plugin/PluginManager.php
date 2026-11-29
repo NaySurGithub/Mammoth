@@ -13,6 +13,7 @@ use mammoth\event\RegisteredListener;
 use mammoth\Game;
 use mammoth\native;
 use mammoth\native\NativeEvent;
+use mammoth\unsafe\Hook;
 use mammoth\utils\Yaml;
 
 final class PluginManager {
@@ -121,6 +122,7 @@ final class PluginManager {
     public function disablePlugin(Plugin $plugin): void {
         $this->unregisterPlugin($plugin);
         $this->game->getCommandMap()->unregisterPlugin($plugin);
+        Hook::removeAll($plugin);
         if (!$plugin->isEnabled()) {
             return;
         }
