@@ -1,0 +1,224 @@
+# Mammoth documentation
+
+- [Installing](#installing)
+- [Writing a plugin](#writing-a-plugin)
+- [Events](#events)
+- [Playing as you](#playing-as-you)
+- [Drawing with ImGui](#drawing-with-imgui)
+- [Going past the API](#going-past-the-api)
+- [Game versions](#game-versions)
+- [Building](#building)
+
+## Installing
+
+Download the Mammoth app from the releases, start Minecraft and press **Inject**. Mammoth loads into the game, then
+every enabled plugin in the `plugins` folder.
+
+The app shows the game's state, turns plugins on and off while you play, installs a plugin folder or `.phar` you drop
+on its window and follows the log. **Uninject** takes Mammoth out of the game again, plugins disabled first, and a
+plugin can do the same with `$this->getGame()->uninject()`.
+
+On macOS, the app runs natively and Mammoth runs in the Windows version of the game through Wine: the app finds the
+game's Wine on its own. Mammoth keeps its files in `~/Library/Application Support/Mammoth` on macOS and in
+`%LOCALAPPDATA%\Mammoth` on Windows.
+
+Without the app, `MammothLauncher.exe` injects from a terminal and `MammothLauncher.exe --uninject` takes Mammoth out.
+
+## Writing a plugin
+
+```
+plugins/HelloWorld/
+├─ plugin.yml
+├─ resources/config.yml
+└─ src/example/helloworld/Main.php
+```
+
+```yaml
+name: HelloWorld
+main: example\helloworld\Main
+version: 1.0.0
+api: 1.0.0
+author: you
+commands:
+  hello:
+    description: Says hello
+```
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace example\helloworld;
+
+use mammoth\command\Command;
+use mammoth\event\block\BlockBreakEvent;
+use mammoth\event\Listener;
+use mammoth\plugin\PluginBase;
+
+class Main extends PluginBase implements Listener {
+
+    protected function onEnable(): void {
+        $this->saveDefaultConfig();
+        $this->getGame()->getPluginManager()->registerEvents($this, $this);
+    }
+
+    public function onBreak(BlockBreakEvent $event): void {
+        if ($event->getBlock()->getName() === 'minecraft:diamond_ore') {
+            $event->cancel();
+        }
+    }
+
+    public function onCommand(Command $command, string $label, array $arguments): bool {
+        $this->getGame()->getLocalPlayer()?->sendMessage('Hello ' . ($arguments[0] ?? 'you'));
+        return true;
+    }
+}
+```
+
+Commands are typed in the chat with a `.` in front, `.hello`, and never reach the server. Handlers take `@priority`,
+`@handleCancelled` and `@notHandler` like in PocketMine-MP. A plugin can be a folder or a `.phar`.
+
+- **Tasks** run on the game's ticks, 20 a second, through `$this->getScheduler()`.
+- **Configs**: `saveDefaultConfig()`, `getConfig()` and `saveConfig()` keep a plugin's `config.yml` in
+  `plugin_data/<name>/`.
+- **Custom events**: extend `mammoth\event\Event` and raise it with `$event->call()`.
+- **Cost**: an event no plugin listens to is never raised.
+- **Unloading**: `$this->getGame()->getPluginManager()->unloadPlugin($this)` takes a plugin out, the others keep
+  running.
+
+### Autocompletion
+
+Plugins don't bundle the API, Mammoth provides it in game. For your IDE, require it in your plugin's `composer.json`:
+
+```json
+{
+    "repositories": [{"type": "vcs", "url": "https://github.com/NaySurGithub/Mammoth"}],
+    "require-dev": {"naysurgithub/mammoth": "dev-main"}
+}
+```
+
+### PHP
+
+Plugins run on PHP 8.4 with opcache, curl, openssl, mbstring, sqlite3, PDO SQLite, sockets, sodium, zip, gd and
+fileinfo. Every other extension PHP ships is in `php/ext`: enable it in `php/php.ini`.
+
+Everything runs on your side: an event is about you or about what the server sends you, `sendMessage()` writes in
+your own chat, and a cancelled action never reaches the server.
+
+## Events
+
+| Namespace | Events |
+|---|---|
+| `mammoth\event\player` | `PlayerInteractEvent`, `PlayerAttackEvent`, `PlayerTurnEvent` |
+| `mammoth\event\block` | `BlockBreakEvent`, `BlockPlaceEvent` |
+| `mammoth\event\chat` | `ChatSendEvent`, `ChatReceiveEvent` |
+| `mammoth\event\input` | `KeyPressEvent`, `KeyHeldEvent`, `KeyReleaseEvent`, `MouseButtonEvent`, `MouseScrollEvent` |
+| `mammoth\event\server` | `DataPacketSendEvent`, `DataPacketReceiveEvent` |
+| `mammoth\event\render` | `RenderEvent`, where ImGui is drawn |
+
+Every event but `RenderEvent` can be cancelled. Chat text and packet bytes can be changed before they go on.
+
+## Playing as you
+
+`$this->getGame()->getLocalPlayer()` is you, while in a world, and null outside one. It reads what the game shows and
+acts the way your own keys and clicks do, so the server sees the same thing it would from you:
+
+```php
+$player = $this->getGame()->getLocalPlayer();
+$zombie = $player->getNearestEntity('minecraft:zombie', 4.0);
+if ($zombie !== null) {
+    $player->lookAt($zombie->getPosition());
+    $player->attack($zombie);
+}
+$player->sendMessage(sprintf('%.0f hearts left', $player->getHealth() / 2));
+```
+
+| What | Methods |
+|---|---|
+| Who and where | `getName()`, `getPosition()`, `teleport()`, `getMotion()`, `setMotion()`, `isOnGround()` |
+| Looking | `getYaw()`, `getPitch()`, `setRotation()`, `lookAt()` |
+| Moving | `jump()`, `isSneaking()`, `setSneaking()`, `isSprinting()`, `setSprinting()`, `swingArm()` |
+| State | `getHealth()`, `getMaxHealth()`, `getFood()`, `getMaxFood()`, `getGamemode()`, `getHeldItemIndex()` |
+| Around you | `getNearbyEntities()`, `getNearestEntity()` |
+| Acting | `attack()`, `useItem()`, `useItemOn()`, `placeBlock()`, `breakBlock()`, `stopBreaking()` |
+
+Reading and moving happen at once. Turning and acting wait for your next tick, where the game acts itself, so they
+go through its own checks and raise their events too: a plugin's `breakBlock()` is a `BlockBreakEvent` any other
+plugin can cancel. The server still checks movement, singleplayer included, so `teleport()` and `setMotion()` move
+your client and a server may pull you back.
+
+An `Entity` is what the client saw when it was handed over: its type, runtime id, position and name tag.
+
+## Drawing with ImGui
+
+Plugins draw on top of the game with the whole Dear ImGui API, in a `RenderEvent`, with the same names as in C++:
+
+```php
+public function onRender(RenderEvent $event): void {
+    if (ImGui::Begin('My plugin', $this->open)) {
+        ImGui::SliderFloat('Speed', $this->speed, 0.0, 10.0);
+        if (ImGui::Button('Reset')) {
+            $this->speed = 1.0;
+        }
+    }
+    ImGui::End();
+    ImGui::GetForegroundDrawList()->AddText([10, 10], ImGui::Col32(255, 255, 255), 'Hello');
+}
+```
+
+References are written back, vectors and colors are arrays like `[x, y]` and `[r, g, b, a]`, and every ImGui enum
+is a class in `mammoth\imgui`. While the mouse is over a window or a text field has focus, the game doesn't get it.
+
+## Going past the API
+
+What the API doesn't cover yet, a plugin can still reach. `mammoth\unsafe\Memory` reads and writes the game's
+memory, calls its functions and finds the local player and its entt components, and `mammoth\unsafe\Hook::mid()`
+runs a closure anywhere in the game, with the CPU registers in hand:
+
+```php
+use mammoth\unsafe\Hook;
+use mammoth\unsafe\Memory;
+use mammoth\unsafe\Registers;
+
+Hook::mid($this, Memory::resolve(0x65BBA00), function (Registers $registers): void {
+    $client = $registers->get('rcx');
+});
+```
+
+Offsets only hold for one game build, so check `$this->getGame()->getVersion()` before using them. A plugin's hooks
+go away with it.
+
+`$this->getGame()->getSession()` says whether you play in singleplayer, on a realm or on a server, and `isPlaying()`
+whether you are in a world with no menu open.
+
+## Game versions
+
+Mammoth carries the offsets of every game version it supports and picks the one that runs. On a version it does not
+know yet, it tries the newest ones: the events whose game code changed are turned off and the plugins that use them
+are named in the log, while everything else keeps working.
+
+## Building
+
+You need CMake 3.24+, a MinGW-w64 toolchain with C++23, Python 3 and `uv`. The build downloads PHP 8.4 ZTS x64.
+On macOS, Homebrew's `mingw-w64` cross-compiles the Windows build.
+
+```
+./build.sh
+```
+
+Everything that goes in the game, and the Windows app, lands in `build/dist`. On macOS, the native app is built
+into `build/macos` with `build/dist` inside it. Set `MAMMOTH_HOME` to `build/dist` to run a build without installing it.
+
+| Folder | What it is |
+|---|---|
+| `Mammoth.Loader` | `Mammoth.dll`, what runs inside the game, and the game offsets for each version |
+| `Mammoth.Launcher` | `MammothLauncher.exe`, which loads Mammoth into the game and takes it out |
+| `Mammoth.App` | The desktop app, for macOS and Windows |
+| `Mammoth.Libraries` | Dear ImGui, stb_image and the Inter font, vendored |
+| `Mammoth.API` | The PHP API plugins are written against |
+| `Mammoth.Examples` | Example plugins |
+| `Mammoth.Tools` | Build and development scripts |
+
+Mammoth ships PHP under the [PHP License](https://www.php.net/license/). It is not affiliated with or approved by
+Mojang, and all trademarks belong to their owners.
