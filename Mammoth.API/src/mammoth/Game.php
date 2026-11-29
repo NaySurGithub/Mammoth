@@ -10,6 +10,7 @@ use mammoth\event\chat\ChatEvent;
 use mammoth\event\chat\ChatSendEvent;
 use mammoth\event\server\DataPacketSendEvent;
 use mammoth\log\Logger;
+use mammoth\native\AppLink;
 use mammoth\native\NativeEvent;
 use mammoth\player\LocalPlayer;
 use mammoth\plugin\Plugin;
@@ -30,12 +31,14 @@ final class Game {
     /** @var array<string, TaskScheduler> by plugin name */
     private array $schedulers = [];
     private readonly LocalPlayer $localPlayer;
+    private readonly AppLink $appLink;
 
     private function __construct(private readonly string $home) {
         $this->logger = new Logger('Mammoth');
         $this->commandMap = new CommandMap($this);
         $this->pluginManager = new PluginManager($this);
         $this->localPlayer = new LocalPlayer();
+        $this->appLink = new AppLink($this);
     }
 
     /**
@@ -56,10 +59,25 @@ final class Game {
             array_diff(get_loaded_extensions(), ['Core', 'date', 'hash', 'json', 'pcre', 'random', 'Reflection', 'SPL',
                 'standard']), get_loaded_extensions(true))))));
         $plugins = $game->pluginManager->loadPlugins($home . '/plugins');
+        // the app turns plugins off in mammoth.json: they load, so it can turn them back on without a restart
+        $disabled = $game->disabledPlugins();
+        $enabled = 0;
         foreach ($plugins as $plugin) {
-            $game->pluginManager->enablePlugin($plugin);
+            if (!in_array($plugin->getName(), $disabled, true)) {
+                $game->pluginManager->enablePlugin($plugin);
+                $enabled += $plugin->isEnabled() ? 1 : 0;
+            }
         }
-        $game->logger->info(sprintf('%d plugin(s) enabled', count($game->pluginManager->getPlugins())));
+        $game->logger->info(sprintf('%d plugin(s) enabled', $enabled));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function disabledPlugins(): array {
+        $settings = json_decode((string) @file_get_contents($this->home . '/mammoth.json'), true);
+        $disabled = is_array($settings) ? $settings['disabled'] ?? [] : [];
+        return is_array($disabled) ? array_values(array_filter($disabled, 'is_string')) : [];
     }
 
     public static function getInstance(): Game {
@@ -181,6 +199,10 @@ final class Game {
      */
     private function dispatch(int $id, array $arguments): bool {
         try {
+            if ($id === NativeEvent::APP_COMMAND) {
+                native\replace_buffer($this->appLink->answer($arguments[0]));
+                return false;
+            }
             if ($id === NativeEvent::TICK) {
                 $this->tick++;
                 foreach ($this->schedulers as $scheduler) {

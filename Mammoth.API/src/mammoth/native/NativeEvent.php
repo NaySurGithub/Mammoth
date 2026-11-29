@@ -46,6 +46,8 @@ final class NativeEvent {
     // the schedulers' heartbeat, 20 a second; not an event plugins see
     public const TICK = 14;
     public const RENDER = 15;
+    // a request from the desktop app; not an event plugins see
+    public const APP_COMMAND = 16;
 
     public const CLASSES = [
         self::KEY_PRESS => KeyPressEvent::class,

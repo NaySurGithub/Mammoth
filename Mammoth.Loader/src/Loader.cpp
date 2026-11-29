@@ -10,6 +10,7 @@
 #include "game/Network.hpp"
 #include "game/Offsets.hpp"
 #include "game/Tick.hpp"
+#include "link/Link.hpp"
 #include "game/Window.hpp"
 #include "php/Runtime.hpp"
 #include "render/ImGuiBridge.hpp"
@@ -184,7 +185,28 @@ bool overlay_wanted() {
     return php::listening(php::Event::Render);
 }
 
+// the id the app gave its request, so even a reply php couldn't write finds its way back
+std::string_view request_id(std::string_view request) {
+    const std::size_t key = request.find("\"id\":");
+    if (key == std::string_view::npos) {
+        return "0";
+    }
+    const std::size_t start = request.find_first_not_of(' ', key + 5);
+    const std::size_t end = request.find_first_not_of("0123456789", start);
+    return start == std::string_view::npos || end == start ? "0" : request.substr(start, end - start);
+}
+
+// the app's requests are answered by the framework, which knows the plugins
+std::string on_app_request(std::string_view request) {
+    php::dispatch(php::Event::AppCommand, {request});
+    if (auto reply = php::take_replacement()) {
+        return std::move(*reply);
+    }
+    return std::format(R"({{"id":{},"ok":false,"error":"PHP isn't running, see the log."}})", request_id(request));
+}
+
 void on_tick() {
+    link::poll(&on_app_request);
     if (php::listening(php::Event::Tick)) {
         php::dispatch(php::Event::Tick, {});
     }
@@ -310,6 +332,7 @@ void uninject() {
     }
     done = true;
     log::info("uninjecting");
+    link::stop();
     game::tick::uninstall();
     game::network::uninstall();
     game::chat::uninstall();
@@ -397,6 +420,9 @@ void start(void* module) {
     if (!game::window::install(listeners)) {
         log::error("couldn't find the game's window");
         return;
+    }
+    if (!link::start()) {
+        log::warning(std::format("port {} is taken, the Mammoth app can't reach this game", link::kPort));
     }
     const render::overlay::Listeners overlay{
         .frame = &on_frame,

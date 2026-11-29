@@ -32,6 +32,8 @@ enum class Event : int {
     // the scheduler's heartbeat, not an event plugins see
     Tick = 14,
     Render = 15,
+    // a request from the desktop app, answered through the replacement
+    AppCommand = 16,
     Count,
 };
 
