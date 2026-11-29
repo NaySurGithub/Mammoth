@@ -21,7 +21,8 @@ bool owned(const std::filesystem::path& relative) {
 const std::filesystem::path& directory() {
     static const std::filesystem::path path = [] {
         const char* override = std::getenv("MAMMOTH_HOME");
-        return override != nullptr && *override != '\0' ? std::filesystem::path(override) : platform::data_directory();
+        // absolute now: GLFW moves the working directory into the bundle on macOS
+        return override != nullptr && *override != '\0' ? std::filesystem::absolute(override) : platform::data_directory();
     }();
     return path;
 }
