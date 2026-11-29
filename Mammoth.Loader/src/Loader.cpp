@@ -85,12 +85,18 @@ bool works(const game::Image& image, const Needs& needs) {
     return true;
 }
 
+// the player's updates stop while singleplayer is paused, and only the host can pause: hosting means a world is open.
+// memory reads only, calling into the game from here can hang it
+bool in_world() {
+    return game::tick::in_world() || game::client::session() == game::client::Session::Singleplayer;
+}
+
 int session() {
-    return static_cast<int>(game::tick::in_world() ? game::client::session() : game::client::Session::None);
+    return static_cast<int>(in_world() ? game::client::session() : game::client::Session::None);
 }
 
 bool playing() {
-    return game::tick::in_world() && game::client::playing();
+    return in_world() && game::client::playing();
 }
 
 const char* game_version() {
@@ -108,7 +114,7 @@ void on_custom_hook(int id, unsafe::hooks::Registers& registers) {
 void boot() {
     const php::Bindings bindings{
         .send_message = &game::chat::queue,
-        .in_world = &game::tick::in_world,
+        .in_world = &in_world,
         .grab_cursor = &game::client::grab_cursor,
         .release_cursor = &game::client::release_cursor,
         .uninject = &game::window::request_uninject,
@@ -250,7 +256,7 @@ bool on_block(php::Event event, const game::world::BlockPosition& position, int 
     if (!php::listening(event) || !php::on_php_thread()) {
         return false;
     }
-    const std::uintptr_t player = game::tick::in_world() ? game::client::local_player() : 0;
+    const std::uintptr_t player = in_world() ? game::client::local_player() : 0;
     const std::string block = player != 0 ? game::world::block_name(player, position) : std::string();
     return php::dispatch(event,
                          {static_cast<std::int64_t>(position.x), static_cast<std::int64_t>(position.y),
@@ -271,7 +277,7 @@ bool on_place(const game::world::BlockPosition& placed, std::uintptr_t block, co
     if (!php::listening(php::Event::BlockPlace) || !php::on_php_thread()) {
         return false;
     }
-    const std::uintptr_t player = game::tick::in_world() ? game::client::local_player() : 0;
+    const std::uintptr_t player = in_world() ? game::client::local_player() : 0;
     const std::string name = game::world::name_of(block);
     const std::string against_name = player != 0 ? game::world::block_name(player, against) : std::string();
     return php::dispatch(

@@ -159,8 +159,11 @@ void home(App& app) {
     stat("##plugins", "Plugins", std::format("{}", enabled), std::format("of {} installed", app.installed.size()).c_str(),
          width);
     ImGui::SameLine();
-    stat("##session", "Playing in", session_name(game), game.connected && game.playing ? "in a world" : "not in a world",
-         width);
+    const char* where = !game.connected  ? "inject to check"
+                        : game.playing   ? "playing"
+                        : game.in_world ? "paused or in a menu"
+                                         : "not in a world";
+    stat("##session", "Playing in", session_name(game), where, width);
     ImGui::SameLine();
     stat("##version", "Game version", game.connected && !game.version.empty() ? game.version : "-",
          game.connected ? "supported" : "inject to check", width);

@@ -146,6 +146,7 @@ void Link::run() {
                 state.connected = true;
                 state.version = status->value("version", "");
                 state.session = status->value("session", "");
+                state.in_world = status->value("inWorld", false);
                 state.playing = status->value("playing", false);
                 for (const auto& plugin : status->value("plugins", nlohmann::json::array())) {
                     state.plugins.push_back({

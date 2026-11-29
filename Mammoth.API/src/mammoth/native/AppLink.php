@@ -57,6 +57,7 @@ final class AppLink {
         return [
             'version' => $this->game->getVersion(),
             'session' => $session,
+            'inWorld' => $this->game->isInWorld(),
             'playing' => $this->game->isPlaying(),
             'plugins' => $plugins,
         ];

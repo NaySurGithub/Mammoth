@@ -26,6 +26,9 @@ struct GameState {
     std::string version;
     // menu, singleplayer, realm or server
     std::string session;
+    // in a world, paused or behind a screen too
+    bool in_world = false;
+    // in a world with nothing open over it
     bool playing = false;
     std::vector<LoadedPlugin> plugins;
 };
