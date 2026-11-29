@@ -31,7 +31,7 @@ std::uintptr_t local_player() {
 
 void remember(std::uintptr_t local_player) {
     player.store(local_player, std::memory_order_relaxed);
-    if (const auto client = memory::read<std::uintptr_t>(local_player + offsets::LocalPlayer::Client)) {
+    if (const auto client = memory::read<std::uintptr_t>(local_player + offsets::get().LocalPlayer.Client)) {
         instance.store(*client, std::memory_order_relaxed);
     }
 }
@@ -40,7 +40,7 @@ bool playing() {
     const std::uintptr_t client = instance.load(std::memory_order_relaxed);
     const auto vtable = memory::read<std::uintptr_t>(client);
     const auto function =
-        vtable ? memory::read<std::uintptr_t>(*vtable + offsets::ClientInstance::IsPlaying) : std::nullopt;
+        vtable ? memory::read<std::uintptr_t>(*vtable + offsets::get().ClientInstance.IsPlaying) : std::nullopt;
     if (!function || !Image::current().contains_code(*function)) {
         return false;
     }
@@ -48,29 +48,31 @@ bool playing() {
 }
 
 Session session() {
-    using namespace offsets;
+    const offsets::Table& table = offsets::get();
     const std::uintptr_t client = instance.load(std::memory_order_relaxed);
-    const auto game = client != 0 ? memory::read<std::uintptr_t>(client + ClientInstance::MinecraftGame) : std::nullopt;
+    const auto game =
+        client != 0 ? memory::read<std::uintptr_t>(client + table.ClientInstance.MinecraftGame) : std::nullopt;
     const auto service =
-        game ? memory::read<std::uintptr_t>(*game + MinecraftGame::MultiplayerServiceManager) : std::nullopt;
+        game ? memory::read<std::uintptr_t>(*game + table.MinecraftGame.MultiplayerServiceManager) : std::nullopt;
     if (!service || *service == 0) {
         return Session::None;
     }
-    if ((memory::read<std::uint8_t>(*service + MultiplayerServiceManager::Hosting).value_or(0) & 1) != 0) {
+    if ((memory::read<std::uint8_t>(*service + table.MultiplayerServiceManager.Hosting).value_or(0) & 1) != 0) {
         return Session::Singleplayer;
     }
-    const auto realm = memory::read<std::uintptr_t>(*service + MultiplayerServiceManager::Realm);
-    const auto realm_id =
-        realm && *realm != 0 ? memory::read<std::int32_t>(*realm + MultiplayerServiceManager::RealmId) : std::nullopt;
+    const auto realm = memory::read<std::uintptr_t>(*service + table.MultiplayerServiceManager.Realm);
+    const auto realm_id = realm && *realm != 0
+        ? memory::read<std::int32_t>(*realm + table.MultiplayerServiceManager.RealmId)
+        : std::nullopt;
     return realm_id.value_or(0) != 0 ? Session::Realm : Session::Server;
 }
 
 bool grab_cursor() {
-    return call(offsets::ClientInstance::GrabCursor);
+    return call(offsets::get().ClientInstance.GrabCursor);
 }
 
 bool release_cursor() {
-    return call(offsets::ClientInstance::ReleaseCursor);
+    return call(offsets::get().ClientInstance.ReleaseCursor);
 }
 
 }

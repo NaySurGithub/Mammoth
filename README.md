@@ -123,8 +123,9 @@ whether you are in a world with no menu open.
 
 ## Game versions
 
-Mammoth checks the game when it starts. On a version it does not know yet, the events that changed are turned off
-and the plugins that use them are named in the log, while everything else keeps working.
+Mammoth carries the offsets of every game version it supports and picks the one that runs. On a version it does not
+know yet, it tries the newest ones: the events whose game code changed are turned off and the plugins that use them
+are named in the log, while everything else keeps working.
 
 ## Building
 

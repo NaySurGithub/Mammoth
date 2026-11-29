@@ -22,8 +22,8 @@ std::optional<std::uintptr_t> virtual_function(std::uintptr_t object, std::uintp
 }
 
 std::uintptr_t region(std::uintptr_t local_player) {
-    const auto client = memory::read<std::uintptr_t>(local_player + offsets::LocalPlayer::Client);
-    const auto get_region = client ? virtual_function(*client, offsets::ClientInstance::GetRegion) : std::nullopt;
+    const auto client = memory::read<std::uintptr_t>(local_player + offsets::get().LocalPlayer.Client);
+    const auto get_region = client ? virtual_function(*client, offsets::get().ClientInstance.GetRegion) : std::nullopt;
     if (!get_region) {
         return 0;
     }
@@ -31,16 +31,16 @@ std::uintptr_t region(std::uintptr_t local_player) {
 }
 
 std::string name_of(std::uintptr_t block) {
-    const auto type = block != 0 ? memory::read<std::uintptr_t>(block + offsets::Block::Type) : std::nullopt;
+    const auto type = block != 0 ? memory::read<std::uintptr_t>(block + offsets::get().Block.Type) : std::nullopt;
     if (!type || *type == 0) {
         return {};
     }
-    return abi::read_string(*type + offsets::BlockType::Name, kMaxNameLength);
+    return abi::read_string(*type + offsets::get().BlockType.Name, kMaxNameLength);
 }
 
 std::string block_name(std::uintptr_t local_player, const BlockPosition& position) {
     const std::uintptr_t source = region(local_player);
-    const auto get_block = source != 0 ? virtual_function(source, offsets::BlockSource::GetBlock) : std::nullopt;
+    const auto get_block = source != 0 ? virtual_function(source, offsets::get().BlockSource.GetBlock) : std::nullopt;
     if (!get_block) {
         return {};
     }

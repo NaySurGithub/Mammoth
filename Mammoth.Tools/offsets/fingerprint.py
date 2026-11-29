@@ -2,7 +2,7 @@
 
 Usage: uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/<version>.json path/to/Minecraft.Windows.exe
 
-Run it after moving the RVAs to a new build. A fingerprint is the first bytes of the function as they are in that
+Run it after moving RVAs by hand; port.py already fingerprints what it finds. A fingerprint is the first bytes of the function as they are in that
 executable; the loader compares them before hooking, so a function that moved is never patched blindly.
 """
 

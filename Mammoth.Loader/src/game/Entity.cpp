@@ -35,12 +35,11 @@ constexpr std::uint32_t kRuntimeId = type_hash("RuntimeIDComponent");
 constexpr std::uint32_t kStateVector = type_hash("StateVectorComponent");
 
 std::optional<std::uintptr_t> storage_of(std::uintptr_t registry, std::uint32_t hash) {
-    using offsets::EnttRegistry::BucketsBegin;
-    using offsets::EnttRegistry::BucketsEnd;
-    const auto begin = memory::read<std::uintptr_t>(registry + BucketsBegin);
-    const auto end = memory::read<std::uintptr_t>(registry + BucketsEnd);
-    const auto nodes = memory::read<std::uintptr_t>(registry + offsets::EnttRegistry::NodesBegin);
-    const auto nodes_end = memory::read<std::uintptr_t>(registry + offsets::EnttRegistry::NodesEnd);
+    const auto& layout = offsets::get().EnttRegistry;
+    const auto begin = memory::read<std::uintptr_t>(registry + layout.BucketsBegin);
+    const auto end = memory::read<std::uintptr_t>(registry + layout.BucketsEnd);
+    const auto nodes = memory::read<std::uintptr_t>(registry + layout.NodesBegin);
+    const auto nodes_end = memory::read<std::uintptr_t>(registry + layout.NodesEnd);
     if (!begin || !end || !nodes || !nodes_end || *end <= *begin) {
         return std::nullopt;
     }
@@ -61,14 +60,14 @@ std::optional<std::uintptr_t> storage_of(std::uintptr_t registry, std::uint32_t 
 }
 
 std::optional<std::uintptr_t> component(std::uintptr_t actor, std::uint32_t hash, std::size_t size) {
-    const auto registry = memory::read<std::uintptr_t>(actor + offsets::Actor::Registry);
-    const auto id = memory::read<std::uint32_t>(actor + offsets::Actor::EntityId);
+    const auto registry = memory::read<std::uintptr_t>(actor + offsets::get().Actor.Registry);
+    const auto id = memory::read<std::uint32_t>(actor + offsets::get().Actor.EntityId);
     const auto storage = registry ? storage_of(*registry, hash) : std::nullopt;
     if (!id || !storage || *storage == 0) {
         return std::nullopt;
     }
-    const auto sparse = memory::read<std::uintptr_t>(*storage + offsets::EnttStorage::SparseBegin);
-    const auto sparse_end = memory::read<std::uintptr_t>(*storage + offsets::EnttStorage::SparseEnd);
+    const auto sparse = memory::read<std::uintptr_t>(*storage + offsets::get().EnttStorage.SparseBegin);
+    const auto sparse_end = memory::read<std::uintptr_t>(*storage + offsets::get().EnttStorage.SparseEnd);
     const std::uint32_t entity = *id & kEntityMask;
     const std::uintptr_t page_index = entity / kSparsePage;
     if (!sparse || !sparse_end || page_index >= (*sparse_end - *sparse) / sizeof(std::uintptr_t)) {
@@ -81,7 +80,7 @@ std::optional<std::uintptr_t> component(std::uintptr_t actor, std::uint32_t hash
         return std::nullopt;
     }
     const std::uint32_t dense = *entry & kEntityMask;
-    const auto pages = memory::read<std::uintptr_t>(*storage + offsets::EnttStorage::PackedPages);
+    const auto pages = memory::read<std::uintptr_t>(*storage + offsets::get().EnttStorage.PackedPages);
     const auto packed =
         pages ? memory::read<std::uintptr_t>(*pages + (dense / kPackedPage) * sizeof(std::uintptr_t)) : std::nullopt;
     if (!packed || *packed == 0) {
@@ -93,7 +92,7 @@ std::optional<std::uintptr_t> component(std::uintptr_t actor, std::uint32_t hash
 }
 
 std::string type(std::uintptr_t actor) {
-    return abi::read_string(actor + offsets::Actor::TypeIdentifier, kMaxTypeLength);
+    return abi::read_string(actor + offsets::get().Actor.TypeIdentifier, kMaxTypeLength);
 }
 
 std::optional<std::uint64_t> runtime_id(std::uintptr_t actor) {

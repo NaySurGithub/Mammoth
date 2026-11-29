@@ -5,8 +5,6 @@ if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Mammoth builds for Windows x64, configure with -DCMAKE_TOOLCHAIN_FILE=Mammoth.Tools/cmake/mingw-x64.cmake, or run build.sh")
 endif()
 
-set(MAMMOTH_GAME_VERSION "26.63" CACHE STRING "Minecraft version whose offsets are compiled in, a file in Mammoth.Loader/offsets/")
-
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

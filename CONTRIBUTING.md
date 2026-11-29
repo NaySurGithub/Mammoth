@@ -86,15 +86,23 @@ issue first so the approach can be agreed on before you write the code.
 
 ### Supporting a new game version
 
-1. Copy the newest `Mammoth.Loader/offsets/<version>.json` to the new version and move every RVA, field and vtable offset to the
-   new build.
-2. Refresh the build and the fingerprints from the new executable:
+1. Port the newest offsets to the new build. You need both executables:
 
    ```
-   uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/<version>.json path/to/Minecraft.Windows.exe
+   uv run --with pefile --with capstone Mammoth.Tools/offsets/port.py \
+       Mammoth.Loader/offsets/26.63.json old/Minecraft.Windows.exe new/Minecraft.Windows.exe 26.70
    ```
 
-3. Build with `./build.sh -DMAMMOTH_GAME_VERSION=<version>` and test every event in game.
+   It writes `Mammoth.Loader/offsets/26.70.json` and reports what it found, what it found loosely, what it couldn't
+   find, and the fields, vtable slots and values it copied as they were.
+2. Check everything the report lists in IDA and fix the json. After moving an RVA by hand, refresh the fingerprints:
+
+   ```
+   uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/26.70.json new/Minecraft.Windows.exe
+   ```
+
+3. `./build.sh` compiles every version in, and test every event in game. Keep the older files: players don't all
+   update at once.
 
 Never commit a game executable. `Binaries/` is ignored except for its `offsets/` folders.
 

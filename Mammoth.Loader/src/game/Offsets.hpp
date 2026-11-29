@@ -15,5 +15,15 @@ struct Function {
 
 }
 
-// generated from Mammoth.Loader/offsets/<version>.json
+// generated from Mammoth.Loader/offsets/*.json
 #include <mammoth/GeneratedOffsets.hpp>
+
+namespace mammoth::offsets {
+
+// the table of the running build, or the newest one when the build is unknown: fingerprints then turn off what moved
+const Table& select(std::string_view build);
+
+// the table select() picked
+const Table& get();
+
+}

@@ -37,7 +37,8 @@ the game, hooks its functions and embeds the PHP interpreter; plugins use the Po
 | Build               | `./build.sh`                                                    |
 | Load into the game  | `Mammoth.Tools/wine/launch.sh` on macOS, `build/dist/MammothLauncher.exe` on Windows |
 | Take it out again   | the same with `--uninject`                                      |
-| Refresh offsets     | `uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/<version>.json <exe>` |
+| Port to a new build | `uv run --with pefile --with capstone Mammoth.Tools/offsets/port.py <offsets.json> <old exe> <new exe> <version>` |
+| Refresh fingerprints | `uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/<version>.json <exe>` |
 
 A change that does not compile is worse than no change.
 
@@ -52,7 +53,7 @@ Mammoth.Loader/                 Mammoth.dll
   src/game/abi/                 MSVC layouts the game uses (std::string, shared_ptr, NonOwnerPointer)
   src/php/                      embedded PHP: C++ facade, C SAPI, MinGW shims for PHP's headers
   src/unsafe/                   raw memory, calls and hooks plugins can use
-  offsets/<version>.json        every address, per game version
+  offsets/<version>.json        every address, per game version; all are compiled in, the running build picks its own
   cmake/                        PHP, SafetyHook, offsets header
 Mammoth.Launcher/src/           MammothLauncher.exe
 Mammoth.API/                    PHP API, shipped as source

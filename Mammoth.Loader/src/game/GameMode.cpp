@@ -106,11 +106,11 @@ std::uintptr_t on_attack(std::uintptr_t game_mode, std::uintptr_t target, std::u
 
 void install(const Listeners& listeners) {
     listening = listeners;
-    hook::inline_at(interact_hook, offsets::GameMode::BuildBlock, reinterpret_cast<void*>(&on_build));
-    hook::inline_at(break_hook, offsets::GameMode::StartDestroyBlock, reinterpret_cast<void*>(&on_start_destroy));
-    hook::inline_at(continue_hook, offsets::GameMode::ContinueDestroyBlock,
+    hook::inline_at(interact_hook, offsets::get().GameMode.BuildBlock, reinterpret_cast<void*>(&on_build));
+    hook::inline_at(break_hook, offsets::get().GameMode.StartDestroyBlock, reinterpret_cast<void*>(&on_start_destroy));
+    hook::inline_at(continue_hook, offsets::get().GameMode.ContinueDestroyBlock,
                     reinterpret_cast<void*>(&on_continue_destroy));
-    hook::inline_at(attack_hook, offsets::GameMode::Attack, reinterpret_cast<void*>(&on_attack));
+    hook::inline_at(attack_hook, offsets::get().GameMode.Attack, reinterpret_cast<void*>(&on_attack));
 }
 
 void prepare(std::uintptr_t local_player) {
@@ -120,7 +120,7 @@ void prepare(std::uintptr_t local_player) {
     const std::uintptr_t region = world::region(local_player);
     const auto vtable = region != 0 ? memory::read<std::uintptr_t>(region) : std::nullopt;
     const auto set_block =
-        vtable ? memory::read<std::uintptr_t>(*vtable + offsets::BlockSource::SetBlock) : std::nullopt;
+        vtable ? memory::read<std::uintptr_t>(*vtable + offsets::get().BlockSource.SetBlock) : std::nullopt;
     if (!set_block || !Image::current().contains_code(*set_block)) {
         return;
     }

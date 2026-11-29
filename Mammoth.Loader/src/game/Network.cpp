@@ -99,12 +99,12 @@ void install(SendListener on_send_packet, ReceiveListener on_receive_packet, boo
     send_listener = on_send_packet;
     receive_listener = on_receive_packet;
     client_thread = is_client_thread;
-    hook::inline_at(send_hook, offsets::NetworkSystem::SendInternal, reinterpret_cast<void*>(&on_send));
+    hook::inline_at(send_hook, offsets::get().NetworkSystem.SendInternal, reinterpret_cast<void*>(&on_send));
     // a dropped packet is decided on its bytes and done where its handler runs: one without the other is no use
-    if (Image::current().matches(offsets::NetworkSystem::ReceiveBuffer) &&
-        Image::current().matches(offsets::NetworkSystem::DispatchCheck)) {
-        hook::mid_at(receive_hook, offsets::NetworkSystem::ReceiveBuffer, &on_receive);
-        hook::mid_at(dispatch_hook, offsets::NetworkSystem::DispatchCheck, &on_dispatch);
+    if (Image::current().matches(offsets::get().NetworkSystem.ReceiveBuffer) &&
+        Image::current().matches(offsets::get().NetworkSystem.DispatchCheck)) {
+        hook::mid_at(receive_hook, offsets::get().NetworkSystem.ReceiveBuffer, &on_receive);
+        hook::mid_at(dispatch_hook, offsets::get().NetworkSystem.DispatchCheck, &on_dispatch);
     }
 }
 
@@ -112,12 +112,12 @@ void install(SendListener on_send_packet, ReceiveListener on_receive_packet, boo
 // the original function goes past every listener, so a plugin never sees its own packets come back
 bool send(std::string_view buffer) {
     if (route_system == nullptr || buffer.empty() || !send_hook ||
-        !Image::current().matches(offsets::MinecraftPackets::CreatePacket)) {
+        !Image::current().matches(offsets::get().MinecraftPackets.CreatePacket)) {
         return false;
     }
     using CreatePacket = void (*)(SharedPacket* out, int id);
     SharedPacket created;
-    reinterpret_cast<CreatePacket>(Image::current().resolve(offsets::MinecraftPackets::CreatePacket.rva))(
+    reinterpret_cast<CreatePacket>(Image::current().resolve(offsets::get().MinecraftPackets.CreatePacket.rva))(
         &created, packet_id(buffer));
     if (created.packet == nullptr) {
         return false;

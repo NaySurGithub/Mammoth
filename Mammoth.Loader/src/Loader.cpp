@@ -42,30 +42,33 @@ struct EventNeeds {
     Needs needs;
 };
 
+// built on first use, once offsets::select() picked the table
 const std::vector<EventNeeds>& event_needs() {
-    using namespace offsets;
+    const offsets::Table& table = offsets::get();
     static const std::vector<EventNeeds> all{
-        {php::Event::PlayerTurn, {"PlayerTurnEvent", {&LocalPlayer::ApplyTurnDelta}}},
+        {php::Event::PlayerTurn, {"PlayerTurnEvent", {&table.LocalPlayer.ApplyTurnDelta}}},
         {php::Event::DataPacketReceive,
-         {"DataPacketReceiveEvent", {&NetworkSystem::ReceiveBuffer, &NetworkSystem::DispatchCheck}}},
-        {php::Event::DataPacketSend, {"DataPacketSendEvent", {&NetworkSystem::SendInternal}}},
-        {php::Event::ChatSend, {"ChatSendEvent", {&ChatScreen::SendChatMessage}}},
-        {php::Event::ChatReceive, {"ChatReceiveEvent", {&GuiData::DisplayClientMessage}}},
-        {php::Event::PlayerInteract, {"PlayerInteractEvent", {&GameMode::BuildBlock}}},
-        {php::Event::BlockBreak, {"BlockBreakEvent", {&GameMode::StartDestroyBlock, &GameMode::ContinueDestroyBlock}}},
-        {php::Event::PlayerAttack, {"PlayerAttackEvent", {&GameMode::Attack}}},
-        {php::Event::BlockPlace, {"BlockPlaceEvent", {&GameMode::BuildBlock}}},
+         {"DataPacketReceiveEvent", {&table.NetworkSystem.ReceiveBuffer, &table.NetworkSystem.DispatchCheck}}},
+        {php::Event::DataPacketSend, {"DataPacketSendEvent", {&table.NetworkSystem.SendInternal}}},
+        {php::Event::ChatSend, {"ChatSendEvent", {&table.ChatScreen.SendChatMessage}}},
+        {php::Event::ChatReceive, {"ChatReceiveEvent", {&table.GuiData.DisplayClientMessage}}},
+        {php::Event::PlayerInteract, {"PlayerInteractEvent", {&table.GameMode.BuildBlock}}},
+        {php::Event::BlockBreak,
+         {"BlockBreakEvent", {&table.GameMode.StartDestroyBlock, &table.GameMode.ContinueDestroyBlock}}},
+        {php::Event::PlayerAttack, {"PlayerAttackEvent", {&table.GameMode.Attack}}},
+        {php::Event::BlockPlace, {"BlockPlaceEvent", {&table.GameMode.BuildBlock}}},
     };
     return all;
 }
 
 const std::vector<Needs>& feature_needs() {
-    using namespace offsets;
+    const offsets::Table& table = offsets::get();
     static const std::vector<Needs> all{
-        {"sendMessage() and the commands' replies", {&LocalPlayer::ApplyTurnDelta, &GuiData::DisplayClientMessage}},
-        {"the . commands", {&ChatScreen::SendChatMessage}},
-        {"sendDataPacket()", {&NetworkSystem::SendInternal, &MinecraftPackets::CreatePacket}},
-        {"getSession(), isPlaying(), the cursor and block names", {&LocalPlayer::ApplyTurnDelta}},
+        {"sendMessage() and the commands' replies",
+         {&table.LocalPlayer.ApplyTurnDelta, &table.GuiData.DisplayClientMessage}},
+        {"the . commands", {&table.ChatScreen.SendChatMessage}},
+        {"sendDataPacket()", {&table.NetworkSystem.SendInternal, &table.MinecraftPackets.CreatePacket}},
+        {"getSession(), isPlaying(), the cursor and block names", {&table.LocalPlayer.ApplyTurnDelta}},
     };
     return all;
 }
@@ -142,7 +145,7 @@ bool on_key(const game::window::Key& key) {
 // the game sends and receives on its main thread, the window's; singleplayer's server does it on its own thread
 bool on_send(const game::network::Packet& packet, std::optional<std::string>& replacement) {
     // a cancelled placement never reached the client's world, so the server must not hear of it either
-    if (packet.id == offsets::InventoryTransactionPacket::Id && game::game_mode::placement_cancelled()) {
+    if (packet.id == offsets::get().InventoryTransactionPacket.Id && game::game_mode::placement_cancelled()) {
         return true;
     }
     if (!php::listening(php::Event::DataPacketSend) || !php::on_php_thread()) {
@@ -301,9 +304,9 @@ void uninject() {
 
 // a changed prologue means another build or another mod's patch: what needs it is turned off, the rest keeps going
 void check_build(const game::Image& image) {
-    for (const offsets::Function& function : offsets::kCode) {
-        if (!image.matches(function)) {
-            log::warning(std::format("{} doesn't match this build, it won't be hooked", function.name));
+    for (const offsets::Function* function : offsets::get().code()) {
+        if (!image.matches(*function)) {
+            log::warning(std::format("{} doesn't match this build, it won't be hooked", function->name));
         }
     }
     for (const EventNeeds& event : event_needs()) {
@@ -328,7 +331,13 @@ void start(void* module) {
     log::open(paths::logs() / "mammoth.log");
 
     const game::Image& image = game::Image::current();
-    log::info(std::format("Mammoth loaded into Minecraft {} (offsets for {})", image.build(), offsets::kBuild));
+    const offsets::Table& table = offsets::select(image.build());
+    if (table.build == image.build()) {
+        log::info(std::format("Mammoth loaded into Minecraft {}", image.build()));
+    } else {
+        log::warning(
+            std::format("Mammoth has no offsets for Minecraft {}, trying those of {}", image.build(), table.build));
+    }
 
     check_build(image);
 

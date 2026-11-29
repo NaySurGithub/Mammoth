@@ -37,7 +37,7 @@ void listen(Listener listener) {
 }
 
 void install() {
-    hook::mid_at(update_hook, offsets::LocalPlayer::ApplyTurnDelta, &on_update);
+    hook::mid_at(update_hook, offsets::get().LocalPlayer.ApplyTurnDelta, &on_update);
 }
 
 void uninstall() {

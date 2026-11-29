@@ -34,18 +34,18 @@ void display(GuiData* gui, const abi::String* message, const void* filtered, con
         return;
     }
     using Display = void (*)(GuiData*, const abi::String*, const void*, const abi::String*, int);
-    reinterpret_cast<Display>(Image::current().resolve(offsets::GuiData::DisplayClientMessage.rva))(
+    reinterpret_cast<Display>(Image::current().resolve(offsets::get().GuiData.DisplayClientMessage.rva))(
         gui, message, filtered, tts, type);
 }
 
 bool show(std::uintptr_t local_player, std::string_view text) {
-    if (!Image::current().matches(offsets::GuiData::DisplayClientMessage) && !display_hook) {
+    if (!Image::current().matches(offsets::get().GuiData.DisplayClientMessage) && !display_hook) {
         return false;
     }
-    const auto client = memory::read<std::uintptr_t>(local_player + offsets::LocalPlayer::Client);
+    const auto client = memory::read<std::uintptr_t>(local_player + offsets::get().LocalPlayer.Client);
     const auto vtable = client ? memory::read<std::uintptr_t>(*client) : std::nullopt;
     const auto getter =
-        vtable ? memory::read<std::uintptr_t>(*vtable + offsets::ClientInstance::GetGuiData) : std::nullopt;
+        vtable ? memory::read<std::uintptr_t>(*vtable + offsets::get().ClientInstance.GetGuiData) : std::nullopt;
     if (!getter || !Image::current().contains_code(*getter)) {
         return false;
     }
@@ -59,7 +59,7 @@ bool show(std::uintptr_t local_player, std::string_view text) {
     const abi::String message(text);
     const abi::EmptyOptionalString filtered;
     abi::String tts;
-    display(gui.get(), &message, &filtered, &tts, offsets::GuiData::ClientMessageType);
+    display(gui.get(), &message, &filtered, &tts, offsets::get().GuiData.ClientMessageType);
     return true;
 }
 
@@ -96,8 +96,8 @@ std::uintptr_t on_send(std::uintptr_t model, const abi::String* message) {
 void install(Listener on_receive, Listener on_send_message) {
     receive_listener = on_receive;
     send_listener = on_send_message;
-    hook::inline_at(display_hook, offsets::GuiData::DisplayClientMessage, reinterpret_cast<void*>(&on_display));
-    hook::inline_at(send_hook, offsets::ChatScreen::SendChatMessage, reinterpret_cast<void*>(&on_send));
+    hook::inline_at(display_hook, offsets::get().GuiData.DisplayClientMessage, reinterpret_cast<void*>(&on_display));
+    hook::inline_at(send_hook, offsets::get().ChatScreen.SendChatMessage, reinterpret_cast<void*>(&on_send));
 }
 
 void uninstall() {
