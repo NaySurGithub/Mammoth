@@ -3,4 +3,4 @@ main: example\packetlogger\Main
 version: 1.0.0
 api: 1.0.0
 author: Mammoth
-description: Logs the id and size of every packet, F9 turns it on and off.
+description: F9 logs the id and size of every packet, F10 sends your last arm swing again.
