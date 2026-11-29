@@ -19,6 +19,7 @@ final class CommandMap {
 
     public function __construct(private readonly Game $game) {
         $this->register(new Command('help', null, $this->help(...), 'Lists the commands'));
+        $this->register(new Command('reload', null, $this->reload(...), 'Loads every plugin again from its files'));
     }
 
     public function register(Command $command): void {
@@ -79,6 +80,11 @@ final class CommandMap {
     /**
      * @param list<string> $arguments
      */
+    private function reload(Command $command, string $label, array $arguments): bool {
+        $this->game->getLocalPlayer()?->sendMessage($this->game->reload() ? 'Reloading Mammoth' : "Couldn't reload, see the log");
+        return true;
+    }
+
     private function help(Command $command, string $label, array $arguments): bool {
         $player = $this->game->getLocalPlayer();
         foreach ($this->getCommands() as $each) {

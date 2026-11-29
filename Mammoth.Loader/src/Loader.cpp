@@ -15,6 +15,7 @@
 #include "game/Player.hpp"
 #include "game/Reach.hpp"
 #include "game/Screen.hpp"
+#include "game/SelfCheck.hpp"
 #include "game/Tick.hpp"
 #include "game/Timer.hpp"
 #include "game/Window.hpp"
@@ -339,6 +340,7 @@ void on_update(std::uintptr_t local_player, float* turn) {
     game::chat::flush(local_player);
     raise_turn(turn);
     // after the event, so a plugin's own turn isn't cancelled by another plugin's PlayerTurnEvent
+    game::self_check::update(local_player);
     game::player::update(local_player, turn);
     game::hitbox::update(local_player);
     game::timer::update();

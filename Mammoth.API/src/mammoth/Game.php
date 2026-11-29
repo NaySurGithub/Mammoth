@@ -30,6 +30,8 @@ final class Game {
     private const PLAYER_LIST = 35;
     private const SET_TIMER = 37;
     private const SCREEN = 46;
+    private const RELOAD = 47;
+    private const SELF_CHECK = 48;
     public const UNNAMED_SCREEN = 'menu';
 
     private static ?Game $instance = null;
@@ -262,6 +264,24 @@ final class Game {
      */
     public function grabCursor(): bool {
         return native\grab_cursor();
+    }
+
+    /**
+     * what the self check on the first world found wrong on this game build, like "the camera (drawing in the
+     * world)": the parts of the API that need their offsets looked at
+     *
+     * @return list<string>
+     */
+    public function getSelfCheckFailures(): array {
+        return array_values(array_map('strval', self::player(self::SELF_CHECK) ?? []));
+    }
+
+    /**
+     * Mammoth out of the game and back in, every plugin loaded fresh from its files: how a plugin's code change
+     * shows up, since PHP can't unload a class. it happens a moment after, outside this call
+     */
+    public function reload(): bool {
+        return (bool) (native\player(self::RELOAD, [])[0] ?? false);
     }
 
     /**

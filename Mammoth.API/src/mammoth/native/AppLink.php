@@ -28,6 +28,7 @@ final class AppLink {
                 'plugin.enable' => $this->enable((string) ($request['name'] ?? '')),
                 'plugin.disable' => $this->disable((string) ($request['name'] ?? '')),
                 'uninject' => $this->uninject(),
+                'reload' => $this->reload(),
                 default => throw new \InvalidArgumentException('unknown command ' . $request['command']),
             };
         } catch (\Throwable $error) {
@@ -59,6 +60,7 @@ final class AppLink {
             'session' => $session,
             'inWorld' => $this->game->isInWorld(),
             'playing' => $this->game->isPlaying(),
+            'problems' => $this->game->getSelfCheckFailures(),
             'plugins' => $plugins,
         ];
     }
@@ -93,6 +95,16 @@ final class AppLink {
      */
     private function uninject(): array {
         $this->game->uninject();
+        return [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function reload(): array {
+        if (!$this->game->reload()) {
+            throw new \RuntimeException("the launcher couldn't start");
+        }
         return [];
     }
 

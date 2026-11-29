@@ -81,6 +81,7 @@ Settings load_settings() {
     }
     const std::string theme = json.value("theme", "system");
     settings.theme = theme == "light" ? Theme::Light : theme == "dark" ? Theme::Dark : Theme::System;
+    settings.auto_reload = json.value("autoReload", false);
     return settings;
 }
 
@@ -94,6 +95,7 @@ void save_settings(const Settings& settings) {
     }
     json["disabled"] = settings.disabled;
     json["theme"] = settings.theme == Theme::Light ? "light" : settings.theme == Theme::Dark ? "dark" : "system";
+    json["autoReload"] = settings.auto_reload;
     std::error_code error;
     std::filesystem::create_directories(directory(), error);
     const auto temporary = directory() / "mammoth.json.tmp";

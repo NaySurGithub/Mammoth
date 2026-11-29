@@ -1,5 +1,7 @@
 #include "api/Player.hpp"
 
+#include "Reload.hpp"
+
 #include "game/Client.hpp"
 #include "game/Commands.hpp"
 #include "game/Entity.hpp"
@@ -11,6 +13,7 @@
 #include "game/PlayerList.hpp"
 #include "game/Reach.hpp"
 #include "game/Screen.hpp"
+#include "game/SelfCheck.hpp"
 #include "game/Timer.hpp"
 #include "render/ImGuiBridge.hpp"
 
@@ -362,6 +365,13 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
     case Op::Screen:
         out.string(game::screen::current().c_str());
         return true;
+    case Op::Reload:
+        return false;
+    case Op::SelfCheck:
+        for (const std::string& failure : game::self_check::failures()) {
+            out.string(failure.c_str());
+        }
+        return true;
     case Op::Component: {
         const std::string type = in.string();
         const auto size = static_cast<std::size_t>(in.integer());
@@ -382,6 +392,12 @@ const char* run(int op, const MammothValue* arguments, std::size_t count, const 
     writer.clear();
     *results = nullptr;
     *result_count = 0;
+    if (static_cast<Op>(op) == Op::Reload) {
+        writer.boolean(reload::request());
+        *results = writer.values().data();
+        *result_count = writer.values().size();
+        return nullptr;
+    }
     // the player pointer is only good while its world is
     const std::uintptr_t self = game::client::in_world() ? game::client::local_player() : 0;
     if (self == 0) {

@@ -92,6 +92,20 @@ void App::frame() {
     if (now >= next_scan_) {
         refresh_plugins();
     }
+    if (now >= next_watch_) {
+        next_watch_ = now + 1s;
+        // a plugin being saved is several writes: the newest one, once it stopped moving, sets off the reload
+        std::filesystem::file_time_type newest{};
+        std::error_code error;
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(home::plugins(), error)) {
+            newest = std::max(newest, entry.last_write_time(error));
+        }
+        if (plugins_written_ != std::filesystem::file_time_type{} && newest > plugins_written_ && settings.auto_reload &&
+            game.connected) {
+            link.reload();
+        }
+        plugins_written_ = newest;
+    }
     if (settings.theme == home::Theme::System && now >= next_theme_check_) {
         system_dark_ = platform::system_dark();
         next_theme_check_ = now + 2s;

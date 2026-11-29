@@ -92,23 +92,25 @@ issue first so the approach can be agreed on before you write the code.
 
 ### Supporting a new game version
 
-1. Port the newest offsets to the new build. You need both executables:
+1. Port the offsets to the new build in one command:
 
    ```
-   uv run --with pefile --with capstone Mammoth.Tools/offsets/port.py \
-       Mammoth.Loader/offsets/26.63.json old/Minecraft.Windows.exe new/Minecraft.Windows.exe 26.70
+   uv run --with pefile --with capstone Mammoth.Tools/offsets/update.py [new/Minecraft.Windows.exe]
    ```
 
-   It writes `Mammoth.Loader/offsets/26.70.json` and reports what it found, what it found loosely, what it couldn't
-   find, and the fields, vtable slots and values it copied as they were.
-2. Check everything the report lists in IDA and fix the json. After moving an RVA by hand, refresh the fingerprints:
+   Without a path it takes the game Blockintosh installed last. It keeps the executable in `Binaries/`, ports from the
+   newest build that has both its offsets and its executable there with `port.py`, writes
+   `Mammoth.Loader/offsets/<version>.json`, and reports what it found, what it found loosely, what it couldn't find,
+   and the fields, vtable slots and values it copied as they were.
+2. Check what the report lists in IDA and fix the json. After moving an RVA by hand, refresh the fingerprints:
 
    ```
    uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/26.70.json new/Minecraft.Windows.exe
    ```
 
-3. `./build.sh` compiles every version in, and test every event in game. Keep the older files: players don't all
-   update at once.
+3. `./build.sh`, inject and join a world: Mammoth checks the copied fields there, and the log says `self check:
+   every offset holds` or names what looks wrong; the app shows it too. Then test every event in game. Keep the older
+   files: players don't all update at once.
 
 Keep each build's executable in `Binaries/<version>/windows/`, the next port starts from it. Never commit one:
 `Binaries/` is ignored.

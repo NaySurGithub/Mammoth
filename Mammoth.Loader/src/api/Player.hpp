@@ -69,6 +69,10 @@ enum class Op : int {
     Time = 45,
     // the screen over the world, empty while there is none
     Screen = 46,
+    // a fresh Mammoth through the launcher; works outside a world too
+    Reload = 47,
+    // what the self check found wrong, one name each
+    SelfCheck = 48,
 };
 
 // window thread; null on success, otherwise why the call failed

@@ -38,7 +38,8 @@ the game, hooks its functions and embeds the PHP interpreter; plugins use the Po
 | Load into the game  | `Mammoth.Tools/wine/launch.sh` on macOS, `build/dist/MammothLauncher.exe` on Windows |
 | Take it out again   | the same with `--uninject`                                      |
 | Run the app on a build | `MAMMOTH_HOME=build/dist build/macos/Mammoth.App/Mammoth.app/Contents/MacOS/Mammoth` |
-| Port to a new build | `uv run --with pefile --with capstone Mammoth.Tools/offsets/port.py <offsets.json> <old exe> <new exe> <version>` |
+| Port to a new build | `uv run --with pefile --with capstone Mammoth.Tools/offsets/update.py [new exe]`, then read the self check in the log |
+| Reload after a change | `Mammoth.Tools/wine/launch.sh --reload`, `.reload` in game, or Reload in the app |
 | Refresh fingerprints | `uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/<version>.json <exe>` |
 
 A change that does not compile is worse than no change.

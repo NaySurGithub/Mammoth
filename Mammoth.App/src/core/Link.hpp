@@ -31,6 +31,8 @@ struct GameState {
     // in a world with nothing open over it
     bool playing = false;
     std::vector<LoadedPlugin> plugins;
+    // what the self check found wrong on this game build
+    std::vector<std::string> problems;
 };
 
 struct Notice {
@@ -53,6 +55,8 @@ public:
 
     void inject();
     void uninject();
+    // a fresh Mammoth, every plugin loaded again from its files
+    void reload();
     void set_enabled(const std::string& plugin, bool enabled);
 
     // what happened since the last call, for the toasts

@@ -66,6 +66,9 @@ private:
     std::vector<std::filesystem::path> dropped_;
     std::chrono::steady_clock::time_point next_scan_;
     std::chrono::steady_clock::time_point next_theme_check_;
+    // the newest write in the plugins folder, for reloading on change
+    std::filesystem::file_time_type plugins_written_{};
+    std::chrono::steady_clock::time_point next_watch_;
     bool system_dark_ = false;
 };
 

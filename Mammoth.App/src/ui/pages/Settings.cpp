@@ -50,6 +50,18 @@ void settings(App& app) {
     }
     widgets::end_card();
 
+    widgets::begin_card("##reload", 0, ImVec2(24, 22));
+    const ImVec2 row = ImGui::GetCursorPos();
+    section("Reload on change", "When a plugin's files change, Mammoth reloads every plugin while you play.");
+    const ImVec2 after = ImGui::GetCursorPos();
+    ImGui::SetCursorPos(ImVec2(row.x + ImGui::GetContentRegionAvail().x - 40, row.y + 4));
+    if (widgets::toggle("##auto_reload", app.settings.auto_reload)) {
+        app.settings.auto_reload = !app.settings.auto_reload;
+        home::save_settings(app.settings);
+    }
+    ImGui::SetCursorPos(after);
+    widgets::end_card();
+
     widgets::begin_card("##folders", 0, ImVec2(24, 22));
     section("Mammoth folder", "The runtime, your plugins, their data and the logs. Set MAMMOTH_HOME to use another one.");
     folder("##home", home::directory());

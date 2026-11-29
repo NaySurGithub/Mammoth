@@ -27,6 +27,8 @@ enum class Theme {
 struct Settings {
     std::set<std::string> disabled;
     Theme theme = Theme::System;
+    // reload while the game runs when a plugin's files change
+    bool auto_reload = false;
 };
 
 Settings load_settings();

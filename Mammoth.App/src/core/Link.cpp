@@ -77,6 +77,12 @@ void Link::uninject() {
     wake_.notify_all();
 }
 
+void Link::reload() {
+    std::lock_guard lock(mutex_);
+    requests_.push_back({{"command", "reload"}});
+    wake_.notify_all();
+}
+
 void Link::set_enabled(const std::string& plugin, bool enabled) {
     std::lock_guard lock(mutex_);
     for (LoadedPlugin& loaded : state_.plugins) {
@@ -129,13 +135,15 @@ void Link::run() {
             const auto reply = call(socket, ++id, std::move(request));
             if (!reply) {
                 // the loader closes the connection as it leaves
-                if (command != "uninject") {
+                if (command != "uninject" && command != "reload") {
                     notify(false, "The game didn't answer.");
                 }
             } else if (!reply->value("ok", false)) {
                 notify(false, reply->value("error", "The game refused."));
             } else if (command == "uninject") {
                 notify(true, "Mammoth is leaving the game.");
+            } else if (command == "reload") {
+                notify(true, "Reloading your plugins.");
             }
         }
 
@@ -148,6 +156,11 @@ void Link::run() {
                 state.session = status->value("session", "");
                 state.in_world = status->value("inWorld", false);
                 state.playing = status->value("playing", false);
+                for (const auto& problem : status->value("problems", nlohmann::json::array())) {
+                    if (problem.is_string()) {
+                        state.problems.push_back(problem.get<std::string>());
+                    }
+                }
                 for (const auto& plugin : status->value("plugins", nlohmann::json::array())) {
                     state.plugins.push_back({
                         .name = plugin.value("name", ""),

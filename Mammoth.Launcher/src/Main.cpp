@@ -74,8 +74,24 @@ int uninject(const mammoth::launcher::Process& game) {
 
 }
 
+// Mammoth unloads itself a moment after it was asked to, once PHP and the hooks are gone
+bool wait_unloaded(const mammoth::launcher::Process& game) {
+    constexpr int kTries = 100;
+    constexpr DWORD kStep = 100;
+    for (int attempt = 0; attempt < kTries; ++attempt) {
+        if (!game.has_module(kLoader)) {
+            return true;
+        }
+        Sleep(kStep);
+    }
+    return false;
+}
+
 int wmain(int argc, wchar_t** argv) {
-    const bool uninjecting = argc > 1 && std::wstring_view(argv[1]) == L"--uninject";
+    const std::wstring_view mode = argc > 1 ? std::wstring_view(argv[1]) : std::wstring_view();
+    const bool uninjecting = mode == L"--uninject";
+    // what a plugin's code change needs: php can't unload a class, a fresh Mammoth can
+    const bool reloading = mode == L"--reload";
     const std::filesystem::path home = own_directory();
     if (!std::filesystem::exists(home / kLoader)) {
         std::fputs("Mammoth.dll is missing, keep the launcher in the Mammoth folder.\n", stderr);
@@ -89,6 +105,15 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (uninjecting) {
         return uninject(*game);
+    }
+    if (reloading && game->has_module(kLoader)) {
+        if (uninject(*game) != 0) {
+            return 1;
+        }
+        if (!wait_unloaded(*game)) {
+            std::fputs("Mammoth didn't leave the game, see logs/mammoth.log.\n", stderr);
+            return 1;
+        }
     }
     if (game->has_module(kLoader)) {
         std::fputs("Mammoth is already loaded in this game.\n", stdout);

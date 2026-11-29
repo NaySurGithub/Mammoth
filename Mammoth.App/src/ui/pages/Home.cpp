@@ -90,6 +90,12 @@ void hero(App& app) {
     const float right = origin.x + ImGui::GetContentRegionAvail().x;
     ImGui::SetCursorScreenPos(ImVec2(right - 116, origin.y + (badge - 36) * 0.5f));
     if (game.connected) {
+        const float both = widgets::button_width("Reload") + 8 + widgets::button_width("Uninject", widgets::Icon::Power);
+        ImGui::SetCursorScreenPos(ImVec2(right - both, ImGui::GetCursorScreenPos().y));
+        if (widgets::button("Reload", widgets::Kind::Secondary)) {
+            app.link.reload();
+        }
+        ImGui::SameLine(0, 8);
         if (widgets::button("Uninject", widgets::Kind::Secondary, widgets::Icon::Power)) {
             app.link.uninject();
         }
@@ -167,6 +173,18 @@ void home(App& app) {
     ImGui::SameLine();
     stat("##version", "Game version", game.connected && !game.version.empty() ? game.version : "-",
          game.connected ? "supported" : "inject to check", width);
+    if (!game.problems.empty()) {
+        const theme::Palette& p = theme::palette();
+        widgets::begin_card("##problems", 0, ImVec2(24, 20));
+        widgets::text("This game version needs a look", theme::fonts().semibold, theme::size::kTitle, p.warning);
+        widgets::wrapped("Mammoth checked its offsets in your world and these parts look wrong. Plugins using them may "
+                         "not work until Mammoth is updated:",
+                         theme::fonts().regular, theme::size::kBody, p.muted);
+        for (const std::string& problem : game.problems) {
+            widgets::text(("  -  " + problem).c_str(), theme::fonts().regular, theme::size::kBody, p.text);
+        }
+        widgets::end_card();
+    }
     recent(app);
 }
 

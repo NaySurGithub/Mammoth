@@ -239,7 +239,14 @@ whether you are in a world with no menu open.
 
 Mammoth carries the offsets of every game version it supports and picks the one that runs. On a version it does not
 know yet, it tries the newest ones: the events whose game code changed are turned off and the plugins that use them
-are named in the log, while everything else keeps working.
+are named in the log, while everything else keeps working. On the first world it checks the fields no signature can
+find, and the log and the app name what looks wrong.
+
+## Reloading
+
+PHP can't unload a class, so a plugin's new code comes with a fresh Mammoth: `.reload` in the chat, Reload in the app,
+or `$this->getGame()->reload()`. Mammoth leaves the game, plugins disabled first, and comes back with every plugin
+loaded from its files. With Reload on change in the app's settings, saving a plugin is enough.
 
 ## Building
 
