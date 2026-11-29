@@ -52,8 +52,10 @@ loader/src/                     Mammoth.dll
   php/                          embedded PHP: C++ facade, C SAPI, MinGW shims for PHP's headers
 launcher/src/                   MammothLauncher.exe
 framework/                      PHP side, shipped as source
+examples/                       example plugins
 offsets/<version>.json          every address, per game version
 tools/offsets/                  header generator and fingerprint refresher
+tools/php/                      import library for php8ts.dll's __vectorcall exports
 ```
 
 Headers sit next to their sources. There is no public C++ API: plugins are PHP.

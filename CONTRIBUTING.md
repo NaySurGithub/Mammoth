@@ -75,8 +75,10 @@ issue first so the approach can be agreed on before you write the code.
 | `loader/src` | The loader's lifetime, paths and log |
 | `launcher/src` | `MammothLauncher.exe`, which loads Mammoth into the running game |
 | `framework` | The PHP side of Mammoth, shipped as source |
+| `examples` | Example plugins, copied into `build/dist/plugins/` to try them |
 | `offsets` | One file per supported game version |
 | `tools/offsets` | Generates the C++ offsets header and refreshes fingerprints from an executable |
+| `tools/php` | Builds the import library for php8ts.dll's `__vectorcall` exports |
 | `tools/wine` | Development helpers for running under Wine |
 
 ### Supporting a new game version
