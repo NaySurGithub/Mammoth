@@ -35,7 +35,13 @@ function uninject(): void {
 }
 
 /**
- * @param callable(int, list<int|float>): bool $dispatcher returns whether the event was cancelled
+ * the bytes a DataPacketSendEvent goes out with instead
+ */
+function replace_buffer(string $buffer): void {
+}
+
+/**
+ * @param callable(int, list<int|float|string>): bool $dispatcher returns whether the event was cancelled
  */
 function set_dispatcher(callable $dispatcher): void {
 }

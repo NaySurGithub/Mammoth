@@ -16,6 +16,13 @@ String::String(std::string_view text) : size_(text.size()) {
     capacity_ = text.size();
 }
 
+std::string_view String::view() const {
+    if (capacity_ > kSmallCapacity) {
+        return {storage_.large, size_};
+    }
+    return {storage_.small, size_};
+}
+
 String::~String() {
     if (capacity_ > kSmallCapacity) {
         delete[] storage_.large;

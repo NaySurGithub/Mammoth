@@ -1,4 +1,4 @@
-"""Refreshes an offsets file from a game executable: its build and the fingerprint of every function.
+"""Refreshes an offsets file from a game executable: its build and the fingerprint of every function and site.
 
 Usage: uv run --with pefile tools/offsets/fingerprint.py offsets/<version>.json path/to/Minecraft.Windows.exe
 
@@ -35,9 +35,10 @@ def main() -> None:
         if group == "build":
             continue
         for name, entry in entries.items():
-            if "function" not in entry:
+            kind = "function" if "function" in entry else "site" if "site" in entry else None
+            if kind is None:
                 continue
-            rva = int(entry["function"], 0)
+            rva = int(entry[kind], 0)
             code = image.get_data(rva, FINGERPRINT_SIZE)
             entry["fingerprint"] = " ".join(f"{byte:02X}" for byte in code)
             print(f"{group}::{name} {rva:#x} {entry['fingerprint']}")

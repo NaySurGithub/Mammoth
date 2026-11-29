@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
+#include <optional>
+#include <string>
 #include <string_view>
 
 // window thread only: php's state is a plain global, see Compat.h
@@ -14,6 +16,8 @@ enum class Event : int {
     KeyHeld = 1,
     KeyRelease = 2,
     PlayerTurn = 3,
+    DataPacketReceive = 4,
+    DataPacketSend = 5,
     Count,
 };
 
@@ -31,13 +35,22 @@ class Argument {
 public:
     Argument(std::int64_t integer);
     Argument(double number);
+    // the bytes must outlive the dispatch
+    Argument(std::string_view text);
 
 private:
     friend bool dispatch(Event event, std::initializer_list<Argument> arguments);
 
-    bool is_float_;
+    enum class Type {
+        Integer,
+        Float,
+        String,
+    };
+
+    Type type_;
     std::int64_t integer_ = 0;
     double number_ = 0.0;
+    std::string_view text_;
 };
 
 bool start(const std::filesystem::path& extension_dir, const Bindings& bindings);
@@ -53,5 +66,8 @@ bool on_php_thread();
 
 // true when a plugin cancelled the event
 bool dispatch(Event event, std::initializer_list<Argument> arguments);
+
+// the buffer a plugin set during the last dispatch, if any
+std::optional<std::string> take_replacement();
 
 }

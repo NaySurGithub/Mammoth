@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace mammoth;
 
 use mammoth\event\Cancellable;
+use mammoth\event\server\DataPacketSendEvent;
 use mammoth\log\Logger;
 use mammoth\native\NativeEvent;
 use mammoth\player\LocalPlayer;
@@ -98,7 +99,7 @@ final class Game {
     }
 
     /**
-     * @param list<int|float> $arguments
+     * @param list<int|float|string> $arguments
      */
     private function dispatch(int $id, array $arguments): bool {
         try {
@@ -107,6 +108,9 @@ final class Game {
                 return false;
             }
             $this->pluginManager->callEvent($event);
+            if ($event instanceof DataPacketSendEvent && $event->isBufferChanged()) {
+                native\replace_buffer($event->getBuffer());
+            }
             return $event instanceof Cancellable && $event->isCancelled();
         } catch (\Throwable $error) {
             $this->logger->logException($error);

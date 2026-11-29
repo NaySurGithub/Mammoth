@@ -38,6 +38,10 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_uninject, 0, 0, IS_VOID, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_replace_buffer, 0, 1, IS_VOID, 0)
+ZEND_ARG_TYPE_INFO(0, buffer, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_set_dispatcher, 0, 1, IS_VOID, 0)
 ZEND_ARG_TYPE_INFO(0, dispatcher, IS_CALLABLE, 0)
 ZEND_END_ARG_INFO()
@@ -92,6 +96,15 @@ static ZEND_FUNCTION(mammoth_uninject) {
     host.uninject();
 }
 
+static ZEND_FUNCTION(mammoth_replace_buffer) {
+    char* buffer = NULL;
+    size_t length = 0;
+    ZEND_PARSE_PARAMETERS_START(1, 1)
+    Z_PARAM_STRING(buffer, length)
+    ZEND_PARSE_PARAMETERS_END();
+    host.replace_buffer(buffer, length);
+}
+
 static ZEND_FUNCTION(mammoth_set_dispatcher) {
     zend_fcall_info call;
     zend_fcall_info_cache cache;
@@ -110,8 +123,10 @@ static const zend_function_entry native_functions[] = {
                 ZEND_NS_NAMED_FE("mammoth\\native", grab_cursor, ZEND_FN(mammoth_grab_cursor), arginfo_cursor)
                     ZEND_NS_NAMED_FE("mammoth\\native", release_cursor, ZEND_FN(mammoth_release_cursor), arginfo_cursor)
                         ZEND_NS_NAMED_FE("mammoth\\native", uninject, ZEND_FN(mammoth_uninject), arginfo_uninject)
-                            ZEND_NS_NAMED_FE("mammoth\\native", set_dispatcher, ZEND_FN(mammoth_set_dispatcher),
-                                             arginfo_set_dispatcher) ZEND_FE_END};
+                            ZEND_NS_NAMED_FE("mammoth\\native", replace_buffer, ZEND_FN(mammoth_replace_buffer),
+                                             arginfo_replace_buffer)
+                                ZEND_NS_NAMED_FE("mammoth\\native", set_dispatcher, ZEND_FN(mammoth_set_dispatcher),
+                                                 arginfo_set_dispatcher) ZEND_FE_END};
 
 static size_t write_output(const char* text, size_t length) {
     host.write(text, length);
@@ -238,10 +253,13 @@ bool mammoth_php_dispatch(int event, const MammothPhpArgument* arguments, size_t
         ZVAL_LONG(&parameters[0], event);
         array_init_size(&parameters[1], (uint32_t)count);
         for (size_t index = 0; index < count; ++index) {
-            if (arguments[index].is_float) {
-                add_next_index_double(&parameters[1], arguments[index].number);
+            const MammothPhpArgument* argument = &arguments[index];
+            if (argument->type == MAMMOTH_PHP_STRING) {
+                add_next_index_stringl(&parameters[1], argument->text, argument->length);
+            } else if (argument->type == MAMMOTH_PHP_FLOAT) {
+                add_next_index_double(&parameters[1], argument->number);
             } else {
-                add_next_index_long(&parameters[1], arguments[index].integer);
+                add_next_index_long(&parameters[1], argument->integer);
             }
         }
         ZVAL_UNDEF(&result);

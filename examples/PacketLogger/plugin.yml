@@ -1,0 +1,6 @@
+name: PacketLogger
+main: example\packetlogger\Main
+version: 1.0.0
+api: 1.0.0
+author: Mammoth
+description: Logs the id and size of every packet, F9 turns it on and off.

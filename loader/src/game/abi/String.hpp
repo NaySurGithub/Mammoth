@@ -16,6 +16,9 @@ public:
     String(const String&) = delete;
     String& operator=(const String&) = delete;
 
+    // works on the game's strings too, the layout is the same
+    [[nodiscard]] std::string_view view() const;
+
 private:
     static constexpr std::size_t kSmallCapacity = 15;
 

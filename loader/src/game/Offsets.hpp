@@ -5,6 +5,7 @@
 
 namespace mammoth::offsets {
 
+// a function, or a site inside one for a mid hook
 struct Function {
     std::string_view name;
     std::uintptr_t rva;

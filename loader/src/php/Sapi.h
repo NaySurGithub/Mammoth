@@ -10,10 +10,19 @@
 extern "C" {
 #endif
 
+typedef enum MammothPhpType {
+    MAMMOTH_PHP_INTEGER,
+    MAMMOTH_PHP_FLOAT,
+    // binary safe, copied into php
+    MAMMOTH_PHP_STRING,
+} MammothPhpType;
+
 typedef struct MammothPhpArgument {
-    bool is_float;
+    MammothPhpType type;
     int64_t integer;
     double number;
+    const char* text;
+    size_t length;
 } MammothPhpArgument;
 
 typedef struct MammothPhpHost {
@@ -27,6 +36,7 @@ typedef struct MammothPhpHost {
     bool (*grab_cursor)(void);
     bool (*release_cursor)(void);
     void (*uninject)(void);
+    void (*replace_buffer)(const char* buffer, size_t length);
     // php.ini lines, key=value
     const char* ini;
 } MammothPhpHost;

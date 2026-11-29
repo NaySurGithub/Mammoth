@@ -5,6 +5,7 @@ Usage: generate.py <offsets.json> <output.hpp>
 Every group in the json becomes a namespace and every entry a constant:
 
     "function"  an RVA in the game image, checked against its "fingerprint" before anything is hooked
+    "site"      an RVA inside a function, for a mid hook; checked the same way
     "field"     a byte offset inside an object
     "vtable"    a byte offset inside a vtable
     "value"     a plain integer the game expects
@@ -14,7 +15,8 @@ import json
 import sys
 from pathlib import Path
 
-KINDS = ("function", "field", "vtable", "value")
+KINDS = ("function", "site", "field", "vtable", "value")
+CODE = ("function", "site")
 
 
 def parse_number(text: str, where: str) -> int:
@@ -62,9 +64,9 @@ def render(offsets: dict, source: str) -> str:
             value = parse_number(entry[kind], where)
             if "about" in entry:
                 lines.append(f"// {entry['about']}")
-            if kind == "function":
-                if "fingerprint" not in entry:
-                    sys.exit(f"{where}: a function needs a fingerprint")
+            if kind in CODE:
+                if not entry.get("fingerprint"):
+                    sys.exit(f"{where}: code needs a fingerprint")
                 fingerprint = check_fingerprint(entry["fingerprint"], where)
                 lines.append(f'inline constexpr Function {name}{{"{group}::{name}", {value:#x}, "{fingerprint}"}};')
                 functions.append(f"{group}::{name}")
@@ -74,8 +76,8 @@ def render(offsets: dict, source: str) -> str:
                 lines.append(f"inline constexpr std::uintptr_t {name} = {value:#x};")
         lines.append("}")
 
-    lines += ["", "// every function above, so the loader can check them all before hooking anything"]
-    lines.append("inline constexpr Function kFunctions[] = {")
+    lines += ["", "// every function and site above, so the loader can check them all before hooking anything"]
+    lines.append("inline constexpr Function kCode[] = {")
     lines += [f"    {function}," for function in functions]
     lines += ["};", "", "}", ""]
     return "\n".join(lines)

@@ -8,6 +8,7 @@
 #include <format>
 #include <string>
 #include <thread>
+#include <utility>
 
 namespace mammoth::php {
 namespace {
@@ -21,6 +22,7 @@ std::string pending;
 Bindings bound{};
 std::array<std::atomic<bool>, kEventCount> listened{};
 std::atomic<std::thread::id> php_thread{};
+std::optional<std::string> replacement;
 
 // echo and php's displayed errors end up here
 void write(const char* text, std::size_t length) {
@@ -81,6 +83,10 @@ void uninject() {
     bound.uninject();
 }
 
+void replace_buffer(const char* buffer, std::size_t length) {
+    replacement.emplace(buffer, length);
+}
+
 std::string make_ini(const std::filesystem::path& extension_dir) {
     // errors are printed and logged, so they reach logs/mammoth.log either way
     return std::format("display_errors=1\n"
@@ -112,6 +118,7 @@ bool start(const std::filesystem::path& extension_dir, const Bindings& bindings)
         .grab_cursor = &grab_cursor,
         .release_cursor = &release_cursor,
         .uninject = &uninject,
+        .replace_buffer = &replace_buffer,
         .ini = ini.c_str(),
     };
     php_thread = std::this_thread::get_id();
@@ -139,10 +146,13 @@ bool listening(Event event) {
     return listened[static_cast<std::size_t>(event)].load(std::memory_order_relaxed);
 }
 
-Argument::Argument(std::int64_t integer) : is_float_(false), integer_(integer) {
+Argument::Argument(std::int64_t integer) : type_(Type::Integer), integer_(integer) {
 }
 
-Argument::Argument(double number) : is_float_(true), number_(number) {
+Argument::Argument(double number) : type_(Type::Float), number_(number) {
+}
+
+Argument::Argument(std::string_view text) : type_(Type::String), text_(text) {
 }
 
 bool on_php_thread() {
@@ -157,12 +167,21 @@ bool dispatch(Event event, std::initializer_list<Argument> arguments) {
             break;
         }
         converted[count++] = MammothPhpArgument{
-            .is_float = argument.is_float_,
+            .type = argument.type_ == Argument::Type::String ? MAMMOTH_PHP_STRING
+                : argument.type_ == Argument::Type::Float    ? MAMMOTH_PHP_FLOAT
+                                                             : MAMMOTH_PHP_INTEGER,
             .integer = argument.integer_,
             .number = argument.number_,
+            .text = argument.text_.data(),
+            .length = argument.text_.size(),
         };
     }
+    replacement.reset();
     return mammoth_php_dispatch(static_cast<int>(event), converted.data(), count);
+}
+
+std::optional<std::string> take_replacement() {
+    return std::exchange(replacement, std::nullopt);
 }
 
 }

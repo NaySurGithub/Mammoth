@@ -35,5 +35,22 @@
             "value": "4",
             "about": "the type the game itself uses for its own client side lines, like the narrator toggle"
         }
+    },
+    "NetworkSystem": {
+        "SendInternal": {
+            "function": "0x23830D0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 58",
+            "about": "(system, const NetworkIdentifier&, const Packet&, const std::string& buffer): a serialized packet, header varint first, right before it goes to the connection"
+        },
+        "ReceiveBuffer": {
+            "site": "0x237EB17",
+            "fingerprint": "48 8D 0D B2 0F D0 0C 48 89 8D 80 01 00 00 48 8D",
+            "about": "receive loop, one packet's bytes about to be read: rax is the buffer, rdi its size"
+        },
+        "DispatchCheck": {
+            "site": "0x237F616",
+            "fingerprint": "48 85 C9 74 23 48 8B 01 48 8B 40 08 48 8B 95 90",
+            "about": "receive loop, test rcx, rcx on the packet's handler right before it runs: rcx 0 skips it"
+        }
     }
 }

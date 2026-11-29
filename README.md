@@ -82,6 +82,7 @@ class Main extends PluginBase implements Listener {
 ```
 
 Handlers take `@priority` and `@handleCancelled` like in PocketMine-MP. A plugin can be a folder or a `.phar`.
+A plugin can declare its own events by extending `mammoth\event\Event` and raise them with `$event->call()`.
 An event no plugin listens to is never raised, so it costs nothing. A plugin can take itself out with
 `$this->getGame()->getPluginManager()->unloadPlugin($this)`, the others keep running.
 

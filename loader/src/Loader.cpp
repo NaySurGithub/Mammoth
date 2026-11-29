@@ -5,6 +5,7 @@
 #include "game/Chat.hpp"
 #include "game/Client.hpp"
 #include "game/Image.hpp"
+#include "game/Network.hpp"
 #include "game/Offsets.hpp"
 #include "game/Tick.hpp"
 #include "game/Window.hpp"
@@ -13,6 +14,7 @@
 #include <windows.h>
 
 #include <format>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -62,6 +64,24 @@ bool on_key(const game::window::Key& key) {
     return php::dispatch(event, {static_cast<std::int64_t>(key.code)});
 }
 
+// the game sends and receives on its main thread, the window's; singleplayer's server does it on its own thread
+bool on_send(const game::network::Packet& packet, std::optional<std::string>& replacement) {
+    if (!php::listening(php::Event::DataPacketSend) || !php::on_php_thread()) {
+        return false;
+    }
+    const bool cancelled =
+        php::dispatch(php::Event::DataPacketSend, {static_cast<std::int64_t>(packet.id), packet.buffer});
+    replacement = php::take_replacement();
+    return cancelled;
+}
+
+bool on_receive(const game::network::Packet& packet) {
+    if (!php::listening(php::Event::DataPacketReceive) || !php::on_php_thread()) {
+        return false;
+    }
+    return php::dispatch(php::Event::DataPacketReceive, {static_cast<std::int64_t>(packet.id), packet.buffer});
+}
+
 // game thread
 void on_update(std::uintptr_t local_player, float* turn) {
     game::client::remember(local_player);
@@ -99,6 +119,7 @@ void uninject() {
     done = true;
     log::info("uninjecting");
     game::tick::uninstall();
+    game::network::uninstall();
     const bool restored = game::window::uninstall();
     php::stop();
     if (!restored) {
@@ -113,9 +134,9 @@ void uninject() {
 }
 
 // a changed prologue means another build or another mod's patch: hooking it would crash the game
-std::vector<std::string_view> changed_functions(const game::Image& image) {
+std::vector<std::string_view> changed_code(const game::Image& image) {
     std::vector<std::string_view> changed;
-    for (const offsets::Function& function : offsets::kFunctions) {
+    for (const offsets::Function& function : offsets::kCode) {
         if (!image.matches(function)) {
             changed.push_back(function.name);
         }
@@ -133,7 +154,7 @@ void start(void* module) {
     const game::Image& image = game::Image::current();
     log::info(std::format("Mammoth loaded into Minecraft {} (offsets for {})", image.build(), offsets::kBuild));
 
-    const auto changed = changed_functions(image);
+    const auto changed = changed_code(image);
     for (const std::string_view name : changed) {
         log::error(std::format("{} doesn't match this build", name));
     }
@@ -148,6 +169,9 @@ void start(void* module) {
     if (!game::tick::install()) {
         log::error("couldn't hook the local player's update");
         return;
+    }
+    if (!game::network::install(&on_send, &on_receive)) {
+        log::error("couldn't hook the network, packet events are off");
     }
     const game::window::Listeners listeners{
         .startup = &boot,
