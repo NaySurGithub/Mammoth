@@ -1,5 +1,6 @@
 #include "game/Inventory.hpp"
 
+#include "game/Entity.hpp"
 #include "game/Image.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
@@ -78,18 +79,35 @@ std::vector<std::pair<int, int>> enchantments_of(std::uintptr_t stack) {
 
 std::optional<Item> item(std::uintptr_t player, int slot) {
     const auto& inventory = offsets::get().Inventory;
-    const auto& layout = offsets::get().ItemStack;
     if (slot < 0 || slot >= kSlots || inventory.PlayerInventory == 0) {
         return std::nullopt;
     }
     const auto owner = memory::read<std::uintptr_t>(player + inventory.PlayerInventory);
     const auto container = owner && *owner != 0 ? memory::read<std::uintptr_t>(*owner + inventory.Container) : std::nullopt;
-    const auto vtable = container && *container != 0 ? memory::read<std::uintptr_t>(*container) : std::nullopt;
+    return container ? item_in(*container, slot) : std::nullopt;
+}
+
+std::optional<Item> armor(std::uintptr_t player, int slot) {
+    constexpr std::uint32_t kEquipment = entity::type_hash("ActorEquipmentComponent");
+    const auto& layout = offsets::get().Equipment;
+    const auto equipment = entity::component(player, kEquipment, static_cast<std::size_t>(layout.Size));
+    const auto container = equipment ? memory::read<std::uintptr_t>(*equipment + layout.Armor) : std::nullopt;
+    return container && slot >= 0 && slot < kArmorSlots ? item_in(*container, slot) : std::nullopt;
+}
+
+std::optional<Item> item_in(std::uintptr_t container, int slot) {
+    const auto& inventory = offsets::get().Inventory;
+    const auto vtable = container != 0 ? memory::read<std::uintptr_t>(container) : std::nullopt;
     const auto get_item = vtable ? memory::read<std::uintptr_t>(*vtable + inventory.GetItem) : std::nullopt;
     if (!get_item || !Image::current().contains_code(*get_item)) {
         return std::nullopt;
     }
-    const std::uintptr_t stack = reinterpret_cast<std::uintptr_t (*)(std::uintptr_t, int)>(*get_item)(*container, slot);
+    const std::uintptr_t stack = reinterpret_cast<std::uintptr_t (*)(std::uintptr_t, int)>(*get_item)(container, slot);
+    return item_at(stack);
+}
+
+std::optional<Item> item_at(std::uintptr_t stack) {
+    const auto& layout = offsets::get().ItemStack;
     const auto count = stack != 0 ? memory::read<std::uint8_t>(stack + layout.Count) : std::nullopt;
     const auto weak = stack != 0 ? memory::read<std::uintptr_t>(stack + layout.Item) : std::nullopt;
     const auto definition = weak && *weak != 0 ? memory::read<std::uintptr_t>(*weak) : std::nullopt;

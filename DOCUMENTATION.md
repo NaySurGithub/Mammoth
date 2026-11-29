@@ -165,6 +165,9 @@ entity doesn't have, like an item's health, is null.
 | More | Methods |
 |---|---|
 | Inventory | `getInventory()`, `getHeldItem()`, each an `Item` with its name, count, meta and durability |
+| Armor | `getArmorInventory()`: helmet, chestplate, leggings and boots, null where nothing is worn |
+| Effects | `getEffects()`, `getEffect()`: each an `Effect` with its vanilla name, level and ticks left |
+| Open container | `getOpenContainer()`: the chest, furnace or inventory on screen, its `getCollections()`, `getItems()` and block position (null for your inventory); `shiftClick()`, `swap()`, `drop()`, `close()` click like you do, on the screen's next tick |
 | Reach | `setReach()`, `getReach()`: how far you hit entities; a server keeps its own limit |
 | Hitboxes | `Hitboxes::set()`, `setForType()`, `setForMobs()`, `reset()`: the boxes your client aims and hits with |
 | The game | `Game::setBrightness()` for fullbright, `getFieldOfView()`, `setFieldOfView()`, `getPlayerList()`, `setTimer()` for the game's speed |
@@ -172,7 +175,7 @@ entity doesn't have, like an item's health, is null.
 | What you aim at | `getTargetBlock()`, `getTargetEntity()` |
 | The world | `getWorld()->getBlock()`, `getDimension()`, `getTime()`, `getTimeOfDay()` |
 | Chat | `chat()` says a line to the server, `runCommand()` runs one like the chat box's / does |
-| Screens | `Game::getScreen()`: `inventory_screen`, `chat_screen`, a chest's; the web ui ones, the pause menu and the settings, are `menu` |
+| Screens | `Game::getScreen()`: `inventory_screen`, `chat_screen`, a chest's; the pause menu is `pause_screen`; the other web ui ones, like the settings, are `menu` |
 
 `chat()` sends the packet your last line of chat went out as with the new text, since that packet changes with every
 version: it works once you typed one line yourself on that server. The time comes from the server's last

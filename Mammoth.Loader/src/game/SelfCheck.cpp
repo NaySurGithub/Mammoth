@@ -80,6 +80,12 @@ void update(std::uintptr_t player) {
         {"the arm swing", [&] { return slot_is_code(player, table.Player.Swing); }},
         {"the name tag", [&] { return !player::name(player).empty(); }},
         {"the dimension", [&] { return player::dimension(player).value_or(-1) >= 0; }},
+        {"the worn armor",
+         [&] {
+             constexpr std::uint32_t kEquipment = entity::type_hash("ActorEquipmentComponent");
+             const auto equipment = entity::component(player, kEquipment, static_cast<std::size_t>(table.Equipment.Size));
+             return slot_is_code(pointer(equipment, table.Equipment.Armor), table.Inventory.GetItem);
+         }},
     };
     std::vector<std::string> wrong;
     for (const auto& [name, check] : checks) {

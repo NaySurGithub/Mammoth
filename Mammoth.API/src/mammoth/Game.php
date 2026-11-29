@@ -32,6 +32,7 @@ final class Game {
     private const SCREEN = 46;
     private const RELOAD = 47;
     private const SELF_CHECK = 48;
+    private const FORGET_WEB_SCREEN = 49;
     public const UNNAMED_SCREEN = 'menu';
 
     private static ?Game $instance = null;
@@ -220,15 +221,25 @@ final class Game {
 
     /**
      * the game's name for the screen over the world, like inventory_screen or chat_screen; empty while you play, null
-     * outside a world. the screens drawn with the game's web ui, the pause menu and the settings, have no name the
-     * client can read: they are "menu"
+     * outside a world. of the screens drawn with the game's web ui, the pause menu is pause_screen; the others, like
+     * the settings, have no name the client can read and are "menu"
      */
     public function getScreen(): ?string {
-        $screen = self::player(self::SCREEN)[0] ?? null;
+        $screens = self::player(self::SCREEN);
+        $screen = $screens[0] ?? null;
         if (!is_string($screen)) {
             return null;
         }
-        return $screen === '' && !$this->isPlaying() ? self::UNNAMED_SCREEN : $screen;
+        if ($screen !== '') {
+            return $screen;
+        }
+        if ($this->isPlaying()) {
+            // the game doesn't say when a web ui screen closes: back to playing, it has
+            self::player(self::FORGET_WEB_SCREEN);
+            return '';
+        }
+        $web = $screens[1] ?? '';
+        return is_string($web) && $web !== '' ? $web : self::UNNAMED_SCREEN;
     }
 
     /**

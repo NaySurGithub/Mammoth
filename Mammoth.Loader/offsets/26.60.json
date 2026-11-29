@@ -528,5 +528,43 @@
             "field": "0x20",
             "about": "UIControl: std::string, its name"
         }
+    },
+    "OreUiScreens": {
+        "Pause": {
+            "function": "0x54B310",
+            "fingerprint": "55 56 57 53 48 83 EC 68 48 8D 6C 24 60 48 C7 45",
+            "about": "pushes pause.pause_screen, the web ui pause menu"
+        }
+    },
+    "Effects": {
+        "Size": {
+            "value": "24",
+            "about": "MobEffectsComponent: std::vector<MobEffectInstance>, a slot per effect id"
+        },
+        "Stride": {
+            "value": "0xA8"
+        },
+        "Id": {
+            "field": "0x0",
+            "about": "uint32, the slot's own id while on"
+        },
+        "Duration": {
+            "field": "0x4",
+            "about": "int32 ticks left, -1 endless"
+        },
+        "Amplifier": {
+            "field": "0x20",
+            "about": "int32, level - 1"
+        }
+    },
+    "Equipment": {
+        "Size": {
+            "value": "16",
+            "about": "ActorEquipmentComponent"
+        },
+        "Armor": {
+            "field": "0x8",
+            "about": "the armor Container, helmet to boots"
+        }
     }
 }

@@ -28,6 +28,7 @@ constexpr std::uint32_t kMoveInput = entity::type_hash("MoveInputComponent");
 constexpr std::uint32_t kGameType = entity::type_hash("ActorGameTypeComponent");
 constexpr std::uint32_t kAttributes = entity::type_hash("AttributesComponent");
 constexpr std::uint32_t kDimensionType = entity::type_hash("DimensionTypeComponent");
+constexpr std::uint32_t kMobEffects = entity::type_hash("MobEffectsComponent");
 
 // StateVectorComponent: {position, previous position, delta}, three floats each
 constexpr std::uintptr_t kPrevious = 12;
@@ -420,6 +421,30 @@ std::optional<Hit> hit(std::uintptr_t player) {
         return std::nullopt;
     }
     return Hit{*type, *face, *block, *point};
+}
+
+std::vector<Effect> effects(std::uintptr_t actor) {
+    // MobEffectsComponent: a vector with a slot per effect id, a slot holding its own id while the effect is on
+    constexpr int kMaxEffects = 64;
+    constexpr std::int32_t kEndless = -1;
+    const auto& layout = offsets::get().Effects;
+    std::vector<Effect> found;
+    const auto component = find(actor, kMobEffects, layout.Size);
+    const auto bounds = component ? memory::read<std::array<std::uintptr_t, 2>>(*component) : std::nullopt;
+    if (!bounds || (*bounds)[1] <= (*bounds)[0] || layout.Stride == 0) {
+        return found;
+    }
+    const auto count = std::min<std::uintptr_t>(((*bounds)[1] - (*bounds)[0]) / layout.Stride, kMaxEffects);
+    for (std::uintptr_t id = 1; id < count; ++id) {
+        const std::uintptr_t slot = (*bounds)[0] + id * static_cast<std::uintptr_t>(layout.Stride);
+        const auto stored = memory::read<std::uint32_t>(slot + layout.Id);
+        const auto duration = memory::read<std::int32_t>(slot + layout.Duration);
+        const auto amplifier = memory::read<std::int32_t>(slot + layout.Amplifier);
+        if (stored == id && duration && amplifier && (*duration > 0 || *duration == kEndless)) {
+            found.push_back({static_cast<int>(id), *amplifier, *duration});
+        }
+    }
+    return found;
 }
 
 std::optional<int> dimension(std::uintptr_t player) {

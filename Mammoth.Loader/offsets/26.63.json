@@ -587,5 +587,109 @@
             "field": "0x20",
             "about": "UIControl: std::string, its name"
         }
+    },
+    "OreUiScreens": {
+        "Pause": {
+            "function": "0x54B200",
+            "fingerprint": "55 56 57 53 48 83 EC 68 48 8D 6C 24 60 48 C7 45",
+            "about": "pushes pause.pause_screen, the web ui pause menu"
+        },
+        "RealmsInvitations": {
+            "function": "0x53E090",
+            "fingerprint": "55 56 57 53 48 83 EC 68 48 8D 6C 24 60 48 C7 45",
+            "about": "pushes realms_pending_invitations_screen"
+        },
+        "AdhocInProgress": {
+            "function": "0x55CF60",
+            "fingerprint": "55 56 57 53 48 83 EC 68 48 8D 6C 24 60 48 C7 45",
+            "about": "pushes adhoc_inprogress_screen"
+        }
+    },
+    "Effects": {
+        "Size": {
+            "value": "24",
+            "about": "MobEffectsComponent: std::vector<MobEffectInstance>, a slot per effect id"
+        },
+        "Stride": {
+            "value": "0xA8"
+        },
+        "Id": {
+            "field": "0x0",
+            "about": "uint32, the slot's own id while on"
+        },
+        "Duration": {
+            "field": "0x4",
+            "about": "int32 ticks left, -1 endless"
+        },
+        "Amplifier": {
+            "field": "0x20",
+            "about": "int32, level - 1"
+        }
+    },
+    "Equipment": {
+        "Size": {
+            "value": "16",
+            "about": "ActorEquipmentComponent"
+        },
+        "Armor": {
+            "field": "0x8",
+            "about": "the armor Container, helmet to boots"
+        }
+    },
+    "ContainerScreen": {
+        "Tick": {
+            "function": "0x5007F30",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC C8",
+            "about": "(controller) -> uint32: every tick of an open container screen; Cortisol's, ported"
+        },
+        "GetSlot": {
+            "function": "0x3A1E1A0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 38",
+            "about": "(ContainerManagerModel, const std::string& collection, int slot) -> ItemStack&, an empty one past the end; Cortisol's, ported"
+        },
+        "ShiftClick": {
+            "function": "0x5059950",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88",
+            "about": "(closure {null, controller}, null, const std::string& collection, const int& slot); Cortisol's, ported"
+        },
+        "AssignSlot": {
+            "function": "0x35F9270",
+            "fingerprint": "41 56 56 57 53 48 83 EC 28 44 89 C6 48 89 CF 48",
+            "about": "(SlotData* selected, const std::string& collection, int slot); Cortisol's, ported"
+        },
+        "RestoreSelection": {
+            "function": "0x500DCD0",
+            "fingerprint": "56 57 53 48 83 EC 20 48 89 CE 48 8B 81 60 10 00",
+            "about": "(controller): puts the selection back after a press; Cortisol's, ported"
+        },
+        "DropSlot": {
+            "function": "0x500BD10",
+            "fingerprint": "55 41 57 41 56 56 57 53 48 83 EC 68 48 8D 6C 24",
+            "about": "(controller, const std::string& collection, int slot, const amount*); Cortisol's, ported"
+        },
+        "Manager": {
+            "field": "0x12C0",
+            "about": "the controller's ContainerManagerModel"
+        },
+        "Kind": {
+            "field": "0xD78",
+            "about": "int32, what the screen belongs to"
+        },
+        "BlockKind": {
+            "value": "1",
+            "about": "Kind of a screen that belongs to a block"
+        },
+        "BlockPosition": {
+            "field": "0xD60",
+            "about": "BlockPos of the container block"
+        },
+        "PressSlot": {
+            "vtable": "0x1B0",
+            "about": "(controller, const std::string& collection, int slot): a press on a slot"
+        },
+        "SelectedSlot": {
+            "field": "0x1048",
+            "about": "SlotData the screen holds as picked up"
+        }
     }
 }

@@ -5,6 +5,7 @@
 #include "api/Player.hpp"
 #include "game/Chat.hpp"
 #include "game/Client.hpp"
+#include "game/Container.hpp"
 #include "game/Entity.hpp"
 #include "game/GameMode.hpp"
 #include "game/Hitbox.hpp"
@@ -364,6 +365,7 @@ void uninject() {
     game::timer::uninstall();
     game::options::uninstall();
     game::screen::uninstall();
+    game::container::uninstall();
     if (game::client::in_world()) {
         game::hitbox::reset(game::client::local_player());
     }
@@ -444,6 +446,7 @@ void start(void* module) {
     game::game_mode::install(actions);
     game::options::install();
     game::screen::install();
+    game::container::install();
     const game::window::Listeners listeners{
         .startup = &boot,
         .tick = &on_tick,

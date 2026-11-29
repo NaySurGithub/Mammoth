@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 // the local player read and driven like the game itself does; window thread, in a world. the readers take any
 // actor, they read components every actor may have.
@@ -83,6 +84,16 @@ struct Hit {
 
 // what the crosshair is on, as the game picked it this frame
 std::optional<Hit> hit(std::uintptr_t player);
+
+struct Effect {
+    int id;
+    int amplifier;
+    // ticks left, -1 for an endless one
+    int duration;
+};
+
+// the active effects, by id
+std::vector<Effect> effects(std::uintptr_t actor);
 
 // 0 the overworld, 1 the nether, 2 the end
 std::optional<int> dimension(std::uintptr_t player);

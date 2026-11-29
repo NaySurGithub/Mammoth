@@ -4,6 +4,7 @@
 
 #include "game/Client.hpp"
 #include "game/Commands.hpp"
+#include "game/Container.hpp"
 #include "game/Entity.hpp"
 #include "game/Hitbox.hpp"
 #include "game/Inventory.hpp"
@@ -61,6 +62,25 @@ void nullable(Writer& out, std::optional<float> value) {
         out.number(*value);
     } else {
         out.nullable_boolean(nullptr);
+    }
+}
+
+// name, count, aux, damage, max damage, block, how many enchantments then id and level each; null for none
+void items(Writer& out, const std::optional<game::inventory::Item>& item) {
+    if (!item) {
+        out.nullable_boolean(nullptr);
+        return;
+    }
+    out.string(item->name.c_str());
+    out.integer(item->count);
+    out.integer(item->aux);
+    out.integer(item->damage);
+    out.integer(item->max_damage);
+    out.boolean(item->block);
+    out.integer(static_cast<std::int64_t>(item->enchantments.size()));
+    for (const auto& [id, level] : item->enchantments) {
+        out.integer(id);
+        out.integer(level);
     }
 }
 
@@ -294,22 +314,64 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
         return true;
     case Op::Inventory:
         for (int slot = 0; slot < game::inventory::kSlots; ++slot) {
-            const auto item = game::inventory::item(self, slot);
-            if (!item) {
+            items(out, game::inventory::item(self, slot));
+        }
+        return true;
+    case Op::Armor:
+        for (int slot = 0; slot < game::inventory::kArmorSlots; ++slot) {
+            items(out, game::inventory::armor(self, slot));
+        }
+        return true;
+    case Op::Container: {
+        const bool open = game::container::open();
+        out.boolean(open);
+        const auto block = game::container::block();
+        for (const int coordinate : {block ? block->x : 0, block ? block->y : 0, block ? block->z : 0}) {
+            if (block) {
+                out.integer(coordinate);
+            } else {
                 out.nullable_boolean(nullptr);
-                continue;
             }
-            out.string(item->name.c_str());
-            out.integer(item->count);
-            out.integer(item->aux);
-            out.integer(item->damage);
-            out.integer(item->max_damage);
-            out.boolean(item->block);
-            out.integer(static_cast<std::int64_t>(item->enchantments.size()));
-            for (const auto& [id, level] : item->enchantments) {
-                out.integer(id);
-                out.integer(level);
+        }
+        for (const std::string& collection : game::container::collections()) {
+            const auto slots = game::container::items(collection);
+            out.string(collection.c_str());
+            out.integer(static_cast<std::int64_t>(slots.size()));
+            for (const auto& item : slots) {
+                items(out, item);
             }
+        }
+        return true;
+    }
+    case Op::ContainerShiftClick: {
+        std::string collection = in.string();
+        const auto slot = static_cast<int>(in.integer());
+        game::container::shift_click(std::move(collection), slot);
+        return true;
+    }
+    case Op::ContainerSwap: {
+        std::string from = in.string();
+        const auto from_slot = static_cast<int>(in.integer());
+        std::string to = in.string();
+        const auto to_slot = static_cast<int>(in.integer());
+        game::container::swap(std::move(from), from_slot, std::move(to), to_slot);
+        return true;
+    }
+    case Op::ContainerDrop: {
+        std::string collection = in.string();
+        const auto slot = static_cast<int>(in.integer());
+        const bool whole = in.boolean();
+        game::container::drop(std::move(collection), slot, whole);
+        return true;
+    }
+    case Op::ContainerClose:
+        game::container::close();
+        return true;
+    case Op::Effects:
+        for (const auto& effect : game::player::effects(self)) {
+            out.integer(effect.id);
+            out.integer(effect.amplifier);
+            out.integer(effect.duration);
         }
         return true;
     case Op::SetTimer:
@@ -364,6 +426,10 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
     }
     case Op::Screen:
         out.string(game::screen::current().c_str());
+        out.string(game::screen::web_screen().c_str());
+        return true;
+    case Op::ForgetWebScreen:
+        game::screen::forget_web_screen();
         return true;
     case Op::Reload:
         return false;

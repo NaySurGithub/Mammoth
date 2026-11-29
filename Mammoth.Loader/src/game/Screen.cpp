@@ -7,6 +7,7 @@
 
 #include <safetyhook.hpp>
 
+#include <array>
 #include <chrono>
 #include <mutex>
 
@@ -22,6 +23,14 @@ constexpr auto kForgotten = std::chrono::milliseconds(200);
 constexpr std::string_view kHud = "hud_screen";
 
 safetyhook::MidHook render_hook;
+// the web ui screens draw elsewhere; the few pushed by a function of their own are named by that function
+struct Pushed {
+    safetyhook::MidHook hook;
+    const char* name;
+};
+std::array<Pushed, 3> pushes{{{{}, "pause_screen"}, {{}, "realms_pending_invitations_screen"},
+                               {{}, "adhoc_inprogress_screen"}}};
+std::string web;
 std::mutex mutex;
 std::string top;
 Clock::time_point top_at{};
@@ -46,14 +55,37 @@ void on_render(safetyhook::Context& context) {
     }
 }
 
+template <std::size_t Index>
+void on_push(safetyhook::Context&) {
+    std::lock_guard lock(mutex);
+    web = pushes[Index].name;
+}
+
 }
 
 void install() {
     hook::mid_at(render_hook, offsets::get().ScreenView.SetupAndRender, &on_render);
+    const auto& screens = offsets::get().OreUiScreens;
+    hook::mid_at(pushes[0].hook, screens.Pause, &on_push<0>);
+    hook::mid_at(pushes[1].hook, screens.RealmsInvitations, &on_push<1>);
+    hook::mid_at(pushes[2].hook, screens.AdhocInProgress, &on_push<2>);
 }
 
 void uninstall() {
     (void)render_hook.disable();
+    for (Pushed& pushed : pushes) {
+        (void)pushed.hook.disable();
+    }
+}
+
+std::string web_screen() {
+    std::lock_guard lock(mutex);
+    return web;
+}
+
+void forget_web_screen() {
+    std::lock_guard lock(mutex);
+    web.clear();
 }
 
 std::string current() {

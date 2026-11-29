@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace mammoth\player;
 
 use mammoth\entity\Entity;
+use mammoth\entity\Effect;
+use mammoth\item\Container;
 use mammoth\item\Item;
 use mammoth\world\HitResult;
 use mammoth\world\World;
@@ -59,6 +61,9 @@ final class LocalPlayer {
     private const SELECT_SLOT = 40;
     private const DROP_ITEM = 41;
     private const HIT = 43;
+    private const EFFECTS = 50;
+    private const ARMOR = 51;
+    private const CONTAINER_SCREEN = 52;
     // what each entity takes in NEARBY_ENTITIES' result
     private const ENTITY_FIELDS = 23;
 
@@ -222,20 +227,85 @@ final class LocalPlayer {
      */
     public function getInventory(): array {
         $values = self::call(self::INVENTORY);
+        $at = 0;
+        return self::items($values, $at, count($values));
+    }
+
+    /**
+     * what you wear: 0 the helmet, 1 the chestplate, 2 the leggings, 3 the boots; null for an empty slot
+     *
+     * @return array<int, Item|null>
+     */
+    public function getArmorInventory(): array {
+        $values = self::call(self::ARMOR);
+        $at = 0;
+        return self::items($values, $at, count($values));
+    }
+
+    /**
+     * the container screen open over the world, a chest's or your inventory's; null while none is
+     */
+    public function getOpenContainer(): ?Container {
+        $values = self::call(self::CONTAINER_SCREEN);
+        if (($values[0] ?? false) !== true) {
+            return null;
+        }
+        $block = $values[1] === null ? null : new Vector3((int) $values[1], (int) $values[2], (int) $values[3]);
+        $collections = [];
+        for ($at = 4; $at < count($values);) {
+            $name = (string) $values[$at];
+            $size = (int) $values[$at + 1];
+            $at += 2;
+            $collections[$name] = self::items($values, $at, $size);
+        }
+        return new Container($collections, $block);
+    }
+
+    /**
+     * the effects on you
+     *
+     * @return list<Effect>
+     */
+    public function getEffects(): array {
+        $values = self::call(self::EFFECTS);
+        $effects = [];
+        for ($at = 0; $at + 3 <= count($values); $at += 3) {
+            $effects[] = new Effect((int) $values[$at], (int) $values[$at + 1], (int) $values[$at + 2]);
+        }
+        return $effects;
+    }
+
+    public function getEffect(int $id): ?Effect {
+        foreach ($this->getEffects() as $effect) {
+            if ($effect->getId() === $id) {
+                return $effect;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * items written one after the other, each its fields then its enchantments, or a null for an empty slot;
+     * $count slots, or up to the end when there are fewer
+     *
+     * @param list<int|float|string|bool|null> $values
+     * @return array<int, Item|null>
+     */
+    private static function items(array $values, int &$at, int $count): array {
         $slots = [];
-        for ($at = 0; $at < count($values);) {
+        while (count($slots) < $count && $at < count($values)) {
             if ($values[$at] === null) {
                 $slots[] = null;
                 $at++;
                 continue;
             }
-            [$name, $count, $meta, $damage, $max, $block, $enchanted] = array_slice($values, $at, self::ITEM_FIELDS);
+            [$name, $amount, $meta, $damage, $max, $block, $enchanted] = array_slice($values, $at, self::ITEM_FIELDS);
             $at += self::ITEM_FIELDS;
             $enchantments = [];
             for ($left = (int) $enchanted; $left > 0; $left--, $at += 2) {
                 $enchantments[(int) $values[$at]] = (int) $values[$at + 1];
             }
-            $slots[] = new Item((string) $name, (int) $count, (int) $meta, (int) $damage, (int) $max, (bool) $block,
+            $slots[] = new Item((string) $name, (int) $amount, (int) $meta, (int) $damage, (int) $max, (bool) $block,
                 $enchantments);
         }
         return $slots;

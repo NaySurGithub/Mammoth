@@ -67,12 +67,26 @@ enum class Op : int {
     Hit = 43,
     Dimension = 44,
     Time = 45,
-    // the screen over the world, empty while there is none
+    // the json ui screen over the world, empty while there is none, then the last web ui one pushed by name
     Screen = 46,
     // a fresh Mammoth through the launcher; works outside a world too
     Reload = 47,
     // what the self check found wrong, one name each
     SelfCheck = 48,
+    ForgetWebScreen = 49,
+    // id, amplifier, duration each
+    Effects = 50,
+    // per armor slot, like Inventory
+    Armor = 51,
+    // open, then the block's x, y, z or nulls, then each collection's name, slot count and slots like Inventory
+    Container = 52,
+    // collection, slot
+    ContainerShiftClick = 53,
+    // from collection, slot, to collection, slot
+    ContainerSwap = 54,
+    // collection, slot, whole stack
+    ContainerDrop = 55,
+    ContainerClose = 56,
 };
 
 // window thread; null on success, otherwise why the call failed
