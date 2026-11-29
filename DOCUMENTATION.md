@@ -121,6 +121,8 @@ your own chat, and a cancelled action never reaches the server.
 
 `PlayerHurtEvent`, `PlayerDeathEvent`, `ServerJoinEvent` and `ServerQuitEvent` sit with the player and server ones.
 
+Every player event extends `PlayerEvent`, whose `getPlayer()` gives you, the local player.
+
 The game's own actions can be cancelled; chat text and packet bytes can be changed before they go on. Hurting,
 dying, entities coming and going, joining and leaving and screens are seen on the tick they happened, once they
 did, so they can't be.

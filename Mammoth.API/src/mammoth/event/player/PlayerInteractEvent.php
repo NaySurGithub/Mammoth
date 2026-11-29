@@ -6,14 +6,13 @@ namespace mammoth\event\player;
 
 use mammoth\event\Cancellable;
 use mammoth\event\CancellableTrait;
-use mammoth\event\Event;
 use mammoth\world\Block;
 
 /**
  * you right click a block, to use it or to place against it; repeats while the button is held;
  * cancelled, nothing happens and nothing is sent
  */
-final class PlayerInteractEvent extends Event implements Cancellable {
+final class PlayerInteractEvent extends PlayerEvent implements Cancellable {
     use CancellableTrait;
 
     public function __construct(

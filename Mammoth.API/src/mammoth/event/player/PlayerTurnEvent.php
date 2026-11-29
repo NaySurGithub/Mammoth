@@ -6,12 +6,11 @@ namespace mammoth\event\player;
 
 use mammoth\event\Cancellable;
 use mammoth\event\CancellableTrait;
-use mammoth\event\Event;
 
 /**
  * you turn the camera, with the mouse or a stick; raised every frame you turn; cancelled, the camera stays still
  */
-final class PlayerTurnEvent extends Event implements Cancellable {
+final class PlayerTurnEvent extends PlayerEvent implements Cancellable {
     use CancellableTrait;
 
     public function __construct(

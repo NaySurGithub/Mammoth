@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace mammoth\event\player;
 
-use mammoth\event\Event;
 
 /**
  * your health went down, seen on the tick after the server said so; already happened, so it can't be cancelled
  */
-final class PlayerHurtEvent extends Event {
+final class PlayerHurtEvent extends PlayerEvent {
 
     public function __construct(private readonly float $before, private readonly float $after) {
     }
