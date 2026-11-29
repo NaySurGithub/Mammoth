@@ -16,11 +16,33 @@ struct Key {
     KeyAction action;
 };
 
+enum class MouseButton {
+    Left,
+    Right,
+    Middle,
+    Back,
+    Forward,
+};
+
+struct Click {
+    MouseButton button;
+    bool pressed;
+};
+
+struct Scroll {
+    // notches, positive away from the player or to the right
+    float amount;
+    bool horizontal;
+};
+
 struct Listeners {
     // once, right after install
     void (*startup)();
     // true swallows the key, the game never sees it; ignored for releases
     bool (*key)(const Key& key);
+    // true swallows the press or the scroll; ignored for releases
+    bool (*click)(const Click& click);
+    bool (*scroll)(const Scroll& scroll);
     // Mammoth.Uninject was posted, by request_uninject() or the launcher
     void (*uninject)();
 };

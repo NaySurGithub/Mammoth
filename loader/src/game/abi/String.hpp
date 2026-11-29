@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace mammoth::game::abi {
@@ -31,6 +33,9 @@ private:
 };
 
 static_assert(sizeof(String) == 32);
+
+// a copy of a game string through fault-safe reads, cut at max bytes; empty when unreadable
+std::string read_string(std::uintptr_t address, std::size_t max);
 
 // msvc std::optional<std::string>: storage, then the engaged flag
 struct EmptyOptionalString {

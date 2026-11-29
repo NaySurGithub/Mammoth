@@ -1,12 +1,22 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
+#include <string>
 #include <string_view>
 
-// local only, the server never sees these lines
 namespace mammoth::game::chat {
 
-// any thread; shown on the next flush
+// true drops the line; a replacement is used instead of the original text
+using Listener = bool (*)(std::string_view text, std::optional<std::string>& replacement);
+
+// on_receive: a line about to show in the chat; on_send: a line the chat box is about to send
+bool install(Listener on_receive, Listener on_send);
+
+// switches the hooks off; their trampolines are only freed with the module
+void uninstall();
+
+// any thread; local only, the server never sees these lines, and they skip on_receive
 void queue(std::string_view text);
 
 // game thread, while in a world; lines stay queued until the hud is up

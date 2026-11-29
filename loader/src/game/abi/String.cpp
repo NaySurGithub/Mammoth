@@ -1,5 +1,7 @@
 #include "game/abi/String.hpp"
 
+#include "game/Memory.hpp"
+
 #include <cstring>
 
 namespace mammoth::game::abi {
@@ -21,6 +23,28 @@ std::string_view String::view() const {
         return {storage_.large, size_};
     }
     return {storage_.small, size_};
+}
+
+std::string read_string(std::uintptr_t address, std::size_t max) {
+    struct Raw {
+        char small[16];
+        std::size_t size;
+        std::size_t capacity;
+    };
+    const auto raw = game::memory::read<Raw>(address);
+    if (!raw || raw->size > max || raw->capacity < raw->size) {
+        return {};
+    }
+    if (raw->capacity < sizeof(raw->small)) {
+        return std::string(raw->small, raw->size);
+    }
+    std::uintptr_t data = 0;
+    std::memcpy(&data, raw->small, sizeof(data));
+    std::string text(raw->size, '\0');
+    if (!game::memory::read(data, text.data(), text.size())) {
+        return {};
+    }
+    return text;
 }
 
 String::~String() {

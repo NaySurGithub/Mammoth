@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace mammoth;
 
+use mammoth\command\CommandMap;
 use mammoth\event\Cancellable;
+use mammoth\event\chat\ChatEvent;
+use mammoth\event\chat\ChatSendEvent;
 use mammoth\event\server\DataPacketSendEvent;
 use mammoth\log\Logger;
 use mammoth\native\NativeEvent;
@@ -19,10 +22,12 @@ final class Game {
 
     private readonly Logger $logger;
     private readonly PluginManager $pluginManager;
+    private readonly CommandMap $commandMap;
     private readonly LocalPlayer $localPlayer;
 
     private function __construct(private readonly string $home) {
         $this->logger = new Logger('Mammoth');
+        $this->commandMap = new CommandMap($this);
         $this->pluginManager = new PluginManager($this);
         $this->localPlayer = new LocalPlayer();
     }
@@ -61,6 +66,10 @@ final class Game {
 
     public function getPluginManager(): PluginManager {
         return $this->pluginManager;
+    }
+
+    public function getCommandMap(): CommandMap {
+        return $this->commandMap;
     }
 
     /**
@@ -107,9 +116,15 @@ final class Game {
             if ($event === null) {
                 return false;
             }
+            // our commands never reach the chat listeners nor the server
+            if ($event instanceof ChatSendEvent && $this->commandMap->dispatch($event->getMessage())) {
+                return true;
+            }
             $this->pluginManager->callEvent($event);
             if ($event instanceof DataPacketSendEvent && $event->isBufferChanged()) {
                 native\replace_buffer($event->getBuffer());
+            } elseif ($event instanceof ChatEvent && $event->isMessageChanged()) {
+                native\replace_buffer($event->getMessage());
             }
             return $event instanceof Cancellable && $event->isCancelled();
         } catch (\Throwable $error) {

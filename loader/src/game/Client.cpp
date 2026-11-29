@@ -10,6 +10,7 @@ namespace mammoth::game::client {
 namespace {
 
 std::atomic<std::uintptr_t> instance{0};
+std::atomic<std::uintptr_t> player{0};
 
 bool call(std::uintptr_t slot) {
     const std::uintptr_t client = instance.load(std::memory_order_relaxed);
@@ -24,7 +25,12 @@ bool call(std::uintptr_t slot) {
 
 }
 
+std::uintptr_t local_player() {
+    return player.load(std::memory_order_relaxed);
+}
+
 void remember(std::uintptr_t local_player) {
+    player.store(local_player, std::memory_order_relaxed);
     if (const auto client = memory::read<std::uintptr_t>(local_player + offsets::LocalPlayer::Client)) {
         instance.store(*client, std::memory_order_relaxed);
     }

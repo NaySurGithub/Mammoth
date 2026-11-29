@@ -38,7 +38,7 @@ function send_packet(string $buffer): bool {
 }
 
 /**
- * the bytes a DataPacketSendEvent goes out with instead
+ * the bytes a DataPacketSendEvent goes out with, or the text a ChatEvent shows or sends, instead
  */
 function replace_buffer(string $buffer): void {
 }

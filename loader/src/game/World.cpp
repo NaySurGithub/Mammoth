@@ -1,0 +1,44 @@
+#include "game/World.hpp"
+
+#include "game/Image.hpp"
+#include "game/Memory.hpp"
+#include "game/Offsets.hpp"
+#include "game/abi/String.hpp"
+
+namespace mammoth::game::world {
+namespace {
+
+constexpr std::size_t kMaxNameLength = 128;
+
+std::optional<std::uintptr_t> virtual_function(std::uintptr_t object, std::uintptr_t slot) {
+    const auto vtable = memory::read<std::uintptr_t>(object);
+    const auto function = vtable ? memory::read<std::uintptr_t>(*vtable + slot) : std::nullopt;
+    if (!function || !Image::current().contains_code(*function)) {
+        return std::nullopt;
+    }
+    return function;
+}
+
+}
+
+std::string block_name(std::uintptr_t local_player, const BlockPosition& position) {
+    const auto client = memory::read<std::uintptr_t>(local_player + offsets::LocalPlayer::Client);
+    const auto get_region = client ? virtual_function(*client, offsets::ClientInstance::GetRegion) : std::nullopt;
+    if (!get_region) {
+        return {};
+    }
+    const auto region = reinterpret_cast<std::uintptr_t (*)(std::uintptr_t)>(*get_region)(*client);
+    const auto get_block = region != 0 ? virtual_function(region, offsets::BlockSource::GetBlock) : std::nullopt;
+    if (!get_block) {
+        return {};
+    }
+    using GetBlock = std::uintptr_t (*)(std::uintptr_t region, const BlockPosition* position);
+    const std::uintptr_t block = reinterpret_cast<GetBlock>(*get_block)(region, &position);
+    const auto type = block != 0 ? memory::read<std::uintptr_t>(block + offsets::Block::Type) : std::nullopt;
+    if (!type || *type == 0) {
+        return {};
+    }
+    return abi::read_string(*type + offsets::BlockType::Name, kMaxNameLength);
+}
+
+}

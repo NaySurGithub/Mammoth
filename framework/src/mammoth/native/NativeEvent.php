@@ -4,7 +4,17 @@ declare(strict_types=1);
 
 namespace mammoth\native;
 
+use mammoth\entity\Entity;
+use mammoth\event\block\BlockBreakEvent;
+use mammoth\event\chat\ChatReceiveEvent;
+use mammoth\event\chat\ChatSendEvent;
 use mammoth\event\Event;
+use mammoth\event\input\MouseButtonEvent;
+use mammoth\event\input\MouseScrollEvent;
+use mammoth\event\player\PlayerAttackEvent;
+use mammoth\event\player\PlayerInteractEvent;
+use mammoth\math\Vector3;
+use mammoth\world\Block;
 use mammoth\event\input\KeyHeldEvent;
 use mammoth\event\input\KeyPressEvent;
 use mammoth\event\input\KeyReleaseEvent;
@@ -23,6 +33,13 @@ final class NativeEvent {
     public const PLAYER_TURN = 3;
     public const DATA_PACKET_RECEIVE = 4;
     public const DATA_PACKET_SEND = 5;
+    public const MOUSE_BUTTON = 6;
+    public const MOUSE_SCROLL = 7;
+    public const CHAT_SEND = 8;
+    public const CHAT_RECEIVE = 9;
+    public const PLAYER_INTERACT = 10;
+    public const BLOCK_BREAK = 11;
+    public const PLAYER_ATTACK = 12;
 
     public const CLASSES = [
         self::KEY_PRESS => KeyPressEvent::class,
@@ -31,6 +48,13 @@ final class NativeEvent {
         self::PLAYER_TURN => PlayerTurnEvent::class,
         self::DATA_PACKET_RECEIVE => DataPacketReceiveEvent::class,
         self::DATA_PACKET_SEND => DataPacketSendEvent::class,
+        self::MOUSE_BUTTON => MouseButtonEvent::class,
+        self::MOUSE_SCROLL => MouseScrollEvent::class,
+        self::CHAT_SEND => ChatSendEvent::class,
+        self::CHAT_RECEIVE => ChatReceiveEvent::class,
+        self::PLAYER_INTERACT => PlayerInteractEvent::class,
+        self::BLOCK_BREAK => BlockBreakEvent::class,
+        self::PLAYER_ATTACK => PlayerAttackEvent::class,
     ];
 
     private function __construct() {
@@ -47,6 +71,18 @@ final class NativeEvent {
             self::PLAYER_TURN => new PlayerTurnEvent($arguments[0], $arguments[1]),
             self::DATA_PACKET_RECEIVE => new DataPacketReceiveEvent($arguments[0], $arguments[1]),
             self::DATA_PACKET_SEND => new DataPacketSendEvent($arguments[0], $arguments[1]),
+            self::MOUSE_BUTTON => new MouseButtonEvent($arguments[0], $arguments[1] !== 0),
+            self::MOUSE_SCROLL => new MouseScrollEvent($arguments[0], $arguments[1] !== 0),
+            self::CHAT_SEND => new ChatSendEvent($arguments[0]),
+            self::CHAT_RECEIVE => new ChatReceiveEvent($arguments[0]),
+            // x, y, z, face, block name
+            self::PLAYER_INTERACT => new PlayerInteractEvent(
+                new Block($arguments[4], $arguments[0], $arguments[1], $arguments[2]), $arguments[3]),
+            self::BLOCK_BREAK => new BlockBreakEvent(
+                new Block($arguments[4], $arguments[0], $arguments[1], $arguments[2]), $arguments[3]),
+            // type, runtime id or -1, x, y, z
+            self::PLAYER_ATTACK => new PlayerAttackEvent(new Entity($arguments[0],
+                $arguments[1] === -1 ? null : $arguments[1], new Vector3($arguments[2], $arguments[3], $arguments[4]))),
             default => null,
         };
     }

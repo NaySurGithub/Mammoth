@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace mammoth\plugin;
 
+use mammoth\command\Command;
 use mammoth\Game;
 use mammoth\log\Logger;
 
@@ -29,6 +30,15 @@ abstract class PluginBase implements Plugin {
     }
 
     protected function onDisable(): void {
+    }
+
+    /**
+     * runs the commands declared in plugin.yml; false shows their usage
+     *
+     * @param list<string> $arguments
+     */
+    public function onCommand(Command $command, string $label, array $arguments): bool {
+        return false;
     }
 
     final public function getName(): string {

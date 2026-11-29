@@ -4,6 +4,8 @@
 #include "Paths.hpp"
 #include "game/Chat.hpp"
 #include "game/Client.hpp"
+#include "game/Entity.hpp"
+#include "game/GameMode.hpp"
 #include "game/Image.hpp"
 #include "game/Network.hpp"
 #include "game/Offsets.hpp"
@@ -13,6 +15,7 @@
 
 #include <windows.h>
 
+#include <array>
 #include <format>
 #include <optional>
 #include <string>
@@ -83,6 +86,74 @@ bool on_receive(const game::network::Packet& packet) {
     return php::dispatch(php::Event::DataPacketReceive, {static_cast<std::int64_t>(packet.id), packet.buffer});
 }
 
+bool on_click(const game::window::Click& click) {
+    if (!php::listening(php::Event::MouseButton)) {
+        return false;
+    }
+    return php::dispatch(php::Event::MouseButton,
+                         {static_cast<std::int64_t>(click.button), static_cast<std::int64_t>(click.pressed)});
+}
+
+bool on_scroll(const game::window::Scroll& scroll) {
+    if (!php::listening(php::Event::MouseScroll)) {
+        return false;
+    }
+    return php::dispatch(php::Event::MouseScroll,
+                         {static_cast<double>(scroll.amount), static_cast<std::int64_t>(scroll.horizontal)});
+}
+
+bool on_chat(php::Event event, std::string_view text, std::optional<std::string>& replacement) {
+    if (!php::listening(event) || !php::on_php_thread()) {
+        return false;
+    }
+    const bool cancelled = php::dispatch(event, {text});
+    replacement = php::take_replacement();
+    return cancelled;
+}
+
+bool on_chat_send(std::string_view text, std::optional<std::string>& replacement) {
+    return on_chat(php::Event::ChatSend, text, replacement);
+}
+
+bool on_chat_receive(std::string_view text, std::optional<std::string>& replacement) {
+    return on_chat(php::Event::ChatReceive, text, replacement);
+}
+
+// singleplayer's server runs the same game mode code for its own copy of the player, on its own thread
+bool on_block(php::Event event, const game::world::BlockPosition& position, int face) {
+    if (!php::listening(event) || !php::on_php_thread()) {
+        return false;
+    }
+    const std::uintptr_t player = game::tick::in_world() ? game::client::local_player() : 0;
+    const std::string block = player != 0 ? game::world::block_name(player, position) : std::string();
+    return php::dispatch(event,
+                         {static_cast<std::int64_t>(position.x), static_cast<std::int64_t>(position.y),
+                          static_cast<std::int64_t>(position.z), static_cast<std::int64_t>(face),
+                          std::string_view(block)});
+}
+
+bool on_interact(const game::world::BlockPosition& position, int face) {
+    return on_block(php::Event::PlayerInteract, position, face);
+}
+
+bool on_break(const game::world::BlockPosition& position, int face) {
+    return on_block(php::Event::BlockBreak, position, face);
+}
+
+bool on_attack(std::uintptr_t target) {
+    if (!php::listening(php::Event::PlayerAttack) || !php::on_php_thread()) {
+        return false;
+    }
+    const std::string type = game::entity::type(target);
+    const auto runtime_id = game::entity::runtime_id(target);
+    const auto position = game::entity::position(target).value_or(std::array<float, 3>{});
+    // -1: the entity has no runtime id the client could read
+    const auto id = runtime_id ? static_cast<std::int64_t>(*runtime_id) : std::int64_t{-1};
+    return php::dispatch(php::Event::PlayerAttack,
+                         {std::string_view(type), id, static_cast<double>(position[0]),
+                          static_cast<double>(position[1]), static_cast<double>(position[2])});
+}
+
 // game thread
 void on_update(std::uintptr_t local_player, float* turn) {
     game::client::remember(local_player);
@@ -121,6 +192,8 @@ void uninject() {
     log::info("uninjecting");
     game::tick::uninstall();
     game::network::uninstall();
+    game::chat::uninstall();
+    game::game_mode::uninstall();
     const bool restored = game::window::uninstall();
     php::stop();
     if (!restored) {
@@ -174,9 +247,22 @@ void start(void* module) {
     if (!game::network::install(&on_send, &on_receive, &php::on_php_thread)) {
         log::error("couldn't hook the network, packet events are off");
     }
+    if (!game::chat::install(&on_chat_receive, &on_chat_send)) {
+        log::error("couldn't hook the chat, chat events are off");
+    }
+    const game::game_mode::Listeners actions{
+        .interact = &on_interact,
+        .break_block = &on_break,
+        .attack = &on_attack,
+    };
+    if (!game::game_mode::install(actions)) {
+        log::error("couldn't hook the game mode, interact, break and attack events are off");
+    }
     const game::window::Listeners listeners{
         .startup = &boot,
         .key = &on_key,
+        .click = &on_click,
+        .scroll = &on_scroll,
         .uninject = &uninject,
     };
     if (!game::window::install(listeners)) {

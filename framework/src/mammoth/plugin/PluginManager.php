@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace mammoth\plugin;
 
+use mammoth\command\Command;
 use mammoth\event\Cancellable;
 use mammoth\event\Event;
 use mammoth\event\EventPriority;
@@ -27,6 +28,7 @@ final class PluginManager {
     private array $handlers = [];
 
     public function __construct(private readonly Game $game) {
+        $this->updateNativeEvents();
     }
 
     public function getPlugin(string $name): ?Plugin {
@@ -104,6 +106,10 @@ final class PluginManager {
             return;
         }
         $this->game->getLogger()->info('enabling ' . $plugin->getDescription()->getFullName());
+        foreach ($plugin->getDescription()->getCommands() as $name => $details) {
+            $this->game->getCommandMap()->register(new Command($name, $plugin, $plugin->onCommand(...),
+                $details['description'], $details['usage'], $details['aliases']));
+        }
         try {
             $plugin->setEnabled(true);
         } catch (\Throwable $error) {
@@ -114,6 +120,7 @@ final class PluginManager {
 
     public function disablePlugin(Plugin $plugin): void {
         $this->unregisterPlugin($plugin);
+        $this->game->getCommandMap()->unregisterPlugin($plugin);
         if (!$plugin->isEnabled()) {
             return;
         }
@@ -239,7 +246,8 @@ final class PluginManager {
      */
     private function updateNativeEvents(): void {
         foreach (NativeEvent::CLASSES as $id => $class) {
-            $listening = false;
+            // the command map reads every line the chat box sends
+            $listening = $id === NativeEvent::CHAT_SEND;
             for ($current = $class; $current !== false && !$listening; $current = get_parent_class($current)) {
                 $listening = !empty($this->handlers[$current]);
             }

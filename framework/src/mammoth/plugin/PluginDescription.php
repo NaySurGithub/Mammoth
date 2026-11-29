@@ -22,6 +22,8 @@ final class PluginDescription {
     private readonly array $depend;
     /** @var string[] */
     private readonly array $softDepend;
+    /** @var array<string, array{description: string, usage: string, aliases: list<string>}> */
+    private readonly array $commands;
 
     /**
      * @param array<string, mixed> $data
@@ -41,6 +43,25 @@ final class PluginDescription {
         $this->srcNamespacePrefix = $prefix === null ? null : trim((string) $prefix, '\\');
         $this->depend = self::strings($data['depend'] ?? []);
         $this->softDepend = self::strings($data['softdepend'] ?? []);
+        $commands = [];
+        foreach ((array) ($data['commands'] ?? []) as $command => $details) {
+            $details = is_array($details) ? $details : [];
+            $commands[(string) $command] = [
+                'description' => (string) ($details['description'] ?? ''),
+                'usage' => (string) ($details['usage'] ?? ''),
+                'aliases' => self::strings($details['aliases'] ?? []),
+            ];
+        }
+        $this->commands = $commands;
+    }
+
+    /**
+     * the commands: section, run through PluginBase::onCommand()
+     *
+     * @return array<string, array{description: string, usage: string, aliases: list<string>}>
+     */
+    public function getCommands(): array {
+        return $this->commands;
     }
 
     public function getName(): string {

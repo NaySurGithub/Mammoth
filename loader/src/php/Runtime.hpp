@@ -18,6 +18,13 @@ enum class Event : int {
     PlayerTurn = 3,
     DataPacketReceive = 4,
     DataPacketSend = 5,
+    MouseButton = 6,
+    MouseScroll = 7,
+    ChatSend = 8,
+    ChatReceive = 9,
+    PlayerInteract = 10,
+    BlockBreak = 11,
+    PlayerAttack = 12,
     Count,
 };
 
@@ -68,7 +75,7 @@ bool on_php_thread();
 // true when a plugin cancelled the event
 bool dispatch(Event event, std::initializer_list<Argument> arguments);
 
-// the buffer a plugin set during the last dispatch, if any
+// the packet bytes or chat text a plugin set during the last dispatch, if any
 std::optional<std::string> take_replacement();
 
 }

@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include <chrono>
+#include <optional>
 #include <thread>
 
 namespace mammoth::game::window {
@@ -22,6 +23,35 @@ Listeners listening{};
 bool installed = false;
 // a cancelled key still produces a WM_CHAR, queued before the key was dispatched
 bool swallow_char = false;
+
+// the button and whether it went down, for the mouse button messages
+std::optional<Click> click_of(UINT message, WPARAM wparam) {
+    switch (message) {
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONDBLCLK:
+        return Click{MouseButton::Left, true};
+    case WM_LBUTTONUP:
+        return Click{MouseButton::Left, false};
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONDBLCLK:
+        return Click{MouseButton::Right, true};
+    case WM_RBUTTONUP:
+        return Click{MouseButton::Right, false};
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONDBLCLK:
+        return Click{MouseButton::Middle, true};
+    case WM_MBUTTONUP:
+        return Click{MouseButton::Middle, false};
+    case WM_XBUTTONDOWN:
+    case WM_XBUTTONDBLCLK:
+    case WM_XBUTTONUP: {
+        const MouseButton button = GET_XBUTTON_WPARAM(wparam) == XBUTTON1 ? MouseButton::Back : MouseButton::Forward;
+        return Click{button, message != WM_XBUTTONUP};
+    }
+    default:
+        return std::nullopt;
+    }
+}
 
 LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM wparam, LPARAM lparam) {
     if (message == startup_message) {
@@ -51,6 +81,20 @@ LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM wparam, LPARAM lpar
     } else if (message == WM_KEYUP || message == WM_SYSKEYUP) {
         // a swallowed release would leave the key stuck down in the game
         listening.key(Key{.code = static_cast<unsigned int>(wparam), .action = KeyAction::Release});
+    } else if (const auto click = click_of(message, wparam)) {
+        // a swallowed release would leave the button stuck down in the game
+        if (listening.click(*click) && click->pressed) {
+            // the x buttons expect TRUE back once handled
+            return message == WM_XBUTTONDOWN || message == WM_XBUTTONDBLCLK ? TRUE : 0;
+        }
+    } else if (message == WM_MOUSEWHEEL || message == WM_MOUSEHWHEEL) {
+        const Scroll scroll{
+            .amount = static_cast<float>(GET_WHEEL_DELTA_WPARAM(wparam)) / WHEEL_DELTA,
+            .horizontal = message == WM_MOUSEHWHEEL,
+        };
+        if (listening.scroll(scroll)) {
+            return 0;
+        }
     } else if ((message == WM_CHAR || message == WM_SYSCHAR) && swallow_char) {
         swallow_char = false;
         return 0;
