@@ -37,6 +37,7 @@ the game, hooks its functions and embeds the PHP interpreter; plugins use the Po
 | Build               | `./build.sh`                                                    |
 | Load into the game  | `Mammoth.Tools/wine/launch.sh` on macOS, `build/dist/MammothLauncher.exe` on Windows |
 | Take it out again   | the same with `--uninject`                                      |
+| Run the app on a build | `MAMMOTH_HOME=build/dist build/macos/Mammoth.App/Mammoth.app/Contents/MacOS/Mammoth` |
 | Port to a new build | `uv run --with pefile --with capstone Mammoth.Tools/offsets/port.py <offsets.json> <old exe> <new exe> <version>` |
 | Refresh fingerprints | `uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/<version>.json <exe>` |
 
@@ -53,9 +54,15 @@ Mammoth.Loader/                 Mammoth.dll
   src/game/abi/                 MSVC layouts the game uses (std::string, shared_ptr, NonOwnerPointer)
   src/php/                      embedded PHP: C++ facade, C SAPI, MinGW shims for PHP's headers
   src/unsafe/                   raw memory, calls and hooks plugins can use
+  src/link/                     the app's tcp link on 127.0.0.1:47200, json lines answered by the PHP framework
   offsets/<version>.json        every address, per game version; all are compiled in, the running build picks its own
   cmake/                        PHP, SafetyHook, offsets header
 Mammoth.Launcher/src/           MammothLauncher.exe
+Mammoth.App/                    the desktop app, Dear ImGui on GLFW and OpenGL, macOS and Windows
+  src/core/                     the data folder, plugins, log tail, the link to the game
+  src/ui/                       theme, hand drawn widgets, the window and its pages
+  src/platform/                 what differs per OS, one file in macos/ and one in windows/
+Mammoth.Libraries/              vendored Dear ImGui, stb_image, Inter
 Mammoth.API/                    PHP API, shipped as source
 Mammoth.Examples/               example plugins
 Mammoth.Tools/                  toolchain, offsets and php import tools, wine scripts

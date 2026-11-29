@@ -27,13 +27,18 @@ same format as PocketMine-MP plugins: a `plugin.yml`, a main class and listeners
 
 ## Getting started
 
-Download Mammoth from the releases, start Minecraft and run the launcher. It loads Mammoth into the game, then every
-plugin in the `plugins` folder.
+Download the Mammoth app from the releases, start Minecraft and press **Inject**. Mammoth loads into the game, then
+every enabled plugin in the `plugins` folder.
 
-`MammothLauncher.exe --uninject` takes Mammoth out of the game again, plugins disabled first, and a plugin can do
-the same with `$this->getGame()->uninject()`.
+The app shows the game's state, turns plugins on and off while you play, installs a plugin folder or `.phar` you drop
+on its window and follows the log. **Uninject** takes Mammoth out of the game again, plugins disabled first, and a
+plugin can do the same with `$this->getGame()->uninject()`.
 
-On macOS, Mammoth runs in the Windows version of the game through Wine, and the launcher finds it on its own.
+On macOS, the app runs natively and Mammoth runs in the Windows version of the game through Wine: the app finds the
+game's Wine on its own. Mammoth keeps its files in `~/Library/Application Support/Mammoth` on macOS and in
+`%LOCALAPPDATA%\Mammoth` on Windows.
+
+Without the app, `MammothLauncher.exe` injects from a terminal and `MammothLauncher.exe --uninject` takes Mammoth out.
 
 ## Writing a plugin
 
@@ -174,12 +179,15 @@ On macOS, Homebrew's `mingw-w64` cross-compiles the Windows build.
 ./build.sh
 ```
 
-Everything that ships lands in `build/dist`.
+Everything that goes in the game, and the Windows app, lands in `build/dist`. On macOS, the native app is built
+into `build/macos` with `build/dist` inside it. Set `MAMMOTH_HOME` to `build/dist` to run a build without installing it.
 
 | Folder | What it is |
 |---|---|
 | `Mammoth.Loader` | `Mammoth.dll`, what runs inside the game, and the game offsets for each version |
 | `Mammoth.Launcher` | `MammothLauncher.exe`, which loads Mammoth into the game and takes it out |
+| `Mammoth.App` | The desktop app, for macOS and Windows |
+| `Mammoth.Libraries` | Dear ImGui, stb_image and the Inter font, vendored |
 | `Mammoth.API` | The PHP API plugins are written against |
 | `Mammoth.Examples` | Example plugins |
 | `Mammoth.Tools` | Build and development scripts |

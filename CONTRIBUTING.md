@@ -64,7 +64,8 @@ issue first so the approach can be agreed on before you write the code.
 
 5. **Load your build into the game and test your change** before opening a pull request. On macOS,
    `Mammoth.Tools/wine/launch.sh` runs the launcher in the game's Wine prefix, and
-   `Mammoth.Tools/wine/launch.sh --uninject` takes Mammoth out again, so the game never needs a restart.
+   `Mammoth.Tools/wine/launch.sh --uninject` takes Mammoth out again, so the game never needs a restart. The app
+   works on your build with `MAMMOTH_HOME=build/dist build/macos/Mammoth.App/Mammoth.app/Contents/MacOS/Mammoth`.
 
 ### Repository layout
 
@@ -76,7 +77,12 @@ issue first so the approach can be agreed on before you write the code.
 | `Mammoth.Loader/src/unsafe` | Raw memory, calls and hooks for plugins that go past the API |
 | `Mammoth.Loader/offsets` | One file per supported game version |
 | `Mammoth.Loader/cmake` | PHP, SafetyHook and the offsets header for the build |
+| `Mammoth.Loader/src/link` | The desktop app's connection to the game |
 | `Mammoth.Launcher/src` | `MammothLauncher.exe`, which loads Mammoth into the running game and takes it out |
+| `Mammoth.App/src/core` | The app's data: the Mammoth folder, plugins, the log, the link to the game |
+| `Mammoth.App/src/ui` | The app's theme, widgets and pages |
+| `Mammoth.App/src/platform` | What differs between macOS and Windows |
+| `Mammoth.Libraries` | Vendored Dear ImGui, stb_image and the Inter font |
 | `Mammoth.API` | The PHP API, shipped as source |
 | `Mammoth.Examples` | Example plugins, copied into `build/dist/plugins/` to try them |
 | `Mammoth.Tools/cmake` | The MinGW toolchain |
