@@ -99,6 +99,28 @@ your own chat, and a cancelled action never reaches the server.
 | `mammoth\event\input`  | keys pressed, held and released, mouse buttons                   |
 | `mammoth\event\game`   | ticks and screen changes                                          |
 
+## Going past the API
+
+What the API doesn't cover yet, a plugin can still reach. `mammoth\unsafe\Memory` reads and writes the game's
+memory and calls its functions, and `mammoth\unsafe\Hook::mid()` runs a closure anywhere in the game, with the CPU
+registers in hand:
+
+```php
+use mammoth\unsafe\Hook;
+use mammoth\unsafe\Memory;
+use mammoth\unsafe\Registers;
+
+Hook::mid($this, Memory::resolve(0x65BBA00), function (Registers $registers): void {
+    $client = $registers->get('rcx');
+});
+```
+
+Offsets only hold for one game build, so check `$this->getGame()->getVersion()` before using them. A plugin's hooks
+go away with it.
+
+`$this->getGame()->getSession()` says whether you play in singleplayer, on a realm or on a server, and `isPlaying()`
+whether you are in a world with no menu open.
+
 ## Game versions
 
 Mammoth checks the game when it starts. On a version it does not know yet, the events that changed are turned off
@@ -110,11 +132,18 @@ You need CMake 3.24+, a MinGW-w64 toolchain with C++23, Python 3 and `uv`. The b
 On macOS, Homebrew's `mingw-w64` cross-compiles the Windows build.
 
 ```
-cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-x64.cmake
-cmake --build build
+./build.sh
 ```
 
-Game offsets are generated from the game executable by the tools in `.dev/tools/offsetDumper`.
+Everything that ships lands in `build/dist`.
+
+| Folder | What it is |
+|---|---|
+| `Mammoth.Loader` | `Mammoth.dll`, what runs inside the game, and the game offsets for each version |
+| `Mammoth.Launcher` | `MammothLauncher.exe`, which loads Mammoth into the game and takes it out |
+| `Mammoth.API` | The PHP API plugins are written against |
+| `Mammoth.Examples` | Example plugins |
+| `Mammoth.Tools` | Build and development scripts |
 
 ## License
 

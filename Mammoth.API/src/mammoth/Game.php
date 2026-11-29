@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace mammoth;
+
+use mammoth\command\CommandMap;
+use mammoth\event\Cancellable;
+use mammoth\event\chat\ChatEvent;
+use mammoth\event\chat\ChatSendEvent;
+use mammoth\event\server\DataPacketSendEvent;
+use mammoth\log\Logger;
+use mammoth\native\NativeEvent;
+use mammoth\player\LocalPlayer;
+use mammoth\plugin\PluginManager;
+use mammoth\unsafe\Hook;
+
+final class Game {
+
+    public const API_VERSION = '1.0.0';
+
+    private static ?Game $instance = null;
+
+    private readonly Logger $logger;
+    private readonly PluginManager $pluginManager;
+    private readonly CommandMap $commandMap;
+    private readonly LocalPlayer $localPlayer;
+
+    private function __construct(private readonly string $home) {
+        $this->logger = new Logger('Mammoth');
+        $this->commandMap = new CommandMap($this);
+        $this->pluginManager = new PluginManager($this);
+        $this->localPlayer = new LocalPlayer();
+    }
+
+    /**
+     * @internal called once by bootstrap.php
+     */
+    public static function start(string $home): void {
+        if (self::$instance !== null) {
+            return;
+        }
+        $game = new self($home);
+        self::$instance = $game;
+        native\set_dispatcher($game->dispatch(...));
+        native\set_hook_dispatcher(Hook::dispatch(...));
+        // the loader stops php on uninject: plugins are disabled before anything goes away
+        register_shutdown_function($game->shutdown(...));
+
+        $plugins = $game->pluginManager->loadPlugins($home . '/plugins');
+        foreach ($plugins as $plugin) {
+            $game->pluginManager->enablePlugin($plugin);
+        }
+        $game->logger->info(sprintf('%d plugin(s) enabled', count($game->pluginManager->getPlugins())));
+    }
+
+    public static function getInstance(): Game {
+        return self::$instance ?? throw new \LogicException('Mammoth has not started');
+    }
+
+    public function getHome(): string {
+        return $this->home;
+    }
+
+    public function getLogger(): Logger {
+        return $this->logger;
+    }
+
+    public function getPluginManager(): PluginManager {
+        return $this->pluginManager;
+    }
+
+    public function getCommandMap(): CommandMap {
+        return $this->commandMap;
+    }
+
+    /**
+     * the player is only there while in a world
+     */
+    public function getLocalPlayer(): ?LocalPlayer {
+        return native\in_world() ? $this->localPlayer : null;
+    }
+
+    public function isInWorld(): bool {
+        return native\in_world();
+    }
+
+    /**
+     * in a world with no menu, inventory, chat or other screen open over it
+     */
+    public function isPlaying(): bool {
+        return native\playing();
+    }
+
+    /**
+     * what you play on right now, one of the Session constants
+     */
+    public function getSession(): int {
+        return native\session();
+    }
+
+    /**
+     * the game build, like 1.26.63.1; offsets in mammoth\unsafe code only hold for one
+     */
+    public function getVersion(): string {
+        return native\game_version();
+    }
+
+    /**
+     * frees the mouse from the game, like opening a menu does; false before a world was joined
+     */
+    public function releaseCursor(): bool {
+        return native\release_cursor();
+    }
+
+    /**
+     * locks the mouse back into the game; false before a world was joined
+     */
+    public function grabCursor(): bool {
+        return native\grab_cursor();
+    }
+
+    /**
+     * takes Mammoth out of the game once the current event is done: every plugin is disabled, then unloaded
+     */
+    public function uninject(): void {
+        native\uninject();
+    }
+
+    private function shutdown(): void {
+        foreach (array_reverse($this->pluginManager->getPlugins()) as $plugin) {
+            $this->pluginManager->disablePlugin($plugin);
+        }
+        $this->logger->info('every plugin is disabled');
+    }
+
+    /**
+     * @param list<int|float|string> $arguments
+     */
+    private function dispatch(int $id, array $arguments): bool {
+        try {
+            $event = NativeEvent::create($id, $arguments);
+            if ($event === null) {
+                return false;
+            }
+            // our commands never reach the chat listeners nor the server
+            if ($event instanceof ChatSendEvent && $this->commandMap->dispatch($event->getMessage())) {
+                return true;
+            }
+            $this->pluginManager->callEvent($event);
+            if ($event instanceof DataPacketSendEvent && $event->isBufferChanged()) {
+                native\replace_buffer($event->getBuffer());
+            } elseif ($event instanceof ChatEvent && $event->isMessageChanged()) {
+                native\replace_buffer($event->getMessage());
+            }
+            return $event instanceof Cancellable && $event->isCancelled();
+        } catch (\Throwable $error) {
+            $this->logger->logException($error);
+            return false;
+        }
+    }
+}

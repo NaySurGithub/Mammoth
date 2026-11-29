@@ -56,42 +56,45 @@ issue first so the approach can be agreed on before you write the code.
 4. Build:
 
    ```
-   cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-x64.cmake
-   cmake --build build
+   ./build.sh
    ```
 
    The first configure downloads PHP and SafetyHook, so it needs network access. Everything that ships is
    assembled in `build/dist/`.
 
 5. **Load your build into the game and test your change** before opening a pull request. On macOS,
-   `tools/wine/launch.sh` runs the launcher in the game's Wine prefix.
+   `Mammoth.Tools/wine/launch.sh` runs the launcher in the game's Wine prefix, and
+   `Mammoth.Tools/wine/launch.sh --uninject` takes Mammoth out again, so the game never needs a restart.
 
 ### Repository layout
 
 | Path | Contents |
 |---|---|
-| `loader/src/game` | The game side: its image, memory, hooks and the C++ layouts of its objects |
-| `loader/src/php` | The embedded PHP interpreter and its SAPI |
-| `loader/src` | The loader's lifetime, paths and log |
-| `launcher/src` | `MammothLauncher.exe`, which loads Mammoth into the running game |
-| `framework` | The PHP side of Mammoth, shipped as source |
-| `examples` | Example plugins, copied into `build/dist/plugins/` to try them |
-| `offsets` | One file per supported game version |
-| `tools/offsets` | Generates the C++ offsets header and refreshes fingerprints from an executable |
-| `tools/php` | Builds the import library for php8ts.dll's `__vectorcall` exports |
-| `tools/wine` | Development helpers for running under Wine |
+| `Mammoth.Loader/src` | `Mammoth.dll`: its lifetime, paths and log |
+| `Mammoth.Loader/src/game` | The game side: its image, memory, hooks and the C++ layouts of its objects |
+| `Mammoth.Loader/src/php` | The embedded PHP interpreter and its SAPI |
+| `Mammoth.Loader/src/unsafe` | Raw memory, calls and hooks for plugins that go past the API |
+| `Mammoth.Loader/offsets` | One file per supported game version |
+| `Mammoth.Loader/cmake` | PHP, SafetyHook and the offsets header for the build |
+| `Mammoth.Launcher/src` | `MammothLauncher.exe`, which loads Mammoth into the running game and takes it out |
+| `Mammoth.API` | The PHP API, shipped as source |
+| `Mammoth.Examples` | Example plugins, copied into `build/dist/plugins/` to try them |
+| `Mammoth.Tools/cmake` | The MinGW toolchain |
+| `Mammoth.Tools/offsets` | Generates the C++ offsets header and refreshes fingerprints from an executable |
+| `Mammoth.Tools/php` | Builds the import library for php8ts.dll's `__vectorcall` exports |
+| `Mammoth.Tools/wine` | Loads and unloads Mammoth under Wine |
 
 ### Supporting a new game version
 
-1. Copy the newest `offsets/<version>.json` to the new version and move every RVA, field and vtable offset to the
+1. Copy the newest `Mammoth.Loader/offsets/<version>.json` to the new version and move every RVA, field and vtable offset to the
    new build.
 2. Refresh the build and the fingerprints from the new executable:
 
    ```
-   uv run --with pefile tools/offsets/fingerprint.py offsets/<version>.json path/to/Minecraft.Windows.exe
+   uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/<version>.json path/to/Minecraft.Windows.exe
    ```
 
-3. Configure with `-DMAMMOTH_GAME_VERSION=<version>` and test every event in game.
+3. Build with `./build.sh -DMAMMOTH_GAME_VERSION=<version>` and test every event in game.
 
 Never commit a game executable. `Binaries/` is ignored except for its `offsets/` folders.
 
@@ -103,7 +106,7 @@ Never commit a game executable. `Binaries/` is ignored except for its `offsets/`
   every body, branch and loop gets its own lines.
 - **One logical change per pull request.** Split unrelated fixes into separate pull requests.
 - **No unrelated churn**: no drive-by reformatting, include reordering or refactors outside your scope.
-- **Every address comes from `offsets/`.** No RVA, field offset or vtable slot is written in the C++ code.
+- **Every address comes from `Mammoth.Loader/offsets/`.** No RVA, field offset or vtable slot is written in the C++ code.
 - **Verify what you hook.** Explain in the pull request how you found each new offset and in which build.
 - **Thread ownership.** PHP only runs on the game window's thread. Other threads hand it work through queues.
 - **The game never crashes because of Mammoth.** Validate pointers at unsafe boundaries, and let a failing

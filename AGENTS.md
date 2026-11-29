@@ -33,10 +33,10 @@ the game, hooks its functions and embeds the PHP interpreter; plugins use the Po
 
 | Task                | Command                                                         |
 |---------------------|-----------------------------------------------------------------|
-| Configure           | `cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-x64.cmake`   |
-| Build               | `cmake --build build`                                           |
-| Load into the game  | `tools/wine/launch.sh` on macOS, `build/dist/MammothLauncher.exe` on Windows |
-| Refresh offsets     | `uv run --with pefile tools/offsets/fingerprint.py offsets/<version>.json <exe>` |
+| Build               | `./build.sh`                                                    |
+| Load into the game  | `Mammoth.Tools/wine/launch.sh` on macOS, `build/dist/MammothLauncher.exe` on Windows |
+| Take it out again   | the same with `--uninject`                                      |
+| Refresh offsets     | `uv run --with pefile Mammoth.Tools/offsets/fingerprint.py Mammoth.Loader/offsets/<version>.json <exe>` |
 
 A change that does not compile is worse than no change.
 
@@ -45,17 +45,18 @@ A change that does not compile is worse than no change.
 ## Layout
 
 ```
-loader/src/                     Mammoth.dll
-  Entry.cpp, Loader.cpp         injection entry and lifetime
-  game/                         the game: image, memory, hooks, chat
-  game/abi/                     MSVC layouts the game uses (std::string, shared_ptr, NonOwnerPointer)
-  php/                          embedded PHP: C++ facade, C SAPI, MinGW shims for PHP's headers
-launcher/src/                   MammothLauncher.exe
-framework/                      PHP side, shipped as source
-examples/                       example plugins
-offsets/<version>.json          every address, per game version
-tools/offsets/                  header generator and fingerprint refresher
-tools/php/                      import library for php8ts.dll's __vectorcall exports
+Mammoth.Loader/                 Mammoth.dll
+  src/Entry.cpp, Loader.cpp     injection entry and lifetime
+  src/game/                     the game: image, memory, hooks, chat, network, world, entities
+  src/game/abi/                 MSVC layouts the game uses (std::string, shared_ptr, NonOwnerPointer)
+  src/php/                      embedded PHP: C++ facade, C SAPI, MinGW shims for PHP's headers
+  src/unsafe/                   raw memory, calls and hooks plugins can use
+  offsets/<version>.json        every address, per game version
+  cmake/                        PHP, SafetyHook, offsets header
+Mammoth.Launcher/src/           MammothLauncher.exe
+Mammoth.API/                    PHP API, shipped as source
+Mammoth.Examples/               example plugins
+Mammoth.Tools/                  toolchain, offsets and php import tools, wine scripts
 ```
 
 Headers sit next to their sources. There is no public C++ API: plugins are PHP.
@@ -64,7 +65,7 @@ Headers sit next to their sources. There is no public C++ API: plugins are PHP.
 
 ## Hard rules
 
-1. **Never invent offsets.** Every RVA, field offset and vtable slot lives in `offsets/<version>.json` with an
+1. **Never invent offsets.** Every RVA, field offset and vtable slot lives in `Mammoth.Loader/offsets/<version>.json` with an
    `about` saying what it is, and was verified in the game executable. If you can't verify one, say so.
 2. **Never invent APIs.** Before calling a function or a game object member, confirm it exists with that exact
    signature, in this codebase or in the executable.
