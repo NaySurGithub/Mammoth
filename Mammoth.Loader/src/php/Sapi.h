@@ -69,6 +69,9 @@ typedef struct MammothPhpHost {
     // mammoth\imgui: null on success, otherwise the error to throw
     const char* (*imgui)(int op, const MammothValue* arguments, size_t count, const MammothValue** results,
                          size_t* result_count);
+    // mammoth\player: the local player's state and actions, same calling convention as imgui
+    const char* (*player)(int op, const MammothValue* arguments, size_t count, const MammothValue** results,
+                          size_t* result_count);
     // php.ini lines, key=value, applied over the php.ini file
     const char* ini;
     const char* ini_path;

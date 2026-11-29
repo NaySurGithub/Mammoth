@@ -122,6 +122,30 @@ your own chat, and a cancelled action never reaches the server.
 | `mammoth\event\input`  | keys pressed, held and released, mouse buttons                   |
 | `mammoth\event\game`   | ticks and screen changes                                          |
 
+## Playing as you
+
+`$this->getGame()->getLocalPlayer()` is you, while in a world. It reads what the game shows and acts the way your
+own keys and clicks do, so the server sees the same thing it would from you:
+
+```php
+$player = $this->getGame()->getLocalPlayer();
+$player->lookAt($target->getPosition());
+$player->attack($target);
+$player->breakBlock(new Vector3(10, 64, -3), Facing::UP);
+$player->sendMessage(sprintf('%.0f hearts left', $player->getHealth() / 2));
+```
+
+| What | Methods |
+|---|---|
+| Who and where | `getName()`, `getPosition()`, `teleport()`, `getMotion()`, `setMotion()`, `isOnGround()` |
+| Looking | `getYaw()`, `getPitch()`, `setRotation()`, `lookAt()` |
+| Moving | `jump()`, `isSneaking()`, `setSneaking()`, `isSprinting()`, `setSprinting()`, `swingArm()` |
+| State | `getHealth()`, `getMaxHealth()`, `getFood()`, `getMaxFood()`, `getGamemode()`, `getHeldItemIndex()` |
+| Acting | `attack()`, `useItem()`, `useItemOn()`, `placeBlock()`, `breakBlock()`, `stopBreaking()` |
+
+An action goes through the game's own code, so it raises its event too: a plugin's `breakBlock()` is a
+`BlockBreakEvent` any other plugin can cancel.
+
 ## Drawing with ImGui
 
 Plugins draw on top of the game with the whole Dear ImGui API, in a `RenderEvent`, with the same names as in C++:

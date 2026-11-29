@@ -257,7 +257,11 @@ static ZEND_FUNCTION(mammoth_hook_remove) {
     host.hook_remove((int)id);
 }
 
-static ZEND_FUNCTION(mammoth_imgui) {
+typedef const char* (*ValueCall)(int op, const MammothValue* arguments, size_t count, const MammothValue** results,
+                                 size_t* result_count);
+
+// an (op, list of scalars) call to the host, returning its list of scalars; a host error becomes an Error
+static void call_with_values(ValueCall call, INTERNAL_FUNCTION_PARAMETERS) {
     zend_long op = 0;
     HashTable* arguments = NULL;
     ZEND_PARSE_PARAMETERS_START(2, 2)
@@ -301,7 +305,7 @@ static ZEND_FUNCTION(mammoth_imgui) {
 
     const MammothValue* results = NULL;
     size_t result_count = 0;
-    const char* error = host.imgui((int)op, values, count, &results, &result_count);
+    const char* error = call((int)op, values, count, &results, &result_count);
     if (values != NULL) {
         efree(values);
     }
@@ -330,6 +334,14 @@ static ZEND_FUNCTION(mammoth_imgui) {
             break;
         }
     }
+}
+
+static ZEND_FUNCTION(mammoth_imgui) {
+    call_with_values(host.imgui, INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+static ZEND_FUNCTION(mammoth_player) {
+    call_with_values(host.player, INTERNAL_FUNCTION_PARAM_PASSTHRU);
 }
 
 static ZEND_FUNCTION(mammoth_set_hook_dispatcher) {
@@ -377,6 +389,7 @@ static const zend_function_entry native_functions[] = {
     NATIVE(hook_add, arginfo_hook_add)
     NATIVE(hook_remove, arginfo_hook_remove)
     NATIVE(imgui, arginfo_imgui)
+    NATIVE(player, arginfo_imgui)
     NATIVE(set_hook_dispatcher, arginfo_set_dispatcher)
     NATIVE(set_dispatcher, arginfo_set_dispatcher)
     ZEND_FE_END

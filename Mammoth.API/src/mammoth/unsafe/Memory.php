@@ -12,6 +12,10 @@ use mammoth\native;
  */
 final class Memory {
 
+    // ops of native\player, see LocalPlayer
+    private const PLAYER_ADDRESS = 0;
+    private const PLAYER_COMPONENT = 25;
+
     private function __construct() {
     }
 
@@ -24,6 +28,34 @@ final class Memory {
 
     public static function resolve(int $rva): int {
         return self::getBase() + $rva;
+    }
+
+    /**
+     * the local player's Actor; only good while in a world, the next world has another one
+     *
+     * @throws MemoryException outside a world
+     */
+    public static function getLocalPlayer(): int {
+        try {
+            return (int) native\player(self::PLAYER_ADDRESS, [])[0];
+        } catch (\Error $error) {
+            throw new MemoryException($error->getMessage());
+        }
+    }
+
+    /**
+     * where one of the local player's entt components lives, like StateVectorComponent; null when it has none
+     *
+     * @param int $size the component's size in bytes, its storage's stride
+     * @throws MemoryException outside a world
+     */
+    public static function getPlayerComponent(string $type, int $size): ?int {
+        try {
+            $address = native\player(self::PLAYER_COMPONENT, [$type, $size])[0] ?? null;
+        } catch (\Error $error) {
+            throw new MemoryException($error->getMessage());
+        }
+        return is_int($address) ? $address : null;
     }
 
     /**

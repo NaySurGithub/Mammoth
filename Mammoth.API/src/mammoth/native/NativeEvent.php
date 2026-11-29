@@ -92,7 +92,8 @@ final class NativeEvent {
                 new Block($arguments[4], $arguments[0], $arguments[1], $arguments[2]), $arguments[3]),
             // type, runtime id or -1, x, y, z
             self::PLAYER_ATTACK => new PlayerAttackEvent(new Entity($arguments[0],
-                $arguments[1] === -1 ? null : $arguments[1], new Vector3($arguments[2], $arguments[3], $arguments[4]))),
+                $arguments[1] === -1 ? null : $arguments[1], new Vector3($arguments[2], $arguments[3], $arguments[4]),
+                $arguments[5])),
             // placed x, y, z, name, against x, y, z, name, face
             self::BLOCK_PLACE => new BlockPlaceEvent(
                 new Block($arguments[3], $arguments[0], $arguments[1], $arguments[2]),

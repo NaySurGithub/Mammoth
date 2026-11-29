@@ -140,6 +140,18 @@ void replace_buffer(const char* buffer, std::size_t length) {
     replacement.emplace(buffer, length);
 }
 
+// every library next to php8ts.dll but icu's, which only intl needs and weighs tens of megabytes
+void preload_libraries(const std::filesystem::path& php_dir) {
+    std::error_code error;
+    for (const auto& entry : std::filesystem::directory_iterator(php_dir, error)) {
+        const std::wstring name = entry.path().filename().wstring();
+        if (entry.path().extension() != L".dll" || name == L"php8ts.dll" || name.starts_with(L"icu")) {
+            continue;
+        }
+        LoadLibraryExW(entry.path().wstring().c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+    }
+}
+
 // what Mammoth relies on, over whatever php.ini says; errors are printed and logged, so they reach the log either way
 std::string make_ini(const std::filesystem::path& extension_dir) {
     return std::format("display_errors=1\n"
@@ -184,12 +196,16 @@ bool start(const std::filesystem::path& php_dir, const Bindings& bindings) {
         .hook_add = &hook_add,
         .hook_remove = &hook_remove,
         .imgui = bound.imgui,
+        .player = bound.player,
         .ini = ini.c_str(),
         .ini_path = ini_path.c_str(),
     };
     php_thread = std::this_thread::get_id();
-    // the extensions load now, and the libraries they link against sit in php_dir, not next to the game
+    // the extensions load now, and the libraries they link against sit in php_dir, not next to the game. wine
+    // doesn't always search the dll directory for an extension's imports, so they are loaded from there first:
+    // a module already loaded is found by its name
     SetDllDirectoryW(php_dir.wstring().c_str());
+    preload_libraries(php_dir);
     const bool started = mammoth_php_start(&host);
     SetDllDirectoryW(nullptr);
     return started;

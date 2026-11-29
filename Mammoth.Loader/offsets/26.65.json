@@ -99,6 +99,34 @@
             "function": "0x376A370",
             "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC D8",
             "about": "(game mode, const BlockPos&, uint8 face, const Vec3&, bool& destroyed) -> bool: each tick of holding attack; restarts the progress when the block changed"
+        },
+        "Owner": {
+            "field": "0x8",
+            "about": "the player the game mode belongs to"
+        },
+        "StartDestroySlot": {
+            "vtable": "0x8",
+            "about": "(mode, const BlockPos&, uint8 face, bool& destroyed) -> bool"
+        },
+        "ContinueDestroySlot": {
+            "vtable": "0x18",
+            "about": "(mode, const BlockPos&, uint8 face, const Vec3&, bool& destroyed) -> bool"
+        },
+        "StopDestroySlot": {
+            "vtable": "0x20",
+            "about": "(mode): lets go of the block being broken"
+        },
+        "BuildBlockSlot": {
+            "vtable": "0x30",
+            "about": "(mode, const BlockPos&, uint8 face, bool, bool) -> bool"
+        },
+        "UseItemSlot": {
+            "vtable": "0x58",
+            "about": "(mode, ItemStack&) -> bool: right click in the air"
+        },
+        "AttackSlot": {
+            "vtable": "0x78",
+            "about": "(mode, Actor&, const Vec3* hit) -> bool: the left click on an entity, the slot that reaches the server"
         }
     },
     "BlockSource": {
@@ -190,6 +218,121 @@
         "Id": {
             "value": "0x1E",
             "about": "what the client sends to use an item on a block, placing included"
+        }
+    },
+    "Player": {
+        "GameMode": {
+            "field": "0xAC8",
+            "about": "std::unique_ptr<GameMode>, what the player's clicks go through"
+        },
+        "Swing": {
+            "vtable": "0x368",
+            "about": "(player, uint8 source, uint8 flag) -> bool: swings the arm and sends the AnimatePacket"
+        },
+        "SynchedData": {
+            "field": "0x150",
+            "about": "the synched actor data: a vector of items, the name tag at index 4"
+        },
+        "NameItemString": {
+            "field": "0x10",
+            "about": "the std::string inside the name tag's data item"
+        },
+        "SwingSource": {
+            "value": "4",
+            "about": "the source the game swings with for a plain click, with a 0 flag, at most of its own call sites"
+        }
+    },
+    "Components": {
+        "StateVectorSize": {
+            "value": "36"
+        },
+        "ShapeSize": {
+            "value": "32"
+        },
+        "RotationSize": {
+            "value": "16"
+        },
+        "HeadRotationSize": {
+            "value": "8"
+        },
+        "FlagsSize": {
+            "value": "24"
+        },
+        "MoveInputSize": {
+            "value": "100"
+        },
+        "GameTypeSize": {
+            "value": "4"
+        },
+        "AttributesSize": {
+            "value": "80"
+        }
+    },
+    "ActorFlags": {
+        "Sneaking": {
+            "value": "1",
+            "about": "bit in ActorDataFlagComponent"
+        },
+        "Sprinting": {
+            "value": "3",
+            "about": "bit in ActorDataFlagComponent"
+        }
+    },
+    "MoveInput": {
+        "RawState": {
+            "field": "0x10",
+            "about": "uint32 of the keys held this update, in MoveInputComponent"
+        },
+        "SneakBits": {
+            "value": "0x200001"
+        },
+        "SprintBits": {
+            "value": "0x100"
+        },
+        "SneakPressedBits": {
+            "value": "0x800000",
+            "about": "the press edge the game starts sneaking on"
+        }
+    },
+    "Attributes": {
+        "Instances": {
+            "field": "0x18",
+            "about": "AttributesComponent: sorted uint32 ids at +0, their instances from here in the same order"
+        },
+        "Stride": {
+            "value": "0x88",
+            "about": "bytes per AttributeInstance"
+        },
+        "Current": {
+            "field": "0x7C"
+        },
+        "Max": {
+            "field": "0x78"
+        },
+        "Definition": {
+            "field": "0x8",
+            "about": "AttributeInstance: the Attribute it is an instance of"
+        },
+        "Name": {
+            "field": "0x10",
+            "about": "Attribute: std::string of its HashedString name, like minecraft:health; seen live on 1.26.65.1"
+        }
+    },
+    "Inventory": {
+        "PlayerInventory": {
+            "field": "0x5E0"
+        },
+        "SelectedSlot": {
+            "field": "0x10",
+            "about": "int, the hotbar slot in hand"
+        },
+        "Container": {
+            "field": "0xB8",
+            "about": "the inventory's Container"
+        },
+        "GetItem": {
+            "vtable": "0x38",
+            "about": "(container, int slot) -> const ItemStack&"
         }
     }
 }

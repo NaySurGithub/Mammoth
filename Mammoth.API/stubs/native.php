@@ -92,6 +92,15 @@ function set_hook_dispatcher(callable $dispatcher): void {
 }
 
 /**
+ * the local player's state and actions, an op of LocalPlayer's with its arguments flattened
+ *
+ * @param list<int|float|string|bool|null> $arguments
+ * @return list<int|float|string|bool|null>
+ */
+function player(int $op, array $arguments): array {
+}
+
+/**
  * the bytes a DataPacketSendEvent goes out with, or the text a ChatEvent shows or sends, instead
  */
 function replace_buffer(string $buffer): void {

@@ -3,6 +3,7 @@
 #include "game/Image.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
+#include "game/Tick.hpp"
 
 #include <safetyhook.hpp>
 
@@ -75,6 +76,11 @@ bool playing() {
         return false;
     }
     return reinterpret_cast<bool (*)(std::uintptr_t)>(*function)(client);
+}
+
+bool in_world() {
+    // memory reads only: calling into the game from here can hang it
+    return tick::in_world() || session() == Session::Singleplayer;
 }
 
 Session session() {

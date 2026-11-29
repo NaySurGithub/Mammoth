@@ -2,6 +2,7 @@
 
 #include "Log.hpp"
 #include "Paths.hpp"
+#include "api/Player.hpp"
 #include "game/Chat.hpp"
 #include "game/Client.hpp"
 #include "game/Entity.hpp"
@@ -9,9 +10,10 @@
 #include "game/Image.hpp"
 #include "game/Network.hpp"
 #include "game/Offsets.hpp"
+#include "game/Player.hpp"
 #include "game/Tick.hpp"
-#include "link/Link.hpp"
 #include "game/Window.hpp"
+#include "link/Link.hpp"
 #include "php/Runtime.hpp"
 #include "render/ImGuiBridge.hpp"
 #include "render/Overlay.hpp"
@@ -85,18 +87,17 @@ bool works(const game::Image& image, const Needs& needs) {
     return true;
 }
 
-// the player's updates stop while singleplayer is paused, and only the host can pause: hosting means a world is open.
-// memory reads only, calling into the game from here can hang it
 bool in_world() {
-    return game::tick::in_world() || game::client::session() == game::client::Session::Singleplayer;
+    return game::client::in_world();
 }
 
 int session() {
     return static_cast<int>(in_world() ? game::client::session() : game::client::Session::None);
 }
 
+// asks the game, which hangs when asked from a paused world: a paused player isn't playing anyway
 bool playing() {
-    return in_world() && game::client::playing();
+    return game::tick::in_world() && game::client::playing();
 }
 
 const char* game_version() {
@@ -129,6 +130,7 @@ void boot() {
         .hook_add = &unsafe::hooks::add,
         .hook_remove = &unsafe::hooks::remove,
         .imgui = &render::imgui_bridge::run,
+        .player = &api::player::run,
     };
     if (!php::start(paths::php(), bindings)) {
         log::error("PHP failed to start");
@@ -298,15 +300,11 @@ bool on_attack(std::uintptr_t target) {
     const auto id = runtime_id ? static_cast<std::int64_t>(*runtime_id) : std::int64_t{-1};
     return php::dispatch(php::Event::PlayerAttack,
                          {std::string_view(type), id, static_cast<double>(position[0]),
-                          static_cast<double>(position[1]), static_cast<double>(position[2])});
+                          static_cast<double>(position[1]), static_cast<double>(position[2]),
+                          static_cast<std::int64_t>(target)});
 }
 
-// game thread
-void on_update(std::uintptr_t local_player, float* turn) {
-    game::client::remember(local_player);
-    game::game_mode::prepare(local_player);
-    game::chat::flush(local_player);
-
+void raise_turn(float* turn) {
     if (turn == nullptr || (turn[0] == 0.0F && turn[1] == 0.0F) || !php::listening(php::Event::PlayerTurn)) {
         return;
     }
@@ -323,6 +321,16 @@ void on_update(std::uintptr_t local_player, float* turn) {
         turn[0] = 0.0F;
         turn[1] = 0.0F;
     }
+}
+
+// game thread
+void on_update(std::uintptr_t local_player, float* turn) {
+    game::client::remember(local_player);
+    game::game_mode::prepare(local_player);
+    game::chat::flush(local_player);
+    raise_turn(turn);
+    // after the event, so a plugin's own turn isn't cancelled by another plugin's PlayerTurnEvent
+    game::player::update(local_player, turn);
 }
 
 DWORD WINAPI unload(LPVOID) {

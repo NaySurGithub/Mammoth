@@ -59,6 +59,8 @@ struct Bindings {
     void (*hook_remove)(int id);
     const char* (*imgui)(int op, const MammothValue* arguments, std::size_t count, const MammothValue** results,
                          std::size_t* result_count);
+    const char* (*player)(int op, const MammothValue* arguments, std::size_t count, const MammothValue** results,
+                          std::size_t* result_count);
 };
 
 class Argument {

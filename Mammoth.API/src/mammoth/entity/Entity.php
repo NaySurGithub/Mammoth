@@ -15,6 +15,7 @@ final class Entity {
         private readonly string $type,
         private readonly ?int $runtimeId,
         private readonly Vector3 $position,
+        private readonly ?int $address = null,
     ) {
     }
 
@@ -37,5 +38,12 @@ final class Entity {
      */
     public function getPosition(): Vector3 {
         return $this->position;
+    }
+
+    /**
+     * where the game keeps the entity, for LocalPlayer::attack() and mammoth\unsafe; null when it wasn't handed over
+     */
+    public function getAddress(): ?int {
+        return $this->address;
     }
 }
