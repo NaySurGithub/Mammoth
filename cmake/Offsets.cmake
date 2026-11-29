@@ -1,5 +1,4 @@
 # offsets/<version>.json is the source of truth, the header is generated from it
-find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 
 set(MAMMOTH_OFFSETS_FILE "${CMAKE_SOURCE_DIR}/offsets/${MAMMOTH_GAME_VERSION}.json")
 if(NOT EXISTS "${MAMMOTH_OFFSETS_FILE}")

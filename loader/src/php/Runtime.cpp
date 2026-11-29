@@ -3,26 +3,37 @@
 #include "Log.hpp"
 #include "php/Sapi.h"
 
+#include <array>
+#include <atomic>
 #include <format>
-#include <string_view>
-#include <utility>
+#include <string>
+#include <thread>
 
 namespace mammoth::php {
 namespace {
 
+constexpr std::size_t kEventCount = static_cast<std::size_t>(Event::Count);
+// dispatch runs every frame for some events: arguments stay on the stack
+constexpr std::size_t kMaxArguments = 8;
+
 std::string ini;
 std::string pending;
-std::vector<std::string> lines;
+Bindings bound{};
+std::array<std::atomic<bool>, kEventCount> listened{};
+std::atomic<std::thread::id> php_thread{};
 
+// echo and php's displayed errors end up here
 void write(const char* text, std::size_t length) {
     pending.append(text, length);
     std::size_t end = pending.find('\n');
     while (end != std::string::npos) {
-        std::string line = pending.substr(0, end);
+        std::string_view line(pending.data(), end);
         if (!line.empty() && line.back() == '\r') {
-            line.pop_back();
+            line.remove_suffix(1);
         }
-        lines.push_back(std::move(line));
+        if (!line.empty()) {
+            log::info(std::format("php: {}", line));
+        }
         pending.erase(0, end + 1);
         end = pending.find('\n');
     }
@@ -32,8 +43,42 @@ void log_message(const char* message) {
     log::warning(std::format("php: {}", message));
 }
 
+// levels match framework/src/mammoth/log/Logger.php
+void plugin_log(int level, const char* text, std::size_t length) {
+    const std::string_view message(text, length);
+    if (level >= 2) {
+        log::error(message);
+    } else if (level == 1) {
+        log::warning(message);
+    } else {
+        log::info(message);
+    }
+}
+
+void listen(int event, bool listening) {
+    if (event >= 0 && static_cast<std::size_t>(event) < kEventCount) {
+        listened[static_cast<std::size_t>(event)].store(listening, std::memory_order_relaxed);
+    }
+}
+
+void send_message(const char* text, std::size_t length) {
+    bound.send_message(std::string_view(text, length));
+}
+
+bool in_world() {
+    return bound.in_world();
+}
+
+bool grab_cursor() {
+    return bound.grab_cursor();
+}
+
+bool release_cursor() {
+    return bound.release_cursor();
+}
+
 std::string make_ini(const std::filesystem::path& extension_dir) {
-    // errors are printed for the plugin author in game, and logged
+    // errors are printed and logged, so they reach logs/mammoth.log either way
     return std::format("display_errors=1\n"
                        "display_startup_errors=1\n"
                        "html_errors=0\n"
@@ -50,13 +95,21 @@ std::string make_ini(const std::filesystem::path& extension_dir) {
 
 }
 
-bool start(const std::filesystem::path& extension_dir) {
+bool start(const std::filesystem::path& extension_dir, const Bindings& bindings) {
+    bound = bindings;
     ini = make_ini(extension_dir);
     const MammothPhpHost host{
         .write = &write,
         .log = &log_message,
+        .plugin_log = &plugin_log,
+        .listen = &listen,
+        .send_message = &send_message,
+        .in_world = &in_world,
+        .grab_cursor = &grab_cursor,
+        .release_cursor = &release_cursor,
         .ini = ini.c_str(),
     };
+    php_thread = std::this_thread::get_id();
     return mammoth_php_start(&host);
 }
 
@@ -74,8 +127,34 @@ void stop() {
     mammoth_php_stop();
 }
 
-std::vector<std::string> take_lines() {
-    return std::exchange(lines, {});
+bool listening(Event event) {
+    return listened[static_cast<std::size_t>(event)].load(std::memory_order_relaxed);
+}
+
+Argument::Argument(std::int64_t integer) : is_float_(false), integer_(integer) {
+}
+
+Argument::Argument(double number) : is_float_(true), number_(number) {
+}
+
+bool on_php_thread() {
+    return std::this_thread::get_id() == php_thread.load(std::memory_order_relaxed);
+}
+
+bool dispatch(Event event, std::initializer_list<Argument> arguments) {
+    std::array<MammothPhpArgument, kMaxArguments> converted{};
+    std::size_t count = 0;
+    for (const Argument& argument : arguments) {
+        if (count == kMaxArguments) {
+            break;
+        }
+        converted[count++] = MammothPhpArgument{
+            .is_float = argument.is_float_,
+            .integer = argument.integer_,
+            .number = argument.number_,
+        };
+    }
+    return mammoth_php_dispatch(static_cast<int>(event), converted.data(), count);
 }
 
 }

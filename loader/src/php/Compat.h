@@ -1,5 +1,5 @@
 // php's windows headers expect msvc; the c abi is the same for mingw on x64
-// gcc ignores __declspec(thread): php's thread cache is a plain global, fine while php stays on the game thread
+// gcc ignores __declspec(thread): php's thread cache is a plain global, fine while php stays on the window thread
 
 #pragma once
 

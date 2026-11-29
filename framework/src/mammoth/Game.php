@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace mammoth;
+
+use mammoth\event\Cancellable;
+use mammoth\log\Logger;
+use mammoth\native\NativeEvent;
+use mammoth\player\LocalPlayer;
+use mammoth\plugin\PluginManager;
+
+final class Game {
+
+    public const API_VERSION = '1.0.0';
+
+    private static ?Game $instance = null;
+
+    private readonly Logger $logger;
+    private readonly PluginManager $pluginManager;
+    private readonly LocalPlayer $localPlayer;
+
+    private function __construct(private readonly string $home) {
+        $this->logger = new Logger('Mammoth');
+        $this->pluginManager = new PluginManager($this);
+        $this->localPlayer = new LocalPlayer();
+    }
+
+    /**
+     * @internal called once by bootstrap.php
+     */
+    public static function start(string $home): void {
+        if (self::$instance !== null) {
+            return;
+        }
+        $game = new self($home);
+        self::$instance = $game;
+        native\set_dispatcher($game->dispatch(...));
+
+        $plugins = $game->pluginManager->loadPlugins($home . '/plugins');
+        foreach ($plugins as $plugin) {
+            $game->pluginManager->enablePlugin($plugin);
+        }
+        $game->logger->info(sprintf('%d plugin(s) enabled', count($game->pluginManager->getPlugins())));
+    }
+
+    public static function getInstance(): Game {
+        return self::$instance ?? throw new \LogicException('Mammoth has not started');
+    }
+
+    public function getHome(): string {
+        return $this->home;
+    }
+
+    public function getLogger(): Logger {
+        return $this->logger;
+    }
+
+    public function getPluginManager(): PluginManager {
+        return $this->pluginManager;
+    }
+
+    /**
+     * the player is only there while in a world
+     */
+    public function getLocalPlayer(): ?LocalPlayer {
+        return native\in_world() ? $this->localPlayer : null;
+    }
+
+    /**
+     * frees the mouse from the game, like opening a menu does; false before a world was joined
+     */
+    public function releaseCursor(): bool {
+        return native\release_cursor();
+    }
+
+    /**
+     * locks the mouse back into the game; false before a world was joined
+     */
+    public function grabCursor(): bool {
+        return native\grab_cursor();
+    }
+
+    /**
+     * @param list<int|float> $arguments
+     */
+    private function dispatch(int $id, array $arguments): bool {
+        try {
+            $event = NativeEvent::create($id, $arguments);
+            if ($event === null) {
+                return false;
+            }
+            $this->pluginManager->callEvent($event);
+            return $event instanceof Cancellable && $event->isCancelled();
+        } catch (\Throwable $error) {
+            $this->logger->logException($error);
+            return false;
+        }
+    }
+}

@@ -66,7 +66,7 @@ Headers sit next to their sources. There is no public C++ API: plugins are PHP.
    `about` saying what it is, and was verified in the game executable. If you can't verify one, say so.
 2. **Never invent APIs.** Before calling a function or a game object member, confirm it exists with that exact
    signature, in this codebase or in the executable.
-3. **PHP runs on the game thread only.** Its thread cache is a plain global under MinGW (see `php/Compat.h`).
+3. **PHP runs on the game window's thread only.** Its thread cache is a plain global under MinGW (see `php/Compat.h`).
 4. **PHP's headers are only included from C files** built by the `php_bridge` target. C++ goes through `Sapi.h`.
 5. **A fatal PHP error must never cross C++ frames**: every call into PHP sits inside `zend_try`.
 6. **One logical change per branch.** Report unrelated problems you notice instead of fixing them.

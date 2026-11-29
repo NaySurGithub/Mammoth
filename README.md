@@ -74,6 +74,7 @@ class Main extends PluginBase implements Listener {
 ```
 
 Handlers take `@priority` and `@handleCancelled` like in PocketMine-MP. A plugin can be a folder or a `.phar`.
+An event no plugin listens to is never raised, so it costs nothing.
 
 Everything runs on your side: an event is about you or about what the server sends you, `sendMessage()` writes in
 your own chat, and a cancelled action never reaches the server.
@@ -82,10 +83,10 @@ your own chat, and a cancelled action never reaches the server.
 
 | Namespace            | Events                                                             |
 |----------------------|--------------------------------------------------------------------|
-| `mammoth\event\player` | interacting, breaking and placing blocks, attacking, chatting, moving |
+| `mammoth\event\player` | interacting, breaking and placing blocks, attacking, chatting, moving, turning the camera |
 | `mammoth\event\server` | joining and leaving servers, packets sent and received           |
 | `mammoth\event\render` | the HUD, the world, and ImGui windows                             |
-| `mammoth\event\input`  | keys and mouse buttons                                            |
+| `mammoth\event\input`  | keys pressed, held and released, mouse buttons                   |
 | `mammoth\event\game`   | ticks and screen changes                                          |
 
 ## Game versions

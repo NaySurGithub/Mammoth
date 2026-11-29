@@ -1,0 +1,35 @@
+<?php
+
+// signatures of the functions the loader registers, for ides only: never included
+
+namespace mammoth\native;
+
+/**
+ * @param int $level 0 info, 1 warning, 2 error
+ */
+function log(int $level, string $message): void {
+}
+
+/**
+ * the loader only raises an event while something listens to it
+ */
+function listen(int $event, bool $listening): void {
+}
+
+function send_message(string $message): void {
+}
+
+function in_world(): bool {
+}
+
+function grab_cursor(): bool {
+}
+
+function release_cursor(): bool {
+}
+
+/**
+ * @param callable(int, list<int|float>): bool $dispatcher returns whether the event was cancelled
+ */
+function set_dispatcher(callable $dispatcher): void {
+}

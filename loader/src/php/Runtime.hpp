@@ -1,17 +1,54 @@
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
-#include <string>
-#include <vector>
+#include <initializer_list>
+#include <string_view>
 
-// game thread only: php's state is a plain global, see Compat.h
+// window thread only: php's state is a plain global, see Compat.h
 namespace mammoth::php {
 
-bool start(const std::filesystem::path& extension_dir);
+// same ids as framework/src/mammoth/native/NativeEvent.php
+enum class Event : int {
+    KeyPress = 0,
+    KeyHeld = 1,
+    KeyRelease = 2,
+    PlayerTurn = 3,
+    Count,
+};
+
+// what the framework's native functions do in the game
+struct Bindings {
+    void (*send_message)(std::string_view text);
+    bool (*in_world)();
+    bool (*grab_cursor)();
+    bool (*release_cursor)();
+};
+
+class Argument {
+public:
+    Argument(std::int64_t integer);
+    Argument(double number);
+
+private:
+    friend bool dispatch(Event event, std::initializer_list<Argument> arguments);
+
+    bool is_float_;
+    std::int64_t integer_ = 0;
+    double number_ = 0.0;
+};
+
+bool start(const std::filesystem::path& extension_dir, const Bindings& bindings);
 bool execute(const std::filesystem::path& script);
 void stop();
 
-// complete lines printed since the last call
-std::vector<std::string> take_lines();
+// any thread; false while no plugin handles the event, so it is never built
+bool listening(Event event);
+
+// the thread php started on, the only one dispatch may run on
+bool on_php_thread();
+
+// true when a plugin cancelled the event
+bool dispatch(Event event, std::initializer_list<Argument> arguments);
 
 }

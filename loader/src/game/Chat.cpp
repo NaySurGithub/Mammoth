@@ -6,6 +6,10 @@
 #include "game/abi/NonOwnerPointer.hpp"
 #include "game/abi/String.hpp"
 
+#include <deque>
+#include <mutex>
+#include <string>
+
 namespace mammoth::game::chat {
 namespace {
 
@@ -15,7 +19,8 @@ using GetGuiData = void (*)(std::uintptr_t client, abi::NonOwnerPointer<GuiData>
 using DisplayClientMessage = void (*)(GuiData* gui, const abi::String* message,
                                       const abi::EmptyOptionalString* filtered, const abi::String* tts, int type);
 
-}
+std::mutex mutex;
+std::deque<std::string> waiting;
 
 bool show(std::uintptr_t local_player, std::string_view text) {
     const Image& image = Image::current();
@@ -41,6 +46,20 @@ bool show(std::uintptr_t local_player, std::string_view text) {
         reinterpret_cast<DisplayClientMessage>(image.resolve(offsets::GuiData::DisplayClientMessage.rva));
     display(gui.get(), &message, &filtered, &tts, offsets::GuiData::ClientMessageType);
     return true;
+}
+
+}
+
+void queue(std::string_view text) {
+    std::lock_guard lock(mutex);
+    waiting.emplace_back(text);
+}
+
+void flush(std::uintptr_t local_player) {
+    std::lock_guard lock(mutex);
+    while (!waiting.empty() && show(local_player, waiting.front())) {
+        waiting.pop_front();
+    }
 }
 
 }

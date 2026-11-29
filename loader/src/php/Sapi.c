@@ -3,6 +3,7 @@
 #include <php.h>
 #include <SAPI.h>
 #include <php_main.h>
+#include <zend_exceptions.h>
 
 #include <windows.h>
 
@@ -10,6 +11,98 @@ ZEND_TSRMLS_CACHE_DEFINE()
 
 static MammothPhpHost host;
 static bool started = false;
+// a bailout leaves the engine unusable: nothing runs after one
+static bool broken = false;
+static zval dispatcher;
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_log, 0, 2, IS_VOID, 0)
+ZEND_ARG_TYPE_INFO(0, level, IS_LONG, 0)
+ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_listen, 0, 2, IS_VOID, 0)
+ZEND_ARG_TYPE_INFO(0, event, IS_LONG, 0)
+ZEND_ARG_TYPE_INFO(0, listening, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_send_message, 0, 1, IS_VOID, 0)
+ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_in_world, 0, 0, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_cursor, 0, 0, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_set_dispatcher, 0, 1, IS_VOID, 0)
+ZEND_ARG_TYPE_INFO(0, dispatcher, IS_CALLABLE, 0)
+ZEND_END_ARG_INFO()
+
+static ZEND_FUNCTION(mammoth_log) {
+    zend_long level = 0;
+    char* message = NULL;
+    size_t length = 0;
+    ZEND_PARSE_PARAMETERS_START(2, 2)
+    Z_PARAM_LONG(level)
+    Z_PARAM_STRING(message, length)
+    ZEND_PARSE_PARAMETERS_END();
+    host.plugin_log((int)level, message, length);
+}
+
+static ZEND_FUNCTION(mammoth_listen) {
+    zend_long event = 0;
+    bool listening = false;
+    ZEND_PARSE_PARAMETERS_START(2, 2)
+    Z_PARAM_LONG(event)
+    Z_PARAM_BOOL(listening)
+    ZEND_PARSE_PARAMETERS_END();
+    host.listen((int)event, listening);
+}
+
+static ZEND_FUNCTION(mammoth_send_message) {
+    char* message = NULL;
+    size_t length = 0;
+    ZEND_PARSE_PARAMETERS_START(1, 1)
+    Z_PARAM_STRING(message, length)
+    ZEND_PARSE_PARAMETERS_END();
+    host.send_message(message, length);
+}
+
+static ZEND_FUNCTION(mammoth_in_world) {
+    ZEND_PARSE_PARAMETERS_NONE();
+    RETURN_BOOL(host.in_world());
+}
+
+static ZEND_FUNCTION(mammoth_grab_cursor) {
+    ZEND_PARSE_PARAMETERS_NONE();
+    RETURN_BOOL(host.grab_cursor());
+}
+
+static ZEND_FUNCTION(mammoth_release_cursor) {
+    ZEND_PARSE_PARAMETERS_NONE();
+    RETURN_BOOL(host.release_cursor());
+}
+
+static ZEND_FUNCTION(mammoth_set_dispatcher) {
+    zend_fcall_info call;
+    zend_fcall_info_cache cache;
+    ZEND_PARSE_PARAMETERS_START(1, 1)
+    Z_PARAM_FUNC(call, cache)
+    ZEND_PARSE_PARAMETERS_END();
+    zval_ptr_dtor(&dispatcher);
+    ZVAL_COPY(&dispatcher, &call.function_name);
+}
+
+static const zend_function_entry native_functions[] = {
+    ZEND_NS_NAMED_FE("mammoth\\native", log, ZEND_FN(mammoth_log),
+                     arginfo_log) ZEND_NS_NAMED_FE("mammoth\\native", listen, ZEND_FN(mammoth_listen), arginfo_listen)
+        ZEND_NS_NAMED_FE("mammoth\\native", send_message, ZEND_FN(mammoth_send_message), arginfo_send_message)
+            ZEND_NS_NAMED_FE("mammoth\\native", in_world, ZEND_FN(mammoth_in_world), arginfo_in_world)
+                ZEND_NS_NAMED_FE("mammoth\\native", grab_cursor, ZEND_FN(mammoth_grab_cursor), arginfo_cursor)
+                    ZEND_NS_NAMED_FE("mammoth\\native", release_cursor, ZEND_FN(mammoth_release_cursor), arginfo_cursor)
+                        ZEND_NS_NAMED_FE("mammoth\\native", set_dispatcher, ZEND_FN(mammoth_set_dispatcher),
+                                         arginfo_set_dispatcher) ZEND_FE_END};
 
 static size_t write_output(const char* text, size_t length) {
     host.write(text, length);
@@ -82,6 +175,7 @@ bool mammoth_php_start(const MammothPhpHost* new_host) {
     module.ini_entries = host.ini;
     module.php_ini_ignore = 1;
     module.phpinfo_as_text = 1;
+    module.additional_functions = native_functions;
 
     if (module.startup(&module) == FAILURE) {
         sapi_shutdown();
@@ -97,12 +191,13 @@ bool mammoth_php_start(const MammothPhpHost* new_host) {
     }
     SG(headers_sent) = 1;
     SG(request_info).no_headers = 1;
+    ZVAL_UNDEF(&dispatcher);
     started = true;
     return true;
 }
 
 bool mammoth_php_execute(const char* path) {
-    if (!started) {
+    if (!started || broken) {
         return false;
     }
     // fatal errors longjmp: zend_try here keeps them away from c++ frames
@@ -116,10 +211,48 @@ bool mammoth_php_execute(const char* path) {
     }
     zend_catch {
         completed = false;
+        broken = true;
     }
     zend_end_try();
     zend_destroy_file_handle(&file);
     return completed && EG(exit_status) == 0;
+}
+
+bool mammoth_php_dispatch(int event, const MammothPhpArgument* arguments, size_t count) {
+    if (!started || broken || Z_TYPE(dispatcher) == IS_UNDEF) {
+        return false;
+    }
+    volatile bool cancelled = false;
+    zend_try {
+        zval parameters[2];
+        zval result;
+        ZVAL_LONG(&parameters[0], event);
+        array_init_size(&parameters[1], (uint32_t)count);
+        for (size_t index = 0; index < count; ++index) {
+            if (arguments[index].is_float) {
+                add_next_index_double(&parameters[1], arguments[index].number);
+            } else {
+                add_next_index_long(&parameters[1], arguments[index].integer);
+            }
+        }
+        ZVAL_UNDEF(&result);
+        if (call_user_function(NULL, NULL, &dispatcher, &result, 2, parameters) == SUCCESS) {
+            cancelled = zend_is_true(&result);
+        }
+        // the framework catches everything, this is only a safety net
+        if (EG(exception) != NULL) {
+            host.log("an exception escaped the event dispatcher");
+            zend_clear_exception();
+        }
+        zval_ptr_dtor(&result);
+        zval_ptr_dtor(&parameters[1]);
+    }
+    zend_catch {
+        broken = true;
+        host.log("a fatal error stopped php, events are no longer dispatched");
+    }
+    zend_end_try();
+    return cancelled;
 }
 
 void mammoth_php_stop(void) {
@@ -127,6 +260,8 @@ void mammoth_php_stop(void) {
         return;
     }
     started = false;
+    zval_ptr_dtor(&dispatcher);
+    ZVAL_UNDEF(&dispatcher);
     php_request_shutdown(NULL);
     php_module_shutdown();
     sapi_shutdown();

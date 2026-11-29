@@ -1,0 +1,6 @@
+name: CameraLock
+main: example\cameralock\Main
+version: 1.0.0
+api: 1.0.0
+author: Mammoth
+description: L locks the camera, M frees the mouse from the game.

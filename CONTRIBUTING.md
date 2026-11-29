@@ -103,7 +103,7 @@ Never commit a game executable. `Binaries/` is ignored except for its `offsets/`
 - **No unrelated churn**: no drive-by reformatting, include reordering or refactors outside your scope.
 - **Every address comes from `offsets/`.** No RVA, field offset or vtable slot is written in the C++ code.
 - **Verify what you hook.** Explain in the pull request how you found each new offset and in which build.
-- **Thread ownership.** PHP only runs on the game thread. Other threads hand it work through queues.
+- **Thread ownership.** PHP only runs on the game window's thread. Other threads hand it work through queues.
 - **The game never crashes because of Mammoth.** Validate pointers at unsafe boundaries, and let a failing
   plugin take down only itself.
 - **No dead code** and no leftover debug logging.

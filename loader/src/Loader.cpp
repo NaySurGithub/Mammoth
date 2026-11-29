@@ -3,24 +3,21 @@
 #include "Log.hpp"
 #include "Paths.hpp"
 #include "game/Chat.hpp"
+#include "game/Client.hpp"
 #include "game/Image.hpp"
 #include "game/Offsets.hpp"
 #include "game/Tick.hpp"
+#include "game/Window.hpp"
 #include "php/Runtime.hpp"
 
 #include <windows.h>
 
-#include <deque>
 #include <format>
 #include <string>
 #include <vector>
 
 namespace mammoth::loader {
 namespace {
-
-bool booted = false;
-// the chat only exists once the hud is up
-std::deque<std::string> waiting;
 
 void tell(const std::string& text) {
     const int length = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
@@ -29,11 +26,16 @@ void tell(const std::string& text) {
     MessageBoxW(nullptr, wide.c_str(), L"Mammoth", MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
 }
 
-// php starts on the game thread, the only one it ever runs on
+// window thread: php starts here and never runs anywhere else
 void boot() {
-    if (!php::start(paths::php() / "ext")) {
+    const php::Bindings bindings{
+        .send_message = &game::chat::queue,
+        .in_world = &game::tick::in_world,
+        .grab_cursor = &game::client::grab_cursor,
+        .release_cursor = &game::client::release_cursor,
+    };
+    if (!php::start(paths::php() / "ext", bindings)) {
         log::error("PHP failed to start");
-        waiting.emplace_back("§cMammoth: PHP failed to start, see logs/mammoth.log");
         return;
     }
     log::info("PHP started");
@@ -43,17 +45,37 @@ void boot() {
     }
 }
 
-void on_tick(std::uintptr_t local_player) {
-    if (!booted) {
-        booted = true;
-        boot();
+bool on_key(const game::window::Key& key) {
+    using game::window::KeyAction;
+    const php::Event event = key.action == KeyAction::Press ? php::Event::KeyPress
+        : key.action == KeyAction::Held                     ? php::Event::KeyHeld
+                                                            : php::Event::KeyRelease;
+    if (!php::listening(event)) {
+        return false;
     }
-    for (std::string& line : php::take_lines()) {
-        log::info(std::format("php: {}", line));
-        waiting.push_back(std::move(line));
+    return php::dispatch(event, {static_cast<std::int64_t>(key.code)});
+}
+
+// game thread
+void on_update(std::uintptr_t local_player, float* turn) {
+    game::client::remember(local_player);
+    game::chat::flush(local_player);
+
+    if (turn == nullptr || (turn[0] == 0.0F && turn[1] == 0.0F) || !php::listening(php::Event::PlayerTurn)) {
+        return;
     }
-    while (!waiting.empty() && game::chat::show(local_player, waiting.front())) {
-        waiting.pop_front();
+    // php lives on the window thread; if the game ever updates elsewhere, the event stays off instead of racing
+    if (!php::on_php_thread()) {
+        static bool warned = false;
+        if (!warned) {
+            warned = true;
+            log::error("the game updates off the window thread, PlayerTurnEvent can't be raised");
+        }
+        return;
+    }
+    if (php::dispatch(php::Event::PlayerTurn, {static_cast<double>(turn[0]), static_cast<double>(turn[1])})) {
+        turn[0] = 0.0F;
+        turn[1] = 0.0F;
     }
 }
 
@@ -88,12 +110,14 @@ void start(void* module) {
         return;
     }
 
-    game::tick::listen(&on_tick);
+    game::tick::listen(&on_update);
     if (!game::tick::install()) {
-        log::error("couldn't hook the game thread");
+        log::error("couldn't hook the local player's update");
         return;
     }
-    log::info("waiting for a world to start PHP");
+    if (!game::window::install(&boot, &on_key)) {
+        log::error("couldn't find the game's window");
+    }
 }
 
 }

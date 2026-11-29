@@ -1,4 +1,4 @@
-# official php for windows: thread safe x64 runtime, and the devel pack for headers and php8ts.lib
+# official php for windows: thread safe x64 runtime, and the devel pack for its headers
 # windows.php.net moves a release to archives/ once the next one is out
 include(FetchContent)
 
@@ -23,6 +23,22 @@ FetchContent_Declare(php_devel
 )
 FetchContent_MakeAvailable(php_runtime php_devel)
 
+# php8ts.lib only knows its __vectorcall exports by their decorated names, see tools/php/imports.py
+find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+find_program(MAMMOTH_DLLTOOL NAMES x86_64-w64-mingw32-dlltool dlltool REQUIRED)
+set(php_imports_dir "${CMAKE_BINARY_DIR}/php")
+file(MAKE_DIRECTORY "${php_imports_dir}")
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/php/imports.py"
+        "${php_runtime_SOURCE_DIR}/php8ts.dll" "${php_imports_dir}/php8ts.def"
+    COMMAND_ERROR_IS_FATAL ANY
+)
+execute_process(
+    COMMAND "${MAMMOTH_DLLTOOL}" --input-def "${php_imports_dir}/php8ts.def"
+        --output-lib "${php_imports_dir}/libphp8ts.a"
+    COMMAND_ERROR_IS_FATAL ANY
+)
+
 add_library(php INTERFACE)
 target_include_directories(php SYSTEM INTERFACE
     "${php_devel_SOURCE_DIR}/include"
@@ -32,7 +48,7 @@ target_include_directories(php SYSTEM INTERFACE
     "${php_devel_SOURCE_DIR}/include/ext"
 )
 target_compile_definitions(php INTERFACE ZEND_WIN32 PHP_WIN32 WIN32 _WINDOWS ZTS=1 ZEND_DEBUG=0)
-target_link_libraries(php INTERFACE "${php_devel_SOURCE_DIR}/lib/php8ts.lib")
+target_link_libraries(php INTERFACE "${php_imports_dir}/libphp8ts.a")
 
 set(MAMMOTH_PHP_RUNTIME_FILES
     "${php_runtime_SOURCE_DIR}/php8ts.dll"

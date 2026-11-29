@@ -1,0 +1,6 @@
+name: KeyInfo
+main: example\keyinfo\Main
+version: 1.0.0
+api: 1.0.0
+author: Mammoth
+description: Shows every key you press in your chat.

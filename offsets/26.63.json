@@ -4,7 +4,7 @@
         "ApplyTurnDelta": {
             "function": "0x6DA5530",
             "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC E0 00 00",
-            "about": "runs on the game thread for every client update while in a world, rcx is the local player"
+            "about": "runs on the game thread for every client update while in a world: rcx is the local player, rdx its {pitch, yaw} turn in degrees"
         },
         "Client": {
             "field": "0xD98",
@@ -15,6 +15,14 @@
         "GetGuiData": {
             "vtable": "0x6C0",
             "about": "(client, NonOwnerPointer<GuiData>* out); same slot as 26.60, where the TextPacket chat path calls it"
+        },
+        "GrabCursor": {
+            "vtable": "0x990",
+            "about": "(client): locks the mouse into the game like when you leave a menu"
+        },
+        "ReleaseCursor": {
+            "vtable": "0x998",
+            "about": "(client): frees the mouse like when a menu opens"
         }
     },
     "GuiData": {
