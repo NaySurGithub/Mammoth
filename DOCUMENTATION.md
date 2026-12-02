@@ -162,6 +162,11 @@ entity doesn't have, like an item's health, is null.
 
 `attack()` swings your arm first, like a click does: the game's hit itself doesn't.
 
+> [!WARNING]
+> Acting for you, changing your reach, hitboxes or the game's speed, and sending raw packets are what servers'
+> anti-cheats look for. On a server you don't own, they can get your account banned. Keep them to singleplayer, your
+> own servers or servers whose rules allow them.
+
 | More | Methods |
 |---|---|
 | Inventory | `getInventory()`, `getHeldItem()`, each an `Item` with its name, count, meta and durability |

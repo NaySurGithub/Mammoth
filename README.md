@@ -18,6 +18,12 @@
 Mammoth loads PHP plugins into the Minecraft: Bedrock Edition client, in the format you know from PocketMine-MP: a
 `plugin.yml`, a main class and listeners for events.
 
+> [!WARNING]
+> **Mammoth can get you banned.** Plugins can change your reach, hitboxes, the game's speed and brightness, aim and
+> attack for you, and send raw packets. Most servers call that cheating and their anti-cheat looks for it: on a
+> server you don't own, your account can be banned, and Mammoth does nothing to hide it. Use these features in
+> singleplayer, on your own servers or where the rules allow them. What your plugins do is on you.
+
 ## Getting started
 
 Download the Mammoth app from the [releases](https://github.com/NaySurGithub/Mammoth/releases), start Minecraft and
