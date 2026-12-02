@@ -21,6 +21,15 @@ if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Mammoth builds for Windows x64, configure with -DCMAKE_TOOLCHAIN_FILE=Mammoth.Tools/cmake/mingw-x64.cmake, or run build.sh")
 endif()
 
+# PHP and SafetyHook include some Windows headers with capitals, mingw names them in lowercase: only a case
+# insensitive disk finds them. These forward to mingw's; include_next skips the forwarder itself on any disk
+set(MAMMOTH_CASE_DIR "${CMAKE_BINARY_DIR}/case")
+foreach(header IN ITEMS Windows.h Winsock2.h Ws2tcpip.h IPHlpApi.h)
+    string(TOLOWER "${header}" lowercase)
+    file(CONFIGURE OUTPUT "${MAMMOTH_CASE_DIR}/${header}" CONTENT "#include_next <${lowercase}>\n")
+endforeach()
+include_directories(SYSTEM "${MAMMOTH_CASE_DIR}")
+
 # dist/ is laid out the way players install it
 set(MAMMOTH_DIST_DIR "${CMAKE_BINARY_DIR}/dist")
 
