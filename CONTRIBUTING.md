@@ -62,6 +62,15 @@ issue first so the approach can be agreed on before you write the code.
    The first configure downloads PHP and SafetyHook, so it needs network access. Everything that ships is
    assembled in `build/dist/`.
 
+   After a change to `Mammoth.API`, run its tests too, with PHP 8.4 and [Composer](https://getcomposer.org):
+
+   ```
+   composer install
+   vendor/bin/phpunit
+   ```
+
+   They fake the loader's functions, so they need no game. Add a test with the code it covers.
+
 5. **Load your build into the game and test your change** before opening a pull request. On macOS,
    `Mammoth.Tools/wine/launch.sh` runs the launcher in the game's Wine prefix, and
    `Mammoth.Tools/wine/launch.sh --uninject` takes Mammoth out again, so the game never needs a restart. The app

@@ -38,7 +38,10 @@ add_custom_target(dist ALL
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MAMMOTH_PHP_RUNTIME_FILES} "${MAMMOTH_DIST_DIR}/php"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${MAMMOTH_PHP_EXTENSIONS_DIR}" "${MAMMOTH_DIST_DIR}/php/ext"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Mammoth.Loader/php.ini" "${MAMMOTH_DIST_DIR}/php"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/Mammoth.API" "${MAMMOTH_DIST_DIR}/api"
+    # the API without its tests
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/Mammoth.API/src" "${MAMMOTH_DIST_DIR}/api/src"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/Mammoth.API/stubs" "${MAMMOTH_DIST_DIR}/api/stubs"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Mammoth.API/bootstrap.php" "${MAMMOTH_DIST_DIR}/api"
     DEPENDS loader launcher app
     COMMENT "Assembling ${MAMMOTH_DIST_DIR}"
     VERBATIM

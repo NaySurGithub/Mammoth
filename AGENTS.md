@@ -35,6 +35,7 @@ the game, hooks its functions and embeds the PHP interpreter; plugins use the Po
 | Task                | Command                                                         |
 |---------------------|-----------------------------------------------------------------|
 | Build               | `./build.sh`                                                    |
+| Test the PHP API    | `composer install`, then `vendor/bin/phpunit`                   |
 | Load into the game  | `Mammoth.Tools/wine/launch.sh` on macOS, `build/dist/MammothLauncher.exe` on Windows |
 | Take it out again   | the same with `--uninject`                                      |
 | Run the app on a build | `MAMMOTH_HOME=build/dist build/macos/Mammoth.App/Mammoth.app/Contents/MacOS/Mammoth` |
@@ -65,6 +66,7 @@ Mammoth.App/                    the desktop app, Dear ImGui on GLFW and OpenGL, 
   src/platform/                 what differs per OS, one file in macos/ and one in windows/
 Mammoth.Libraries/              vendored Dear ImGui, stb_image, Inter
 Mammoth.API/                    PHP API, shipped as source
+  tests/                        PHPUnit tests; tests/native.php fakes the loader's functions
 Mammoth.Examples/               example plugins
 Mammoth.Tools/                  toolchain, offsets and php import tools, wine scripts
 ```

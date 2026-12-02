@@ -1,0 +1,4 @@
+name: FutureApi
+main: fixture\futureapi\Main
+version: 1.0.0
+api: 1.1.0

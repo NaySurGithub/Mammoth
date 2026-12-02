@@ -11,5 +11,16 @@
         "psr-4": {
             "mammoth\\": "Mammoth.API/src/mammoth/"
         }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "mammoth\\tests\\": "Mammoth.API/tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
     }
 }

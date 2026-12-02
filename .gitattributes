@@ -7,3 +7,5 @@
 /build.sh export-ignore
 /CMakeLists.txt export-ignore
 /.clang-format export-ignore
+/Mammoth.API/tests export-ignore
+/phpunit.xml.dist export-ignore

@@ -10,9 +10,27 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    # the PHP API's tests, with the loader's functions faked: no game needed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+
+      - name: Install PHPUnit
+        run: composer install --no-interaction --no-progress
+
+      - name: Test
+        run: vendor/bin/phpunit
+
   build:
     # one runner builds everything, like build.sh does on a Mac: mingw for the game, clang for the app
     runs-on: macos-15
+    needs: test
     steps:
       - uses: actions/checkout@v4
 

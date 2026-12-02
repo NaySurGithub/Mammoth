@@ -1,0 +1,4 @@
+name: Base
+main: fixture\base\Main
+version: 1.0.0
+api: 1.0.0

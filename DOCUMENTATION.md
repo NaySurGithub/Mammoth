@@ -268,6 +268,8 @@ On macOS, Homebrew's `mingw-w64` cross-compiles the Windows build.
 ./build.sh
 ```
 
+`composer install` then `vendor/bin/phpunit` runs the PHP API's tests, without the game.
+
 Everything that goes in the game, and the Windows app, lands in `build/dist`. On macOS, the native app is built
 into `build/macos` with `build/dist` inside it. Set `MAMMOTH_HOME` to `build/dist` to run a build without installing it.
 
