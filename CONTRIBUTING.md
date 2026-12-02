@@ -51,6 +51,7 @@ issue first so the approach can be agreed on before you write the code.
    |----------|----------------------------------------------------------------------------------|
    | Windows  | [MSYS2](https://www.msys2.org) UCRT64 with `gcc`, `cmake` and `python`           |
    | macOS    | Homebrew `mingw-w64`, `cmake` and `python`, and the game running through Wine    |
+   | Linux    | `mingw64-gcc-c++` and `mingw64-winpthreads-static` (Fedora), `cmake` and `python`: the Windows side only |
 
 3. Branch off `main` and open the pull request against it.
 4. Build:
