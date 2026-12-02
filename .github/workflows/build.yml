@@ -1,10 +1,12 @@
 name: Build
 
+# the tests run on every push; the builds only for pull requests, tags and by hand, macOS minutes cost the most
 on:
   push:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -27,37 +29,80 @@ jobs:
       - name: Test
         run: vendor/bin/phpunit
 
-  build:
-    # one runner builds everything, like build.sh does on a Mac: mingw for the game, clang for the app
-    runs-on: macos-15
+  windows:
+    # what goes in the game and the Windows app, cross-compiled with Fedora's mingw, whose GCC is recent enough for C++23
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/')
     needs: test
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install the toolchain
+        run: dnf install -y --setopt=install_weak_deps=False git cmake make python3 zip mingw64-gcc-c++ mingw64-winpthreads-static
+
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_TOOLCHAIN_FILE=Mammoth.Tools/cmake/mingw-x64.cmake
+          cmake --build build -j "$(nproc)"
+
+      # the macOS app ships this dist as it is, before the examples go in
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime
+          path: build/dist
+
+      - name: Package
+        run: |
+          mkdir -p packages build/dist/plugins
+          # the dist folder as players install it, the example plugins next to it
+          cp -R Mammoth.Examples build/dist/examples
+          (cd build/dist && zip -qr ../../packages/Mammoth-Windows.zip .)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mammoth-Windows
+          path: packages/Mammoth-Windows.zip
+
+  macos:
+    # only the app is native, the Windows build's dist goes inside it
+    needs: windows
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install the toolchain
-        run: brew install mingw-w64
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime
+          path: build/dist
 
       - name: Build
-        run: ./build.sh
+        run: |
+          cmake -B build/macos -DMAMMOTH_RUNTIME="$PWD/build/dist"
+          cmake --build build/macos -j "$(sysctl -n hw.ncpu)"
 
       - name: Package
         run: |
           mkdir -p packages
-          # Windows: the dist folder as players install it, the example plugins next to it
-          rm -rf build/dist/logs build/dist/plugin_data
-          mkdir -p build/dist/plugins
-          cp -R Mammoth.Examples build/dist/examples
-          (cd build/dist && zip -qr ../../packages/Mammoth-Windows.zip .)
-          # macOS: the app, the Windows runtime inside it
           ditto -c -k --keepParent build/macos/Mammoth.App/Mammoth.app packages/Mammoth-macOS.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Mammoth
-          path: packages/*
+          name: Mammoth-macOS
+          path: packages/Mammoth-macOS.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Mammoth-*
+          path: packages
+          merge-multiple: true
 
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" packages/* --title "Mammoth ${GITHUB_REF_NAME#v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --title "Mammoth ${GITHUB_REF_NAME#v}" --generate-notes
