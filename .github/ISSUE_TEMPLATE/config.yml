@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/NaySurGithub/Mammoth/blob/main/DOCUMENTATION.md
+    about: Events, the player API, ImGui, game versions and building Mammoth.

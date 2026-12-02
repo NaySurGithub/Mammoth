@@ -1,0 +1,26 @@
+name: Feature request
+description: A new event, a new part of the API, or a change to the app
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For anything large or architectural, agree on the approach here before writing the code.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The plugin or the use you have in mind, not only the API you picture.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How it could look
+      description: The event, method or setting, with a short example of a plugin using it.
+      render: php
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today
+      description: A workaround, mammoth\unsafe code, or nothing.
