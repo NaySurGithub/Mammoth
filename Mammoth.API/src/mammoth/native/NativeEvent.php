@@ -44,6 +44,8 @@ final class NativeEvent {
     public const BLOCK_BREAK = 11;
     public const PLAYER_ATTACK = 12;
     public const BLOCK_PLACE = 13;
+    public const RESOURCE_PACK_PACKET = 18;
+
     // the schedulers' heartbeat, 20 a second; not an event plugins see
     public const TICK = 14;
     public const RENDER = 15;

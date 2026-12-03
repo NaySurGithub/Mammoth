@@ -15,6 +15,8 @@ namespace mammoth::php {
 
 // same ids as Mammoth.API/src/mammoth/native/NativeEvent.php
 enum class Event : int {
+    ResourcePackPacket = 18,
+
     KeyPress = 0,
     KeyHeld = 1,
     KeyRelease = 2,

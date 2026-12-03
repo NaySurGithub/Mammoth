@@ -16,6 +16,7 @@ use mammoth\native\NativeEvent;
 use mammoth\player\LocalPlayer;
 use mammoth\plugin\Plugin;
 use mammoth\plugin\PluginManager;
+use mammoth\resourcepack\ResourcePackTracker;
 use mammoth\scheduler\TaskScheduler;
 use mammoth\unsafe\Hook;
 
@@ -46,6 +47,7 @@ final class Game {
     private readonly LocalPlayer $localPlayer;
     private readonly AppLink $appLink;
     private readonly Watcher $watcher;
+    private readonly ResourcePackTracker $resourcePacks;
 
     private function __construct(private readonly string $home) {
         $this->logger = new Logger('Mammoth');
@@ -54,6 +56,7 @@ final class Game {
         $this->localPlayer = new LocalPlayer();
         $this->appLink = new AppLink($this);
         $this->watcher = new Watcher($this);
+        $this->resourcePacks = new ResourcePackTracker($this->pluginManager);
     }
 
     /**
@@ -113,6 +116,11 @@ final class Game {
 
     public function getCommandMap(): CommandMap {
         return $this->commandMap;
+    }
+
+    /** @internal */
+    public function wantsResourcePackEvents(): bool {
+        return isset($this->resourcePacks) && $this->resourcePacks->interested();
     }
 
     /**
@@ -319,6 +327,10 @@ final class Game {
         try {
             if ($id === NativeEvent::APP_COMMAND) {
                 native\replace_buffer($this->appLink->answer($arguments[0]));
+                return false;
+            }
+            if ($id === NativeEvent::RESOURCE_PACK_PACKET) {
+                $this->resourcePacks->receive($arguments[0], $arguments[1]);
                 return false;
             }
             if ($id === NativeEvent::TICK) {

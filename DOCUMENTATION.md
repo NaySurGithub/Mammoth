@@ -329,6 +329,34 @@ on change in the app to do this after source files settle. When updating
 the loader binary itself, use the launcher's `--reload` option.
 
 
+## Resource pack events
+
+Register handlers for the events in `mammoth\event\resourcepack` before
+connecting. `ResourcePacksOfferedEvent` lists the advertised packs before the
+client chooses how to obtain them. Each offer has its UUID, version, size,
+content key supplied by the server, and CDN URL when present.
+`ResourcePackStackEvent` gives the stack order, versions and
+subpack names, including packs already in the game cache.
+`ResourcePackDownloadStartEvent` describes a network download. The download's
+`ResourcePackInfo::offer` links to the matching announcement when available.
+`ResourcePackChunkEvent` carries a binary chunk at its advertised offset.
+
+`ResourcePackDownloadCompleteEvent` carries an assembled download after all
+parts and the advertised SHA-256 match. The archive exists for as long
+as a plugin retains it. `ResourcePackDownloadFailedEvent` reports interrupted
+or invalid transfers. Call `openStream()` to process the bytes or
+`saveTo()` to copy them to the plugin's data folder. `entries()` lists ZIP paths and `readEntry()` opens a ZIP
+entry and can use a ZIP password the plugin already has. The chunk data
+comes from Bedrock after transport processing. Pack files retain their
+original contents and any pack-specific protection. On a Bedrock archive,
+`openContents()->readEntry($path)` uses the matched offer's content key to read
+the individual files. Pass a pack-root prefix if the ZIP contains a wrapper
+directory. A plugin handling a CDN URL can use `ResourcePackContents::fromReader()`
+with its own file reader and the offer's key. Already expanded downloads can be
+looked up by exact UUID and version with `CachedResourcePack::find()`. The
+returned pack provides raw streams with `openEntry()` and decoded files with
+`openContents($offer->contentKey)`.
+
 ## Building
 
 You need CMake 3.24+, a MinGW-w64 toolchain with C++23, Python 3 and `uv`. The build downloads PHP 8.4 ZTS x64.
