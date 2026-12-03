@@ -34,6 +34,10 @@ final class RegionRecording {
         }
     }
 
+    public function playback(): RegionPlayback {
+        return new RegionPlayback($this->initial, $this->frames);
+    }
+
     public function encode(): string {
         return json_encode([
             'version' => 1,
