@@ -310,6 +310,7 @@ final class PluginManager {
             native\listen($id, $listening);
         }
         // the watched events ride on the tick
+        native\listen(NativeEvent::RESOURCE_PACK_PACKET, $this->game->wantsResourcePackEvents());
         $this->game->refreshTicking();
     }
 

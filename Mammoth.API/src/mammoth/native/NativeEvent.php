@@ -48,6 +48,7 @@ final class NativeEvent {
     public const RENDER = 15;
     // a request from the desktop app; not an event plugins see
     public const APP_COMMAND = 16;
+    public const RESOURCE_PACK_PACKET = 18;
 
     public const CLASSES = [
         self::KEY_PRESS => KeyPressEvent::class,

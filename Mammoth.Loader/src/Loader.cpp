@@ -69,6 +69,8 @@ const std::vector<EventNeeds>& event_needs() {
          {"BlockBreakEvent", {&table.GameMode.StartDestroyBlock, &table.GameMode.ContinueDestroyBlock}}},
         {php::Event::PlayerAttack, {"PlayerAttackEvent", {&table.GameMode.Attack}}},
         {php::Event::BlockPlace, {"BlockPlaceEvent", {&table.GameMode.BuildBlock}}},
+        {php::Event::ResourcePackPacket,
+         {"resource pack events", {&table.NetworkSystem.ReceiveBuffer, &table.NetworkSystem.DispatchCheck}}},
     };
     return all;
 }
@@ -181,10 +183,18 @@ bool on_send(const game::network::Packet& packet, std::optional<std::string>& re
 }
 
 bool on_receive(const game::network::Packet& packet) {
-    if (!php::listening(php::Event::DataPacketReceive) || !php::on_php_thread()) {
+    if (!php::on_php_thread()) {
         return false;
     }
-    return php::dispatch(php::Event::DataPacketReceive, {static_cast<std::int64_t>(packet.id), packet.buffer});
+    const auto id = static_cast<std::int64_t>(packet.id);
+    if (php::listening(php::Event::DataPacketReceive) &&
+        php::dispatch(php::Event::DataPacketReceive, {id, packet.buffer})) {
+        return true;
+    }
+    if (php::listening(php::Event::ResourcePackPacket) && (id == 5 || id == 6 || id == 7 || id == 82 || id == 83)) {
+        php::dispatch(php::Event::ResourcePackPacket, {id, packet.buffer});
+    }
+    return false;
 }
 
 // window thread: what the overlay sees before the game
