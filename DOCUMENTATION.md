@@ -117,6 +117,7 @@ your own chat, and a cancelled action never reaches the server.
 | `mammoth\event\server` | `DataPacketSendEvent`, `DataPacketReceiveEvent` |
 | `mammoth\event\render` | `RenderEvent`, where ImGui is drawn |
 | `mammoth\event\entity` | `EntitySpawnEvent`, `EntityDespawnEvent`, as entities come and go around you |
+| `mammoth\event\world` | `ChunkLoadEvent`, `ChunkUnloadEvent` |
 | `mammoth\event\game` | `ScreenChangeEvent`, a screen opening over the world, closing or giving way to another, by name |
 
 `PlayerHurtEvent`, `PlayerDeathEvent`, `ServerJoinEvent` and `ServerQuitEvent` sit with the player and server ones.
@@ -192,6 +193,12 @@ version: it works once you typed one line yourself on that server. The time come
 `BlockChangedEvent` observes successful writes through the client's block source, including remote
 updates that use that path. It arrives on Mammoth's next tick and cannot be cancelled. Snapshots can
 also discover changes from newly available chunks or bulk updates by sampling.
+
+A chunk event carries its dimension and chunk X/Z through `getChunk()`.
+The watcher checks the client's chunk table around the player in bounded batches.
+Initial chunks are reported as they are found. Events can arrive several ticks
+after the client's chunk table changes. Use `World::isChunkLoaded($x, $z)`
+for a direct check at particular chunk coordinates.
 
 Pass a `BlockRegion` (inclusive bounds) and your plugin to `World::watchRegion()` while in a world.
 The callback gets a `RegionSnapshot` and the changed cell names indexed in region order (X changes fastest,

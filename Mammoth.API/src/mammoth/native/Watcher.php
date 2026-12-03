@@ -13,6 +13,8 @@ use mammoth\event\player\PlayerDeathEvent;
 use mammoth\event\player\PlayerHurtEvent;
 use mammoth\event\server\ServerJoinEvent;
 use mammoth\event\server\ServerQuitEvent;
+use mammoth\event\world\ChunkLoadEvent;
+use mammoth\event\world\ChunkUnloadEvent;
 use mammoth\Game;
 use mammoth\Session;
 
@@ -30,6 +32,8 @@ final class Watcher {
         ServerJoinEvent::class,
         ServerQuitEvent::class,
         ScreenChangeEvent::class,
+        ChunkLoadEvent::class,
+        ChunkUnloadEvent::class,
     ];
 
     // the whole world the client knows, not a radius
@@ -40,8 +44,10 @@ final class Watcher {
     private ?array $entities = null;
     private int $session = Session::NONE;
     private ?string $screen = null;
+    private readonly ChunkWatcher $chunks;
 
     public function __construct(private readonly Game $game) {
+        $this->chunks = new ChunkWatcher($game);
     }
 
     public function wanted(): bool {
@@ -69,6 +75,7 @@ final class Watcher {
             $this->entities = null;
             $this->screen = null;
         }
+        $this->chunks->tick($player, $session);
         if ($player === null) {
             return;
         }

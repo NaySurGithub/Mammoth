@@ -22,6 +22,7 @@ final class World {
     private const BLOCK = 42;
     private const DIMENSION = 44;
     private const TIME = 45;
+    private const CHUNKS_PRESENT = 63;
 
     // a day, in ticks
     public const DAY_LENGTH = 24000;
@@ -55,6 +56,29 @@ final class World {
         $task = new RegionWatch($this, $plugin, $region, $game->getSession(), $dimension, $receive);
         $game->getPluginManager()->registerEvents($task, $plugin);
         return $plugin->getScheduler()->scheduleRepeatingTask($task, 1);
+    }
+
+    /** Returns null while the client cannot determine whether the chunk is loaded. */
+    public function isChunkLoaded(int $x, int $z): ?bool {
+        return $this->probeChunks([[$x, $z]])[0] ?? null;
+    }
+
+    /**
+     * @internal
+     * @param list<array{int, int}> $positions
+     * @return list<bool>
+     */
+    public function probeChunks(array $positions): array {
+        if ($positions === []) {
+            return [];
+        }
+        $arguments = [count($positions)];
+        foreach ($positions as [$x, $z]) {
+            $arguments[] = $x;
+            $arguments[] = $z;
+        }
+        $loaded = self::call(self::CHUNKS_PRESENT, $arguments);
+        return is_bool($loaded[0] ?? null) ? $loaded : [];
     }
 
     /** @internal */

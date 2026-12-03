@@ -17,6 +17,8 @@ final class FakeNative {
     /** @var array<string, string> */
     public static array $blocks = [];
     public static ?\Closure $dispatch = null;
+    /** @var array<string, bool> */
+    public static array $chunks = [];
 
     private function __construct() {
     }
