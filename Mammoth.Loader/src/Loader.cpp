@@ -2,6 +2,7 @@
 
 #include "Log.hpp"
 #include "Paths.hpp"
+#include "Reload.hpp"
 #include "api/Player.hpp"
 #include "game/Chat.hpp"
 #include "game/Client.hpp"
@@ -123,6 +124,15 @@ void on_custom_hook(int id, unsafe::hooks::Registers& registers) {
 // installed once the window thread runs, below
 void install_hooks();
 
+bool bootstrap_plugins() {
+    const auto bootstrap = paths::api() / "bootstrap.php";
+    if (!php::execute(bootstrap)) {
+        log::error(std::format("{} failed", bootstrap.string()));
+        return false;
+    }
+    return true;
+}
+
 // window thread: php starts here and never runs anywhere else
 void boot() {
     install_hooks();
@@ -150,10 +160,7 @@ void boot() {
         return;
     }
     log::info("PHP started");
-    const auto bootstrap = paths::api() / "bootstrap.php";
-    if (!php::execute(bootstrap)) {
-        log::error(std::format("{} failed", bootstrap.string()));
-    }
+    (void)bootstrap_plugins();
 }
 
 bool on_key(const game::window::Key& key) {
@@ -275,6 +282,16 @@ void on_tick() {
     flush_block_changes();
     if (php::listening(php::Event::Tick)) {
         php::dispatch(php::Event::Tick, {});
+    }
+    if (reload::begin()) {
+        const bool restarted = php::restart_request();
+        unsafe::hooks::remove_all();
+        if (restarted && bootstrap_plugins()) {
+            log::info("plugins reloaded");
+        } else {
+            log::error("plugin reload failed");
+        }
+        reload::complete();
     }
 }
 

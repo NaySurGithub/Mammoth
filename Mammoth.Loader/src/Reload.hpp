@@ -1,9 +1,10 @@
 #pragma once
 
-// a fresh Mammoth, plugins and all: php can't unload a class, so the launcher takes Mammoth out and puts it back
+// plugin reloads stay on the window thread and start after PHP returns
 namespace mammoth::reload {
 
-// any thread; false when the launcher couldn't start
 bool request();
+bool begin();
+void complete();
 
 }

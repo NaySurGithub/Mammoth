@@ -91,6 +91,7 @@ bool start(const std::filesystem::path& php_dir, const Bindings& bindings);
 bool execute(const std::filesystem::path& script);
 // runs the framework's shutdown functions, so plugins are disabled first
 void stop();
+bool restart_request();
 
 // any thread; false while no plugin handles the event, so it is never built
 bool listening(Event event);

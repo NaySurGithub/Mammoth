@@ -302,9 +302,12 @@ find, and the log and the app name what looks wrong.
 
 ## Reloading
 
-PHP can't unload a class, so a plugin's new code comes with a fresh Mammoth: `.reload` in the chat, Reload in the app,
-or `$this->getGame()->reload()`. Mammoth leaves the game, plugins disabled first, and comes back with every plugin
-loaded from its files. With Reload on change in the app's settings, saving a plugin is enough.
+Use `.reload` in the chat, Reload in the app, or
+`$this->getGame()->reload()` to refresh plugin code. Mammoth disables the
+plugins and starts a fresh PHP request in the loaded game. Enable Reload
+on change in the app to do this after source files settle. When updating
+the loader binary itself, use the launcher's `--reload` option.
+
 
 ## Building
 

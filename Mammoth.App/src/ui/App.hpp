@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -61,13 +62,20 @@ public:
 private:
     void sidebar();
     void toasts();
+    void watch_plugins(std::chrono::steady_clock::time_point now);
 
     std::vector<Toast> toasts_;
     std::vector<std::filesystem::path> dropped_;
     std::chrono::steady_clock::time_point next_scan_;
     std::chrono::steady_clock::time_point next_theme_check_;
-    // the newest write in the plugins folder, for reloading on change
-    std::filesystem::file_time_type plugins_written_{};
+    struct PluginFile {
+        std::filesystem::file_time_type modified;
+        std::uintmax_t size;
+        bool operator==(const PluginFile&) const = default;
+    };
+    using PluginFiles = std::map<std::filesystem::path, PluginFile>;
+    std::optional<PluginFiles> plugin_files_;
+    std::optional<std::chrono::steady_clock::time_point> reload_after_;
     std::chrono::steady_clock::time_point next_watch_;
     bool system_dark_ = false;
 };
