@@ -187,26 +187,6 @@ entity doesn't have, like an item's health, is null.
 version: it works once you typed one line yourself on that server. The time comes from the server's last
 `SetTimePacket`, so it stays null until one comes; `getBlock()` reads nothing while the world is paused.
 
-### Camera paths
-
-Use a `mammoth\camera\CameraPath` with a starting pose followed by moves or holds.
-Use `CameraPose::lookingAt()` to point the camera at a block or specify pitch and yaw.
-Mammoth interpolates the client's view every frame. This works in worlds, Realms
-and servers where you're a regular player. Pass a field of view to both poses
-to interpolate it during a move.
-
-```php
-$target = new Vector3(0, 70, 0);
-$start = CameraPose::lookingAt(new Vector3(-16, 75, 4), $target);
-$end = CameraPose::lookingAt(new Vector3(8, 78, 16), $target);
-$flight = (new CameraPath($start))->hold(1)->moveTo($end, 4)->hold(1)->play($this);
-```
-
-The regular view is restored at the end of playback, when the plugin is
-disabled or when you cancel the returned task. Starting a new path takes
-over from the previous one. The view can show terrain that the client has loaded.
-Keep paths near the player so the local world is available along the route.
-
 ### Drawing in the world
 
 `mammoth\render\World` projects through the game's own camera, in a `RenderEvent`: `toScreen()`, `drawLine()`,
@@ -243,6 +223,26 @@ public function onRender(RenderEvent $event): void {
 
 References are written back, vectors and colors are arrays like `[x, y]` and `[r, g, b, a]`, and every ImGui enum
 is a class in `mammoth\imgui`. While the mouse is over a window or a text field has focus, the game doesn't get it.
+
+## Camera paths
+
+Use a `mammoth\camera\CameraPath` with a starting pose followed by moves or holds.
+Use `CameraPose::lookingAt()` to point the camera at a block or specify pitch and yaw.
+Mammoth interpolates the client's view every frame. This works in worlds, Realms
+and servers where you're a regular player. Pass a field of view to both poses
+to interpolate it during a move.
+
+```php
+$target = new Vector3(0, 70, 0);
+$start = CameraPose::lookingAt(new Vector3(-16, 75, 4), $target);
+$end = CameraPose::lookingAt(new Vector3(8, 78, 16), $target);
+$flight = (new CameraPath($start))->hold(1)->moveTo($end, 4)->hold(1)->play($this);
+```
+
+The regular view is restored at the end of playback, when the plugin is
+disabled or when you cancel the returned task. Starting a new path takes
+over from the previous one. The view can show terrain that the client has loaded.
+Keep paths near the player so the local world is available along the route.
 
 ## Going past the API
 

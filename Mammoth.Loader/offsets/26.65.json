@@ -50,6 +50,34 @@
             "about": "the control block of the NonOwnerPointer the client hands out of itself, then its owner at +0x10"
         }
     },
+    "CameraFlight": {
+        "BuildView": {
+            "function": "0x53B3710",
+            "fingerprint": "41 57 41 56 41 54 56 57 53 48 81 EC E8 00 00 00",
+            "about": "builds the view and projection from the active render camera component"
+        },
+        "ReadPose": {
+            "site": "0x53B38B2",
+            "fingerprint": "F3 0F 10 63 30 F3 0F 10 4B 34 0F 28 C1 F3 0F 58",
+            "about": "rbx is the camera render component, before its quaternion is read"
+        },
+        "ComponentSize": {
+            "value": "0x120",
+            "about": "render camera component array stride"
+        },
+        "Rotation": {
+            "field": "0x30",
+            "about": "camera quaternion, x y z w"
+        },
+        "Position": {
+            "field": "0x40",
+            "about": "camera eye, x y z"
+        },
+        "Fov": {
+            "field": "0x50",
+            "about": "vertical field of view in radians"
+        }
+    },
     "GuiData": {
         "DisplayClientMessage": {
             "function": "0xE94030",
@@ -702,34 +730,6 @@
         "SelectedSlot": {
             "field": "0x1048",
             "about": "SlotData the screen holds as picked up"
-        }
-    },
-    "CameraFlight": {
-        "BuildView": {
-            "function": "0x53B3710",
-            "fingerprint": "41 57 41 56 41 54 56 57 53 48 81 EC E8 00 00 00",
-            "about": "builds the view and projection from the active render camera component"
-        },
-        "ReadPose": {
-            "site": "0x53B38B2",
-            "fingerprint": "F3 0F 10 63 30 F3 0F 10 4B 34 0F 28 C1 F3 0F 58",
-            "about": "rbx is the camera render component, before its quaternion is read"
-        },
-        "ComponentSize": {
-            "value": "0x120",
-            "about": "render camera component array stride"
-        },
-        "Rotation": {
-            "field": "0x30",
-            "about": "camera quaternion, x y z w"
-        },
-        "Position": {
-            "field": "0x40",
-            "about": "camera eye, x y z"
-        },
-        "Fov": {
-            "field": "0x50",
-            "about": "vertical field of view in radians"
         }
     }
 }

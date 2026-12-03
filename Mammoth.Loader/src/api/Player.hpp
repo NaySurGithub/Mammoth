@@ -56,6 +56,9 @@ enum class Op : int {
     // empty slot
     Inventory = 36,
     // the simulation speed, 1 the game's own
+    CameraPlay = 59,
+    CameraActive = 60,
+    CameraClear = 61,
     SetTimer = 37,
     RunCommand = 38,
     Chat = 39,
@@ -91,9 +94,6 @@ enum class Op : int {
     MoveKeys = 57,
     // key (0 forward, 1 back, 2 left, 3 right), then null or a bool like HoldSneak
     HoldMove = 58,
-    CameraPlay = 59,
-    CameraActive = 60,
-    CameraClear = 61,
 };
 
 // window thread; null on success, otherwise why the call failed

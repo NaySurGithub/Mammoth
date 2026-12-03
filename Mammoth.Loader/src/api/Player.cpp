@@ -387,6 +387,25 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
             out.integer(effect.duration);
         }
         return true;
+    case Op::CameraPlay: {
+        const auto count = in.integer();
+        if (count < 2 || count > static_cast<std::int64_t>(render::camera::kMaxShots)) {
+            return false;
+        }
+        std::vector<render::camera::Shot> shots;
+        shots.reserve(static_cast<std::size_t>(count));
+        for (std::int64_t index = 0; index < count; ++index) {
+            shots.push_back({vector(in), in.number(), in.number(), in.number(), in.number(),
+                             static_cast<render::camera::Ease>(in.integer())});
+        }
+        out.boolean(render::camera::play(self, std::move(shots)));
+        return true;
+    }
+    case Op::CameraActive:
+        out.boolean(render::camera::active());
+        return true;
+    case Op::CameraClear:
+        return false;
     case Op::SetTimer:
         game::timer::set(in.number());
         return true;
@@ -451,25 +470,6 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
             out.string(failure.c_str());
         }
         return true;
-    case Op::CameraPlay: {
-        const auto count = in.integer();
-        if (count < 2 || count > static_cast<std::int64_t>(render::camera::kMaxShots)) {
-            return false;
-        }
-        std::vector<render::camera::Shot> shots;
-        shots.reserve(static_cast<std::size_t>(count));
-        for (std::int64_t index = 0; index < count; ++index) {
-            shots.push_back({vector(in), in.number(), in.number(), in.number(), in.number(),
-                             static_cast<render::camera::Ease>(in.integer())});
-        }
-        out.boolean(render::camera::play(self, std::move(shots)));
-        return true;
-    }
-    case Op::CameraActive:
-        out.boolean(render::camera::active());
-        return true;
-    case Op::CameraClear:
-        return false;
     case Op::Component: {
         const std::string type = in.string();
         const auto size = static_cast<std::size_t>(in.integer());
