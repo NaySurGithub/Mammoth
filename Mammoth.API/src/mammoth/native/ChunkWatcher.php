@@ -28,14 +28,23 @@ final class ChunkWatcher {
     public function __construct(private readonly Game $game) {
     }
 
-    public function tick(?LocalPlayer $player, int $session): void {
+    public function wanted(): bool {
         $manager = $this->game->getPluginManager();
-        if (!$manager->hasHandlers(ChunkLoadEvent::class) && !$manager->hasHandlers(ChunkUnloadEvent::class)) {
-            $this->loaded = [];
-            $this->probes = null;
+        if ($manager->hasHandlers(ChunkLoadEvent::class) || $manager->hasHandlers(ChunkUnloadEvent::class)) {
+            return true;
+        }
+        // dropping the last listener can stop ticks immediately
+        $this->loaded = [];
+        $this->probes = null;
+        return false;
+    }
+
+    public function tick(?LocalPlayer $player, int $session): void {
+        if (!$this->wanted()) {
             return;
         }
 
+        $manager = $this->game->getPluginManager();
         $world = $player?->getWorld();
         $dimension = $world?->getDimension();
         if ($player === null || $session !== $this->session || ($dimension !== null && $dimension !== $this->dimension)) {

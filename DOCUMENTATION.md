@@ -229,6 +229,11 @@ Save the JSON from `RegionRecording::encode()` to keep a recording. In a PHP tes
 in order with their original tick numbers, using the same callback signature. The recording holds
 its frames in memory, so choose a stopping point for long sessions.
 
+For interactive replay, create a cursor with `RegionRecording::playback()`.
+Call `seek($tick)` to move it in either direction and get the last snapshot at
+or before that tick. A cursor can be used independently of other cursors on the
+same recording.
+
 ### Drawing in the world
 
 `mammoth\render\World` projects through the game's own camera, in a `RenderEvent`: `toScreen()`, `drawLine()`,

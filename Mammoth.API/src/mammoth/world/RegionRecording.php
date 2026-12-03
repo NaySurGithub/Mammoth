@@ -34,6 +34,10 @@ final class RegionRecording {
         }
     }
 
+    public function playback(): RegionPlayback {
+        return new RegionPlayback($this->initial, $this->frames);
+    }
+
     public function encode(): string {
         return json_encode([
             'version' => 1,
@@ -64,18 +68,32 @@ final class RegionRecording {
         $region = new BlockRegion(...$bounds);
         $blocks = $data['blocks'];
         $recording = new self(new RegionSnapshot($region, $data['dimension'], $data['tick'], $blocks));
+        $tick = $data['tick'];
         foreach ($data['frames'] as $frame) {
             if (!is_array($frame) || !is_int($frame['tick'] ?? null) || !is_array($frame['changes'] ?? null)) {
                 throw new \InvalidArgumentException('invalid region recording frame');
             }
+            if ($frame['tick'] <= $tick) {
+                throw new \InvalidArgumentException('recording ticks must increase');
+            }
+            $changes = [];
             foreach ($frame['changes'] as $index => $block) {
                 if (!array_key_exists($index, $blocks)) {
                     throw new \InvalidArgumentException('change outside recorded region');
                 }
-                $blocks[$index] = $block;
+                if ($block !== null && (!is_string($block) || $block === '')) {
+                    throw new \InvalidArgumentException('invalid block name');
+                }
+                if ($blocks[$index] !== $block) {
+                    $changes[$index] = $block;
+                    $blocks[$index] = $block;
+                }
             }
-            $recording->append(new RegionSnapshot($region, $data['dimension'], $frame['tick'], $blocks));
+            ksort($changes, SORT_NUMERIC);
+            $tick = $frame['tick'];
+            $recording->frames[] = ['tick' => $tick, 'changes' => $changes];
         }
+        $recording->latest = new RegionSnapshot($region, $data['dimension'], $tick, $blocks);
         return $recording;
     }
 }

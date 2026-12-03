@@ -8,6 +8,7 @@ use mammoth\event\EventPriority;
 use mammoth\event\world\ChunkLoadEvent;
 use mammoth\event\world\ChunkUnloadEvent;
 use mammoth\native\ChunkWatcher;
+use mammoth\native\NativeEvent;
 use mammoth\Session;
 use mammoth\tests\FakeNative;
 use mammoth\tests\TestPlugin;
@@ -53,6 +54,34 @@ final class ChunkWatcherTest extends TestCase {
             FakeNative::$chunks = [];
             FakeNative::$dimension = 0;
             $manager->disablePlugin($plugin);
+        }
+    }
+
+    public function testResubscribingAfterTheLastListenerLeavesReportsLoadedChunksAgain(): void {
+        $first = TestPlugin::create('FirstChunkSubscriber');
+        $second = TestPlugin::create('SecondChunkSubscriber');
+        $manager = $first->getGame()->getPluginManager();
+        $loads = 0;
+        $listener = static function (ChunkLoadEvent $event) use (&$loads): void {
+            ++$loads;
+        };
+
+        FakeNative::$inWorld = true;
+        FakeNative::$chunks = ['0,0' => true];
+        try {
+            $manager->registerEvent(ChunkLoadEvent::class, $listener, EventPriority::NORMAL, $first);
+            (FakeNative::$dispatch)(NativeEvent::TICK, []);
+            $this->assertSame(1, $loads);
+            $manager->disablePlugin($first);
+
+            $manager->registerEvent(ChunkLoadEvent::class, $listener, EventPriority::NORMAL, $second);
+            (FakeNative::$dispatch)(NativeEvent::TICK, []);
+            $this->assertSame(2, $loads);
+        } finally {
+            FakeNative::$inWorld = false;
+            FakeNative::$chunks = [];
+            $manager->disablePlugin($first);
+            $manager->disablePlugin($second);
         }
     }
 }
