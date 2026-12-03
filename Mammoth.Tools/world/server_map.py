@@ -140,6 +140,23 @@ def patch_spawn(metadata, chunks):
     return data
 
 
+def world_metadata(metadata, chunks, title):
+    data = bytearray(patch_spawn(metadata, chunks))
+    key = b"LevelName"
+    marker = struct.pack("<BH", 8, len(key)) + key
+    if data.count(marker) != 1:
+        raise ValueError("the template must have a single LevelName")
+    offset = data.index(marker) + len(marker)
+    length = struct.unpack_from("<H", data, offset)[0]
+    end = offset + 2 + length
+    if end >= len(data):
+        raise ValueError("the template's LevelName is truncated")
+    name = title.encode("utf-8")
+    data[offset:end] = struct.pack("<H", len(name)) + name
+    struct.pack_into("<I", data, 4, len(data) - 8)
+    return data
+
+
 def export(source, template, output):
     if not source.is_dir() or output.suffix.lower() != ".mcworld":
         raise ValueError("pass a recording folder and a new .mcworld path")
@@ -149,7 +166,7 @@ def export(source, template, output):
         chunks = write_database(source, temp / "db")
         archive_path = temp / "recording.mcworld"
         with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
-            archive.writestr("level.dat", patch_spawn(metadata, chunks))
+            archive.writestr("level.dat", world_metadata(metadata, chunks, output.stem))
             archive.writestr("levelname.txt", output.stem)
             for path in sorted((temp / "db").iterdir()):
                 archive.write(path, "db/" + path.name)
