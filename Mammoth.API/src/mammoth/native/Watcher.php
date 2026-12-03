@@ -13,8 +13,6 @@ use mammoth\event\player\PlayerDeathEvent;
 use mammoth\event\player\PlayerHurtEvent;
 use mammoth\event\server\ServerJoinEvent;
 use mammoth\event\server\ServerQuitEvent;
-use mammoth\event\world\ChunkLoadEvent;
-use mammoth\event\world\ChunkUnloadEvent;
 use mammoth\Game;
 use mammoth\Session;
 
@@ -32,8 +30,6 @@ final class Watcher {
         ServerJoinEvent::class,
         ServerQuitEvent::class,
         ScreenChangeEvent::class,
-        ChunkLoadEvent::class,
-        ChunkUnloadEvent::class,
     ];
 
     // the whole world the client knows, not a radius
@@ -51,6 +47,9 @@ final class Watcher {
     }
 
     public function wanted(): bool {
+        if ($this->chunks->wanted()) {
+            return true;
+        }
         foreach (self::EVENTS as $event) {
             if ($this->game->getPluginManager()->hasHandlers($event)) {
                 return true;
