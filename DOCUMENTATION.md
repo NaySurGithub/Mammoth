@@ -285,3 +285,16 @@ into `build/macos` with `build/dist` inside it. Set `MAMMOTH_HOME` to `build/dis
 
 Mammoth ships PHP under the [PHP License](https://www.php.net/license/). It is not affiliated with or approved by
 Mojang, and all trademarks belong to their owners.
+
+## Exporting a saved world
+
+Leave the world in Minecraft first. Pass the Bedrock save folder containing
+`level.dat` and `db/` to the exporter:
+
+```sh
+python3 Mammoth.Tools/world/export.py "/path/to/minecraftWorlds/world-folder" "My World.mcworld"
+```
+
+Open the resulting file with Minecraft to import it. The exporter includes the
+save database and any packs inside the world folder. The source must be a
+local save. Remote worlds can be exported from a server-side backup.
