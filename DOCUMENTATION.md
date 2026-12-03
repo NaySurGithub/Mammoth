@@ -355,3 +355,23 @@ into `build/macos` with `build/dist` inside it. Set `MAMMOTH_HOME` to `build/dis
 
 Mammoth ships PHP under the [PHP License](https://www.php.net/license/). It is not affiliated with or approved by
 Mojang, and all trademarks belong to their owners.
+
+## Recording server terrain
+
+Install the MapCapture example. Enter a world and run `.mapcapture`. It saves
+the loaded chunks around you and then captures new chunks as you travel. Run
+the command again to finish and keep the world open while the queued chunks
+are saved. You can also use `World::captureChunk()` from
+a plugin to get the snapshot for a loaded chunk as it appears to this client.
+
+To import the recording as a world, use a fresh vanilla world's `level.dat`
+as metadata and convert the captured terrain on your computer:
+
+```sh
+python3 Mammoth.Tools/world/server_map.py path/to/map-recording path/to/level.dat server-map.mcworld
+```
+
+The archive contains the captured block layers, persistent block states,
+height maps and biomes. The client can capture the chunks it has received.
+Players, entities, block entity data, the server's original level settings
+and terrain the client has yet to visit are outside the recording.

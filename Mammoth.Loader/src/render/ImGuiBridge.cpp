@@ -202,7 +202,11 @@ void Writer::vec4(const ImVec4& value) {
 }
 
 void Writer::string(const char* value) {
-    const std::string& kept = strings_.emplace_back(value != nullptr ? value : "");
+    binary(value != nullptr ? value : "");
+}
+
+void Writer::binary(std::string value) {
+    const std::string& kept = strings_.emplace_back(std::move(value));
     MammothValue result = value_of(MAMMOTH_VALUE_STRING);
     result.text = kept.c_str();
     result.length = kept.size();

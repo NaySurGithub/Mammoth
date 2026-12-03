@@ -2,6 +2,7 @@
 
 #include "Reload.hpp"
 
+#include "game/ChunkExport.hpp"
 #include "game/Tick.hpp"
 #include "game/GameMode.hpp"
 #include "game/Client.hpp"
@@ -489,6 +490,25 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
             return true;
         }
         return false;
+    }
+    case Op::CaptureChunk: {
+        const game::world::ChunkPosition position{static_cast<int>(in.integer()), static_cast<int>(in.integer())};
+        if (!game::tick::in_world()) {
+            return false;
+        }
+        auto chunk = game::chunk_export::capture(game::game_mode::region(), position);
+        if (!chunk) {
+            return false;
+        }
+        out.boolean(true);
+        out.boolean(chunk->volumetric_biomes);
+        out.binary(std::move(chunk->biomes));
+        out.integer(chunk->finalized);
+        for (auto& section : chunk->sections) {
+            out.integer(section.y);
+            out.binary(std::move(section.bytes));
+        }
+        return true;
     }
     case Op::Component: {
         const std::string type = in.string();

@@ -49,6 +49,7 @@ public:
     void vec2(const ImVec2& value);
     void vec4(const ImVec4& value);
     void string(const char* value);
+    void binary(std::string value);
 
     [[nodiscard]] const std::vector<MammothValue>& values() const;
     void clear();

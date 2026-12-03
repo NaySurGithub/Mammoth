@@ -740,5 +740,78 @@
             "field": "0x1048",
             "about": "SlotData the screen holds as picked up"
         }
+    },
+    "ChunkExport": {
+        "ReadSections": {
+            "site": "0x6D2A11",
+            "fingerprint": "4D 8B B6 C8 01 00 00 48 8B 80 D0 01 00 00 48 89",
+            "about": "world storage iterates the section vector in a LevelChunk"
+        },
+        "WriteSection": {
+            "site": "0x6D2CC0",
+            "fingerprint": "49 8B 7C DE 30 48 8D 05 64 EA 63 05 48 89 85 60",
+            "about": "world storage writes each persistent block layer with the block serialization tag callback"
+        },
+        "Sections": {
+            "field": "0x1C8",
+            "about": "start of the LevelChunk section vector"
+        },
+        "SectionStride": {
+            "value": "0x68",
+            "about": "section size in the LevelChunk vector"
+        },
+        "Layers": {
+            "field": "0x30",
+            "about": "two adjacent block storage layer pointers in a section"
+        },
+        "SectionY": {
+            "field": "0x61",
+            "about": "signed section coordinate written in the section header"
+        },
+        "LayerBits": {
+            "vtable": "0x38",
+            "about": "number of bits per palette index"
+        },
+        "LayerWrite": {
+            "vtable": "0x80",
+            "about": "writes the packed indices and block palette to a binary data output"
+        },
+        "BiomeStorageEvidence": {
+            "site": "0x6D2E48",
+            "fingerprint": "48 8B B8 E0 03 00 00 4C 8B B0 E8 03 00 00 4C 39",
+            "about": "world storage loops over the LevelChunk biome layer vector"
+        },
+        "HeightMap": {
+            "field": "0xC08",
+            "about": "512 bytes of height values written before biomes"
+        },
+        "Biomes2d": {
+            "field": "0x1E0",
+            "about": "legacy biome data written when no volumetric biomes are present"
+        },
+        "Biomes3d": {
+            "field": "0x3E0",
+            "about": "LevelChunk biome layer vector begin and end"
+        },
+        "UseBiomes3d": {
+            "field": "0x115B",
+            "about": "bool, true when biome layers are used"
+        },
+        "LayerWriteBiome": {
+            "vtable": "0x88",
+            "about": "writes packed biome indices and vanilla biome ids"
+        },
+        "BiomeId": {
+            "field": "0x168",
+            "about": "uint16 numeric biome id returned from the save callback"
+        },
+        "Finalized": {
+            "field": "0x1164",
+            "about": "chunk finalized state recorded by world storage"
+        },
+        "BlockTag": {
+            "field": "0xF0",
+            "about": "inline little-endian persistent palette entry used by the game storage callback"
+        }
     }
 }

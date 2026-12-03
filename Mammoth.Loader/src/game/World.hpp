@@ -26,6 +26,7 @@ struct ChunkPosition {
     int z;
 };
 
+std::uintptr_t chunk_address(std::uintptr_t source, const ChunkPosition& position);
 std::optional<std::vector<bool>> chunks_present(std::uintptr_t source, const std::vector<ChunkPosition>& positions);
 
 std::string block_name(std::uintptr_t local_player, const BlockPosition& position);
