@@ -155,6 +155,15 @@
             "vtable": "0x10",
             "about": "(region, const BlockPos&) -> const Block&"
         },
+        "ChunkLookup": {
+            "vtable": "0x148",
+            "about": "(block source, const ChunkPos&) -> LevelChunk*, null until present"
+        },
+        "ChunkLookupCaller": {
+            "site": "0xA7684D0",
+            "fingerprint": "48 8B 4F 10 8B 47 18 C1 F8 04 89 45 60 8B 47 20",
+            "about": "takes block x/z to chunk coordinates, then calls the source chunk lookup at slot 0x148"
+        },
         "SetBlock": {
             "vtable": "0x100",
             "about": "(region, const BlockPos&, const Block&, int flags, const ActorBlockSyncMessage*, const void* context) -> bool: how the client predicts a block it places"

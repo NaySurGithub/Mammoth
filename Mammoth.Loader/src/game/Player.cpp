@@ -492,8 +492,8 @@ std::string block_name(const world::BlockPosition& position) {
     return world::block_name_in(region, position);
 }
 
-void update(std::uintptr_t player, float* turn) {
-    region = world::region(player);
+void update(std::uintptr_t player, float* turn, std::uintptr_t block_region) {
+    region = block_region;
     for (const auto& action : std::exchange(actions, {})) {
         action(player);
     }

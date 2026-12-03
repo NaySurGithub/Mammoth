@@ -40,11 +40,16 @@ final class Watcher {
     private ?array $entities = null;
     private int $session = Session::NONE;
     private ?string $screen = null;
+    private readonly ChunkWatcher $chunks;
 
     public function __construct(private readonly Game $game) {
+        $this->chunks = new ChunkWatcher($game);
     }
 
     public function wanted(): bool {
+        if ($this->chunks->wanted()) {
+            return true;
+        }
         foreach (self::EVENTS as $event) {
             if ($this->game->getPluginManager()->hasHandlers($event)) {
                 return true;
@@ -69,6 +74,7 @@ final class Watcher {
             $this->entities = null;
             $this->screen = null;
         }
+        $this->chunks->tick($player, $session);
         if ($player === null) {
             return;
         }

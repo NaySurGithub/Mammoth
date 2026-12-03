@@ -2,6 +2,8 @@
 
 #include "Reload.hpp"
 
+#include "game/Tick.hpp"
+#include "game/GameMode.hpp"
 #include "game/Client.hpp"
 #include "game/Commands.hpp"
 #include "game/Container.hpp"
@@ -375,7 +377,8 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
         if (key < 0 || key > 3) {
             return false;
         }
-        game::player::hold(static_cast<game::player::Hold>(static_cast<int>(game::player::Hold::Forward) + key), held(in));
+        game::player::hold(static_cast<game::player::Hold>(static_cast<int>(game::player::Hold::Forward) + key),
+                           held(in));
         return true;
     }
     case Op::Effects:
@@ -449,6 +452,24 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
             out.string(failure.c_str());
         }
         return true;
+    case Op::ChunksPresent: {
+        const auto count = in.integer();
+        if (count < 1 || count > 256 || !game::tick::in_world()) {
+            return false;
+        }
+        std::vector<game::world::ChunkPosition> positions;
+        positions.reserve(static_cast<std::size_t>(count));
+        for (std::int64_t index = 0; index < count; ++index) {
+            positions.push_back({static_cast<int>(in.integer()), static_cast<int>(in.integer())});
+        }
+        if (const auto found = game::world::chunks_present(game::game_mode::region(), positions)) {
+            for (const bool present : *found) {
+                out.boolean(present);
+            }
+            return true;
+        }
+        return false;
+    }
     case Op::Component: {
         const std::string type = in.string();
         const auto size = static_cast<std::size_t>(in.integer());

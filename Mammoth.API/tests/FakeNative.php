@@ -12,6 +12,14 @@ final class FakeNative {
     /** @var array<int, bool> what the loader was last told to raise, by event id */
     public static array $listening = [];
 
+    public static bool $inWorld = false;
+    public static int $dimension = 0;
+    /** @var array<string, string> */
+    public static array $blocks = [];
+    public static ?\Closure $dispatch = null;
+    /** @var array<string, bool> */
+    public static array $chunks = [];
+
     private function __construct() {
     }
 

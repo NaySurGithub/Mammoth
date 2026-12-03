@@ -111,12 +111,13 @@ your own chat, and a cancelled action never reaches the server.
 | Namespace | Events |
 |---|---|
 | `mammoth\event\player` | `PlayerInteractEvent`, `PlayerAttackEvent`, `PlayerTurnEvent` |
-| `mammoth\event\block` | `BlockBreakEvent`, `BlockPlaceEvent` |
+| `mammoth\event\block` | `BlockBreakEvent`, `BlockPlaceEvent`, `BlockChangedEvent` |
 | `mammoth\event\chat` | `ChatSendEvent`, `ChatReceiveEvent` |
 | `mammoth\event\input` | `KeyPressEvent`, `KeyHeldEvent`, `KeyReleaseEvent`, `MouseButtonEvent`, `MouseScrollEvent` |
 | `mammoth\event\server` | `DataPacketSendEvent`, `DataPacketReceiveEvent` |
 | `mammoth\event\render` | `RenderEvent`, where ImGui is drawn |
 | `mammoth\event\entity` | `EntitySpawnEvent`, `EntityDespawnEvent`, as entities come and go around you |
+| `mammoth\event\world` | `ChunkLoadEvent`, `ChunkUnloadEvent` |
 | `mammoth\event\game` | `ScreenChangeEvent`, a screen opening over the world, closing or giving way to another, by name |
 
 `PlayerHurtEvent`, `PlayerDeathEvent`, `ServerJoinEvent` and `ServerQuitEvent` sit with the player and server ones.
@@ -186,6 +187,52 @@ entity doesn't have, like an item's health, is null.
 `chat()` sends the packet your last line of chat went out as with the new text, since that packet changes with every
 version: it works once you typed one line yourself on that server. The time comes from the server's last
 `SetTimePacket`, so it stays null until one comes; `getBlock()` reads nothing while the world is paused.
+
+### Watching and replaying a region
+
+`BlockChangedEvent` observes successful writes through the client's block source, including remote
+updates that use that path. It arrives on Mammoth's next tick and cannot be cancelled. Snapshots can
+also discover changes from newly available chunks or bulk updates by sampling.
+
+A chunk event carries its dimension and chunk X/Z through `getChunk()`.
+The watcher checks the client's chunk table around the player in bounded batches.
+Initial chunks are reported as they are found. Events can arrive several ticks
+after the client's chunk table changes. Use `World::isChunkLoaded($x, $z)`
+for a direct check at particular chunk coordinates.
+
+Pass a `BlockRegion` (inclusive bounds) and your plugin to `World::watchRegion()` while in a world.
+The callback gets a `RegionSnapshot` and the changed cell names indexed in region order (X changes fastest,
+then Z, then Y). The first callback gets the baseline with an empty change list. A null name means the
+client read did not return a block name. Each watch samples up to 256 cells per tick, so snapshots of
+larger regions span several ticks. After the baseline, native writes and changes found by sampling
+are delivered together on each tick with changes. The returned task
+can be cancelled manually and is also stopped when the plugin is disabled, the world is left, or the
+dimension changes.
+
+```php
+$recording = null;
+$watch = $this->getGame()->getLocalPlayer()?->getWorld()->watchRegion(
+    $this,
+    new BlockRegion(-8, 64, -8, 7, 64, 7),
+    static function (RegionSnapshot $snapshot, array $changes) use (&$recording): void {
+        if ($recording === null) {
+            $recording = new RegionRecording($snapshot);
+        } else {
+            $recording->append($snapshot);
+        }
+    },
+);
+```
+
+Save the JSON from `RegionRecording::encode()` to keep a recording. In a PHP test, call
+`RegionRecording::decode($json)->replay($callback)` to deliver the baseline and subsequent changes
+in order with their original tick numbers, using the same callback signature. The recording holds
+its frames in memory, so choose a stopping point for long sessions.
+
+For interactive replay, create a cursor with `RegionRecording::playback()`.
+Call `seek($tick)` to move it in either direction and get the last snapshot at
+or before that tick. A cursor can be used independently of other cursors on the
+same recording.
 
 ### Drawing in the world
 

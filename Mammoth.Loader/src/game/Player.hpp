@@ -119,6 +119,6 @@ std::optional<int> dimension(std::uintptr_t player);
 std::string block_name(const world::BlockPosition& position);
 
 // the player's update, before it turns: queued actions, the turn asked for, held keys, the block being broken
-void update(std::uintptr_t player, float* turn);
+void update(std::uintptr_t player, float* turn, std::uintptr_t block_region);
 
 }

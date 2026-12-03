@@ -31,8 +31,10 @@
 
 #include <array>
 #include <format>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace mammoth::loader {
@@ -224,8 +226,53 @@ std::string on_app_request(std::string_view request) {
     return std::format(R"({{"id":{},"ok":false,"error":"PHP isn't running, see the log."}})", request_id(request));
 }
 
+struct BlockChange {
+    std::uintptr_t region;
+    game::world::BlockPosition position;
+    std::string name;
+};
+
+constexpr std::size_t kMaxBlockChanges = 4096;
+std::mutex block_changes_mutex;
+std::vector<BlockChange> block_changes;
+
+bool wants_block_changes() {
+    return php::listening(php::Event::BlockChanged);
+}
+
+void on_block_change(std::uintptr_t region, const game::world::BlockPosition& position, std::uintptr_t block) {
+    const std::lock_guard lock(block_changes_mutex);
+    if (block_changes.size() >= kMaxBlockChanges) {
+        return;
+    }
+    std::string name = game::world::name_of(block);
+    if (!name.empty()) {
+        block_changes.push_back({region, position, std::move(name)});
+    }
+}
+
+void flush_block_changes() {
+    std::vector<BlockChange> changes;
+    {
+        const std::lock_guard lock(block_changes_mutex);
+        changes.swap(block_changes);
+    }
+    if (!wants_block_changes() || !game::tick::in_world()) {
+        return;
+    }
+    for (const auto& change : changes) {
+        if (change.region == game::game_mode::region()) {
+            const auto& position = change.position;
+            php::dispatch(php::Event::BlockChanged,
+                          {static_cast<std::int64_t>(position.x), static_cast<std::int64_t>(position.y),
+                           static_cast<std::int64_t>(position.z), std::string_view(change.name)});
+        }
+    }
+}
+
 void on_tick() {
     link::poll(&on_app_request);
+    flush_block_changes();
     if (php::listening(php::Event::Tick)) {
         php::dispatch(php::Event::Tick, {});
     }
@@ -341,12 +388,13 @@ void raise_turn(float* turn) {
 // game thread
 void on_update(std::uintptr_t local_player, float* turn) {
     game::client::remember(local_player);
-    game::game_mode::prepare(local_player);
+    const auto block_region = game::world::region(local_player);
+    game::game_mode::prepare(block_region);
     game::chat::flush(local_player);
     raise_turn(turn);
     // after the event, so a plugin's own turn isn't cancelled by another plugin's PlayerTurnEvent
     game::self_check::update(local_player);
-    game::player::update(local_player, turn);
+    game::player::update(local_player, turn, block_region);
     game::hitbox::update(local_player);
     game::timer::update();
 }
@@ -408,6 +456,8 @@ void install_hooks() {
         .break_block = &on_break,
         .attack = &on_attack,
         .place = &on_place,
+        .watch_blocks = &wants_block_changes,
+        .block_changed = &on_block_change,
     };
     game::game_mode::install(actions);
     game::options::install();
