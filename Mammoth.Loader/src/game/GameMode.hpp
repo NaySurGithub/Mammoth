@@ -17,13 +17,16 @@ struct Listeners {
     // the client places a block, inside interact: placed is the new block's cell, block the Block it puts there
     bool (*place)(const world::BlockPosition& placed, std::uintptr_t block, const world::BlockPosition& against,
                   int face);
+    bool (*watch_blocks)();
+    void (*block_changed)(std::uintptr_t region, const world::BlockPosition& position, std::uintptr_t block);
 };
 
 // each hook goes in only if its code matches this build
 void install(const Listeners& listeners);
 
-// game thread, in a world: placing goes through the region's setBlock, only reachable from a live region
-void prepare(std::uintptr_t local_player);
+// game thread: the client region owns this dimension's live blocks
+void prepare(std::uintptr_t region);
+[[nodiscard]] std::uintptr_t region();
 
 // game thread: inside an interact whose placement a plugin cancelled; its packet to the server has to go too
 bool placement_cancelled();

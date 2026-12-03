@@ -111,7 +111,7 @@ your own chat, and a cancelled action never reaches the server.
 | Namespace | Events |
 |---|---|
 | `mammoth\event\player` | `PlayerInteractEvent`, `PlayerAttackEvent`, `PlayerTurnEvent` |
-| `mammoth\event\block` | `BlockBreakEvent`, `BlockPlaceEvent` |
+| `mammoth\event\block` | `BlockBreakEvent`, `BlockPlaceEvent`, `BlockChangedEvent` |
 | `mammoth\event\chat` | `ChatSendEvent`, `ChatReceiveEvent` |
 | `mammoth\event\input` | `KeyPressEvent`, `KeyHeldEvent`, `KeyReleaseEvent`, `MouseButtonEvent`, `MouseScrollEvent` |
 | `mammoth\event\server` | `DataPacketSendEvent`, `DataPacketReceiveEvent` |
@@ -189,11 +189,16 @@ version: it works once you typed one line yourself on that server. The time come
 
 ### Watching and replaying a region
 
+`BlockChangedEvent` observes successful writes through the client's block source, including remote
+updates that use that path. It arrives on Mammoth's next tick and cannot be cancelled. Snapshots can
+also discover changes from newly available chunks or bulk updates by sampling.
+
 Pass a `BlockRegion` (inclusive bounds) and your plugin to `World::watchRegion()` while in a world.
 The callback gets a `RegionSnapshot` and the changed cell names indexed in region order (X changes fastest,
 then Z, then Y). The first callback gets the baseline with an empty change list. A null name means the
 client read did not return a block name. Each watch samples up to 256 cells per tick, so snapshots of
-larger regions span several ticks. The snapshot tick is when the sweep completed. The returned task
+larger regions span several ticks. After the baseline, native writes and changes found by sampling
+are delivered together on each tick with changes. The returned task
 can be cancelled manually and is also stopped when the plugin is disabled, the world is left, or the
 dimension changes.
 

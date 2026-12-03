@@ -34,6 +34,7 @@ enum class Event : int {
     Render = 15,
     // a request from the desktop app, answered through the replacement
     AppCommand = 16,
+    BlockChanged = 17,
     Count,
 };
 

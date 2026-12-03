@@ -6,6 +6,7 @@ namespace mammoth\native;
 
 use mammoth\entity\Entity;
 use mammoth\event\block\BlockBreakEvent;
+use mammoth\event\block\BlockChangedEvent;
 use mammoth\event\block\BlockPlaceEvent;
 use mammoth\event\chat\ChatReceiveEvent;
 use mammoth\event\chat\ChatSendEvent;
@@ -48,6 +49,7 @@ final class NativeEvent {
     public const RENDER = 15;
     // a request from the desktop app; not an event plugins see
     public const APP_COMMAND = 16;
+    public const BLOCK_CHANGED = 17;
 
     public const CLASSES = [
         self::KEY_PRESS => KeyPressEvent::class,
@@ -62,6 +64,7 @@ final class NativeEvent {
         self::CHAT_RECEIVE => ChatReceiveEvent::class,
         self::PLAYER_INTERACT => PlayerInteractEvent::class,
         self::BLOCK_BREAK => BlockBreakEvent::class,
+        self::BLOCK_CHANGED => BlockChangedEvent::class,
         self::PLAYER_ATTACK => PlayerAttackEvent::class,
         self::BLOCK_PLACE => BlockPlaceEvent::class,
         self::RENDER => RenderEvent::class,
@@ -95,6 +98,8 @@ final class NativeEvent {
                 $arguments[1] === -1 ? null : $arguments[1], new Vector3($arguments[2], $arguments[3], $arguments[4]),
                 $arguments[5])),
             // placed x, y, z, name, against x, y, z, name, face
+            self::BLOCK_CHANGED => new BlockChangedEvent(
+                new Block($arguments[3], $arguments[0], $arguments[1], $arguments[2])),
             self::BLOCK_PLACE => new BlockPlaceEvent(
                 new Block($arguments[3], $arguments[0], $arguments[1], $arguments[2]),
                 new Block($arguments[7], $arguments[4], $arguments[5], $arguments[6]), $arguments[8]),

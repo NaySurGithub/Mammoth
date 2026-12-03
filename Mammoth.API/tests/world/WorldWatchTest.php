@@ -30,7 +30,7 @@ final class WorldWatchTest extends TestCase {
             (FakeNative::$dispatch)(NativeEvent::TICK, []);
             $this->assertSame([['minecraft:stone', []]], $frames);
             FakeNative::$blocks = ['256,64,0' => 'minecraft:air'];
-            (FakeNative::$dispatch)(NativeEvent::TICK, []);
+            (FakeNative::$dispatch)(NativeEvent::BLOCK_CHANGED, [256, 64, 0, 'minecraft:air']);
             (FakeNative::$dispatch)(NativeEvent::TICK, []);
             $this->assertSame(['minecraft:air', [256 => 'minecraft:air']], $frames[1]);
 
@@ -38,6 +38,7 @@ final class WorldWatchTest extends TestCase {
             (FakeNative::$dispatch)(NativeEvent::TICK, []);
             $this->assertTrue($watch->isCancelled());
             $this->assertCount(2, $frames);
+            $this->assertFalse(FakeNative::$listening[NativeEvent::BLOCK_CHANGED]);
         } finally {
             FakeNative::$inWorld = false;
             FakeNative::$dimension = 0;

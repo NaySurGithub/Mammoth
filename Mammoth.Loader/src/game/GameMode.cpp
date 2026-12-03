@@ -9,6 +9,7 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <mutex>
 
 namespace mammoth::game::game_mode {
@@ -20,6 +21,7 @@ safetyhook::InlineHook continue_hook;
 safetyhook::InlineHook attack_hook;
 safetyhook::InlineHook set_block_hook;
 Listeners listening{};
+std::atomic<std::uintptr_t> client_region{0};
 
 // the block each thread breaks: holding attack only calls continue, and continue only matters when the block
 // changes; singleplayer's server runs this code too, on its own thread
@@ -73,7 +75,12 @@ std::uintptr_t on_set_block(std::uintptr_t region, const world::BlockPosition* p
         interacting.cancelled = true;
         return 0;
     }
-    return set_block_hook.call<std::uintptr_t>(region, position, block, flags, message, context);
+    const auto result = set_block_hook.call<std::uintptr_t>(region, position, block, flags, message, context);
+    if ((result & 0xFF) != 0 && position != nullptr && region == client_region.load(std::memory_order_relaxed) &&
+        listening.watch_blocks()) {
+        listening.block_changed(region, *position, block);
+    }
+    return result;
 }
 
 std::uintptr_t on_start_destroy(std::uintptr_t game_mode, const world::BlockPosition* position, std::uintptr_t face,
@@ -113,11 +120,15 @@ void install(const Listeners& listeners) {
     hook::inline_at(attack_hook, offsets::get().GameMode.Attack, reinterpret_cast<void*>(&on_attack));
 }
 
-void prepare(std::uintptr_t local_player) {
+std::uintptr_t region() {
+    return client_region.load(std::memory_order_relaxed);
+}
+
+void prepare(std::uintptr_t region) {
+    client_region.store(region, std::memory_order_relaxed);
     if (set_block_hook) {
         return;
     }
-    const std::uintptr_t region = world::region(local_player);
     const auto vtable = region != 0 ? memory::read<std::uintptr_t>(region) : std::nullopt;
     const auto set_block =
         vtable ? memory::read<std::uintptr_t>(*vtable + offsets::get().BlockSource.SetBlock) : std::nullopt;
