@@ -233,6 +233,9 @@ std::string on_app_request(std::string_view request) {
 
 void on_tick() {
     link::poll(&on_app_request);
+    if (php::listening(php::Event::Tick)) {
+        php::dispatch(php::Event::Tick, {});
+    }
     if (reload::begin()) {
         const bool restarted = php::restart_request();
         unsafe::hooks::remove_all();
@@ -242,9 +245,6 @@ void on_tick() {
             log::error("plugin reload failed");
         }
         reload::complete();
-    }
-    if (php::listening(php::Event::Tick)) {
-        php::dispatch(php::Event::Tick, {});
     }
 }
 
