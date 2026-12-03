@@ -25,6 +25,7 @@ final class AppLink {
             }
             $reply = match ($request['command']) {
                 'status' => $this->status(),
+                'packs.stack' => $this->packStack(),
                 'plugin.enable' => $this->enable((string) ($request['name'] ?? '')),
                 'plugin.disable' => $this->disable((string) ($request['name'] ?? '')),
                 'uninject' => $this->uninject(),
@@ -63,6 +64,15 @@ final class AppLink {
             'problems' => $this->game->getSelfCheckFailures(),
             'plugins' => $plugins,
         ];
+    }
+
+    /** @return array{packs: list<array{uuid: string, version: string, subpack: string}>} */
+    private function packStack(): array {
+        $packs = $this->game->getServerResourcePacks();
+        if ($packs === null) {
+            throw new \RuntimeException('join the server while Mammoth is loaded to capture its resource pack stack');
+        }
+        return ['packs' => $packs];
     }
 
     /**

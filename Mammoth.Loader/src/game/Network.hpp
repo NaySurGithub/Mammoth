@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // packets between the client and the server, as bytes: header varint first, then the body
 namespace mammoth::game::network {
@@ -40,6 +41,15 @@ bool chat(std::string_view text);
 
 // the world's time in ticks, from the server's last SetTimePacket counted on; nullopt before one came
 std::optional<std::int64_t> time();
+
+struct ResourcePack {
+    std::string uuid;
+    std::string version;
+    std::string subpack;
+};
+
+// nullopt until the current connection advertised its resource stack
+std::optional<std::vector<ResourcePack>> resource_packs();
 
 // switches the hooks off; their trampolines are only freed with the module
 void uninstall();

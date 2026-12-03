@@ -7,6 +7,7 @@
 #include "game/abi/SharedCount.hpp"
 #include "game/abi/String.hpp"
 
+#include <mutex>
 #include <safetyhook.hpp>
 
 #include <windows.h>
@@ -135,18 +136,91 @@ void on_send(void* system, const void* identifier, const void* packet, const abi
     send_hook.call<void>(system, identifier, packet, &replaced);
 }
 
+std::mutex packs_mutex;
+std::optional<std::vector<ResourcePack>> packs;
+
+// the first fields of ResourcePackStack in 26.60: required, then the texture pack list
+std::optional<std::uint32_t> read_unsigned(std::string_view& bytes) {
+    std::uint32_t result = 0;
+    for (unsigned shift = 0; shift < 35 && !bytes.empty(); shift += 7) {
+        const auto byte = static_cast<unsigned char>(bytes.front());
+        bytes.remove_prefix(1);
+        if (shift == 28 && byte > 15) {
+            break;
+        }
+        result |= static_cast<std::uint32_t>(byte & 127) << shift;
+        if ((byte & 128) == 0) {
+            return result;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<std::string_view> read_pack_string(std::string_view& bytes) {
+    const auto length = read_unsigned(bytes);
+    if (!length || *length > 256 || *length > bytes.size()) {
+        return std::nullopt;
+    }
+    const auto value = bytes.substr(0, *length);
+    bytes.remove_prefix(*length);
+    return value;
+}
+
+std::optional<std::vector<ResourcePack>> read_resource_stack(std::string_view bytes) {
+    if (!read_unsigned(bytes) || bytes.empty() || (bytes.front() != 0 && bytes.front() != 1)) {
+        return std::nullopt;
+    }
+    bytes.remove_prefix(1);
+    const auto count = read_unsigned(bytes);
+    if (!count || *count > 512) {
+        return std::nullopt;
+    }
+
+    std::vector<ResourcePack> result;
+    result.reserve(*count);
+    for (std::uint32_t index = 0; index < *count; ++index) {
+        const auto id = read_pack_string(bytes);
+        const auto version = read_pack_string(bytes);
+        const auto subpack = read_pack_string(bytes);
+        if (!id || id->size() != 36 || !version || version->empty() || !subpack || id->contains('\0') ||
+            version->contains('\0') || subpack->contains('\0')) {
+            return std::nullopt;
+        }
+        result.push_back({std::string(*id), std::string(*version), std::string(*subpack)});
+    }
+    return result;
+}
+
+void watch_resource_stack(int id, std::string_view bytes) {
+    constexpr int kDisconnect = 5;
+    constexpr int kResourcePacksInfo = 6;
+    constexpr int kResourcePackStack = 7;
+    if (id == kResourcePackStack) {
+        auto updated = read_resource_stack(bytes);
+        const std::lock_guard lock(packs_mutex);
+        packs = std::move(updated);
+    } else if (id == kResourcePacksInfo || id == kDisconnect) {
+        const std::lock_guard lock(packs_mutex);
+        packs.reset();
+    }
+}
+
 void on_receive(safetyhook::Context& context) {
     const auto* data = reinterpret_cast<const char*>(context.rax);
     const auto size = static_cast<std::size_t>(context.rdi);
     const DWORD thread = GetCurrentThreadId();
-    if (data != nullptr && size != 0 && client_thread() &&
-        packet_id({data, size}) == offsets::get().SetTimePacket.Id) {
+    if (data != nullptr && size != 0 && client_thread() && packet_id({data, size}) == offsets::get().SetTimePacket.Id) {
         if (const auto zigzag = body_varint({data, size})) {
             world_time = static_cast<std::int64_t>(*zigzag >> 1) ^ -static_cast<std::int64_t>(*zigzag & 1);
             world_time_at = std::chrono::steady_clock::now();
         }
     }
-    const bool drop = data != nullptr && size != 0 && receive_listener(Packet{packet_id({data, size}), {data, size}});
+    const std::string_view bytes = data != nullptr ? std::string_view(data, size) : std::string_view{};
+    const int id = bytes.empty() ? -1 : packet_id(bytes);
+    const bool drop = id >= 0 && receive_listener(Packet{id, bytes});
+    if (!drop && id >= 0) {
+        watch_resource_stack(id, bytes);
+    }
     if (drop) {
         dropping.store(thread, std::memory_order_relaxed);
         return;
@@ -177,6 +251,11 @@ void on_dispatch(safetyhook::Context& context) {
     client_handler = client_source_known ? handler : 0;
 }
 
+}
+
+std::optional<std::vector<ResourcePack>> resource_packs() {
+    const std::lock_guard lock(packs_mutex);
+    return packs;
 }
 
 void install(SendListener on_send_packet, ReceiveListener on_receive_packet, bool (*is_client_thread)()) {
@@ -211,10 +290,11 @@ bool deliver_level_event(int event, const std::array<float, 3>& position) {
     const auto vtable = dispatcher && *dispatcher != 0 ? memory::read<std::uintptr_t>(*dispatcher) : std::nullopt;
     const auto handle = vtable ? memory::read<std::uintptr_t>(*vtable + packets.DispatchSlot) : std::nullopt;
     const auto id = static_cast<std::int32_t>(event);
-    const bool ready = handle && Image::current().contains_code(*handle) && memory::write(packet + layout.EventId, id) &&
-                       memory::write(packet + layout.Position, position);
+    const bool ready = handle && Image::current().contains_code(*handle) &&
+        memory::write(packet + layout.EventId, id) && memory::write(packet + layout.Position, position);
     if (ready) {
-        using Handle = void (*)(std::uintptr_t dispatcher, const void* source, std::uintptr_t handler, SharedPacket* packet);
+        using Handle =
+            void (*)(std::uintptr_t dispatcher, const void* source, std::uintptr_t handler, SharedPacket* packet);
         reinterpret_cast<Handle>(*handle)(*dispatcher, client_source.data(), client_handler, &created);
     }
     if (created.count != nullptr) {
@@ -245,8 +325,8 @@ std::optional<std::int64_t> time() {
     if (!world_time) {
         return std::nullopt;
     }
-    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() -
-                                                                               world_time_at);
+    const auto elapsed =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - world_time_at);
     return *world_time + elapsed.count() * kTicksPerSecond / 1000;
 }
 

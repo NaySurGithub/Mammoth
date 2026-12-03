@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import socket
 import tempfile
 from uuid import UUID
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -49,6 +50,21 @@ def raise_error(error):
     raise error
 
 
+def current_stack():
+    with socket.create_connection(("127.0.0.1", 47200), timeout=5) as connection:
+        connection.sendall(b'{"id":1,"command":"packs.stack"}\n')
+        with connection.makefile("rb") as stream:
+            reply = json.loads(stream.readline(512 * 1024))
+    if not isinstance(reply, dict) or reply.get("id") != 1:
+        raise ValueError("the game returned an invalid resource pack response")
+    if reply.get("ok") is not True:
+        raise ValueError(str(reply.get("error", "the game did not report a pack stack")))
+    try:
+        return {(UUID(entry["uuid"]), entry["version"]) for entry in reply["packs"]}
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise ValueError("the game returned an invalid pack stack") from error
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path, help="resource_pack_download_cache or packcache/resource")
@@ -59,6 +75,7 @@ def main():
     selection = save.add_mutually_exclusive_group(required=True)
     selection.add_argument("--uuid", action="append", type=UUID, help="pack UUID; repeat to save several")
     selection.add_argument("--all", action="store_true")
+    selection.add_argument("--current-server", action="store_true", help="match the active server's UUIDs and versions")
     args = parser.parse_args()
     try:
         cache = args.cache.resolve(strict=True)
@@ -70,11 +87,22 @@ def main():
                 print(f"{pack_id}  {version}  {name!r}  {path.relative_to(cache)}")
             return
 
-        wanted = set(args.uuid or [])
-        selected = [pack for pack in available if args.all or pack[1] in wanted]
-        missing = wanted - {pack[1] for pack in selected}
-        if missing:
-            raise ValueError("missing pack UUIDs: " + ", ".join(sorted(map(str, missing))))
+        if args.current_server:
+            wanted_stack = current_stack()
+            selected = [pack for pack in available if (pack[1], pack[2]) in wanted_stack]
+            missing_stack = wanted_stack - {(pack[1], pack[2]) for pack in selected}
+            if missing_stack:
+                missing = ", ".join(sorted(f"{pack_id} {version}" for pack_id, version in missing_stack))
+                raise ValueError("server packs missing from this cache: " + missing)
+            if not selected:
+                print("The current server has no resource packs.")
+                return
+        else:
+            wanted = set(args.uuid or [])
+            selected = [pack for pack in available if args.all or pack[1] in wanted]
+            missing_ids = wanted - {pack[1] for pack in selected}
+            if missing_ids:
+                raise ValueError("missing pack UUIDs: " + ", ".join(sorted(map(str, missing_ids))))
         output = args.output.resolve()
         if output.is_relative_to(cache):
             raise ValueError("choose a destination outside the cache")

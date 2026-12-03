@@ -261,19 +261,23 @@ loaded from its files. With Reload on change in the app's settings, saving a plu
 
 ## Saving cached resource packs
 
-After joining a server that provides resource packs, find the Bedrock profile's
-`resource_pack_download_cache` directory or the game's temporary
-`minecraftpe/packcache/resource` directory. List the manifests, then choose the
-UUIDs to save:
+Load Mammoth before joining the server. In a separate terminal, pass the
+Bedrock profile's `resource_pack_download_cache` directory or the game's
+temporary `minecraftpe/packcache/resource` directory:
 
 ```sh
-python3 Mammoth.Tools/packs/export.py "/path/to/cache" list
-python3 Mammoth.Tools/packs/export.py "/path/to/cache" save "./packs" --uuid PACK_UUID
+python3 Mammoth.Tools/packs/export.py "/path/to/cache" save "./packs" --current-server
 ```
 
-Repeat `--uuid` to save multiple packs, or use `--all` for the whole cache. The
-cache may include packs from more than one server, as well as local packs. Each
-archive preserves the files stored by the client, including any encrypted files.
+The exporter asks the running client for the exact UUIDs and versions the
+server advertised. The cache may also contain packs from other sessions.
+Use `list` to see the cache, `--uuid` to save a particular UUID (repeat it for
+several), or `--all` for the whole cache. Archives preserve the files stored
+by the client, including any encrypted files.
+
+Plugins can read the captured stack with `Game::getServerResourcePacks()`.
+The result is null until Mammoth has seen the stack for the current connection.
+
 
 ## Building
 

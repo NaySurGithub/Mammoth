@@ -375,7 +375,8 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
         if (key < 0 || key > 3) {
             return false;
         }
-        game::player::hold(static_cast<game::player::Hold>(static_cast<int>(game::player::Hold::Forward) + key), held(in));
+        game::player::hold(static_cast<game::player::Hold>(static_cast<int>(game::player::Hold::Forward) + key),
+                           held(in));
         return true;
     }
     case Op::Effects:
@@ -449,6 +450,22 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
             out.string(failure.c_str());
         }
         return true;
+    case Op::ServerResourcePacks: {
+        if (game::client::session() == game::client::Session::Singleplayer) {
+            return false;
+        }
+        const auto stack = game::network::resource_packs();
+        if (!stack) {
+            return false;
+        }
+        out.boolean(true);
+        for (const auto& pack : *stack) {
+            out.string(pack.uuid.c_str());
+            out.string(pack.version.c_str());
+            out.string(pack.subpack.c_str());
+        }
+        return true;
+    }
     case Op::Component: {
         const std::string type = in.string();
         const auto size = static_cast<std::size_t>(in.integer());

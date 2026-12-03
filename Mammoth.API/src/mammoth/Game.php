@@ -33,6 +33,7 @@ final class Game {
     private const RELOAD = 47;
     private const SELF_CHECK = 48;
     private const FORGET_WEB_SCREEN = 49;
+    private const SERVER_RESOURCE_PACKS = 62;
     public const UNNAMED_SCREEN = 'menu';
 
     private static ?Game $instance = null;
@@ -179,6 +180,30 @@ final class Game {
      */
     public function getSession(): int {
         return native\session();
+    }
+
+    /**
+     * The resource packs the current server advertised, in stack order. Null until the stack is known.
+     *
+     * @return list<array{uuid: string, version: string, subpack: string}>|null
+     */
+    public function getServerResourcePacks(): ?array {
+        if (!$this->isInWorld() || $this->getSession() === Session::SINGLEPLAYER) {
+            return null;
+        }
+        try {
+            $values = native\player(self::SERVER_RESOURCE_PACKS, []);
+        } catch (\Error) {
+            return null;
+        }
+        if (($values[0] ?? false) !== true) {
+            return null;
+        }
+        $packs = [];
+        for ($i = 1, $count = count($values); $i + 2 < $count; $i += 3) {
+            $packs[] = ['uuid' => $values[$i], 'version' => $values[$i + 1], 'subpack' => $values[$i + 2]];
+        }
+        return $packs;
     }
 
     /**
