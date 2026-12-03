@@ -70,4 +70,19 @@ final readonly class CachedResourcePack {
         $stream = @fopen($file, 'rb');
         return $stream === false ? null : $stream;
     }
+
+    public function openContents(#[\SensitiveParameter] string $contentKey = ''): ResourcePackContents {
+        return ResourcePackContents::fromReader(function (string $name): ?string {
+            $file = $this->openEntry($name);
+            if ($file === null) {
+                return null;
+            }
+            try {
+                $bytes = stream_get_contents($file, 8_388_609);
+                return $bytes === false || strlen($bytes) > 8_388_608 ? null : $bytes;
+            } finally {
+                fclose($file);
+            }
+        }, $contentKey);
+    }
 }

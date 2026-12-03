@@ -86,6 +86,12 @@ final class ResourcePackArchive {
         }
     }
 
+    public function openContents(string $prefix = '', #[\SensitiveParameter] ?string $contentKey = null): ResourcePackContents {
+        $prefix = $prefix === '' ? '' : rtrim($prefix, '/') . '/';
+        return ResourcePackContents::fromReader(fn(string $name): ?string => $this->readEntry($prefix . $name),
+            $contentKey ?? $this->info->offer?->contentKey ?? '');
+    }
+
     public function __destruct() {
         @unlink($this->path);
     }

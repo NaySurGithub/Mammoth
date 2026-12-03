@@ -14,6 +14,7 @@ final readonly class ResourcePackInfo {
         public string $sha256,
         public bool $premium,
         public int $type,
+        public ?ResourcePackOffer $offer = null,
     ) {
     }
 }

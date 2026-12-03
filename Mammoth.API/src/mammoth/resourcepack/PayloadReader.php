@@ -46,6 +46,16 @@ final class PayloadReader {
         return $value;
     }
 
+    public function uuid(): string {
+        $hex = bin2hex(strrev($this->read(8)) . strrev($this->read(8)));
+        return substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-' . substr($hex, 12, 4) . '-'
+            . substr($hex, 16, 4) . '-' . substr($hex, 20);
+    }
+
+    public function atEnd(): bool {
+        return $this->offset === strlen($this->buffer);
+    }
+
     private function read(int $length): string {
         if ($length > strlen($this->buffer) - $this->offset) {
             throw new \UnexpectedValueException('truncated pack packet');
