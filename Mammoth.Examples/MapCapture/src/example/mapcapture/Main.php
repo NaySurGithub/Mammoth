@@ -9,6 +9,7 @@ use mammoth\event\block\BlockChangedEvent;
 use mammoth\event\Listener;
 use mammoth\event\server\ServerQuitEvent;
 use mammoth\event\world\ChunkLoadEvent;
+use mammoth\event\world\ChunkUnloadEvent;
 use mammoth\plugin\PluginBase;
 use mammoth\scheduler\ClosureTask;
 use mammoth\scheduler\TaskHandler;
@@ -18,6 +19,7 @@ class Main extends PluginBase implements Listener {
 
     private ?string $directory = null;
     private ?TaskHandler $task = null;
+    private bool $finishing = false;
 
     /** @var array<string, ChunkPosition> */
     private array $pending = [];
@@ -36,8 +38,8 @@ class Main extends PluginBase implements Listener {
             return false;
         }
         if ($this->directory !== null) {
-            $player->sendMessage('Map saved in ' . $this->directory);
-            $this->stop();
+            $this->finishing = true;
+            $player->sendMessage(count($this->pending) . ' chunks still queued. Keep this world open until saving finishes.');
             return true;
         }
 
@@ -58,13 +60,17 @@ class Main extends PluginBase implements Listener {
     }
 
     public function onChunkLoad(ChunkLoadEvent $event): void {
-        if ($this->directory !== null) {
+        if ($this->directory !== null && !$this->finishing) {
             $this->queue($event->getChunk());
         }
     }
 
+    public function onChunkUnload(ChunkUnloadEvent $event): void {
+        unset($this->pending[self::chunkName($event->getChunk())]);
+    }
+
     public function onBlockChanged(BlockChangedEvent $event): void {
-        if ($this->directory === null) {
+        if ($this->directory === null || $this->finishing) {
             return;
         }
         $dimension = $this->getGame()->getLocalPlayer()?->getWorld()->getDimension();
@@ -79,13 +85,23 @@ class Main extends PluginBase implements Listener {
     }
 
     private function queue(ChunkPosition $chunk): void {
-        $name = "$chunk->dimension-$chunk->x-$chunk->z";
-        $this->pending[$name] = $chunk;
+        $this->pending[self::chunkName($chunk)] = $chunk;
+    }
+
+    private static function chunkName(ChunkPosition $chunk): string {
+        return "$chunk->dimension-$chunk->x-$chunk->z";
     }
 
     private function capture(): void {
         $name = array_key_first($this->pending);
-        if ($name === null || $this->directory === null) {
+        if ($this->directory === null) {
+            return;
+        }
+        if ($name === null) {
+            if ($this->finishing) {
+                $this->getGame()->getLocalPlayer()?->sendMessage('Map saved in ' . $this->directory);
+                $this->stop();
+            }
             return;
         }
         $chunk = $this->pending[$name];
@@ -110,6 +126,7 @@ class Main extends PluginBase implements Listener {
         $this->task?->cancel();
         $this->task = null;
         $this->pending = [];
+        $this->finishing = false;
         $this->directory = null;
     }
 }

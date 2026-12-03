@@ -332,7 +332,8 @@ Mojang, and all trademarks belong to their owners.
 
 Install the MapCapture example. Enter a world and run `.mapcapture`. It saves
 the loaded chunks around you and then captures new chunks as you travel. Run
-the command again to finish. You can also use `World::captureChunk()` from
+the command again to finish and keep the world open while the queued chunks
+are saved. You can also use `World::captureChunk()` from
 a plugin to get the snapshot for a loaded chunk as it appears to this client.
 
 To import the recording as a world, use a fresh vanilla world's `level.dat`
