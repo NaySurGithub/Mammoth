@@ -259,6 +259,22 @@ PHP can't unload a class, so a plugin's new code comes with a fresh Mammoth: `.r
 or `$this->getGame()->reload()`. Mammoth leaves the game, plugins disabled first, and comes back with every plugin
 loaded from its files. With Reload on change in the app's settings, saving a plugin is enough.
 
+## Saving cached resource packs
+
+After joining a server that provides resource packs, find the Bedrock profile's
+`resource_pack_download_cache` directory or the game's temporary
+`minecraftpe/packcache/resource` directory. List the manifests, then choose the
+UUIDs to save:
+
+```sh
+python3 Mammoth.Tools/packs/export.py "/path/to/cache" list
+python3 Mammoth.Tools/packs/export.py "/path/to/cache" save "./packs" --uuid PACK_UUID
+```
+
+Repeat `--uuid` to save multiple packs, or use `--all` for the whole cache. The
+cache may include packs from more than one server, as well as local packs. Each
+archive preserves the files stored by the client, including any encrypted files.
+
 ## Building
 
 You need CMake 3.24+, a MinGW-w64 toolchain with C++23, Python 3 and `uv`. The build downloads PHP 8.4 ZTS x64.
