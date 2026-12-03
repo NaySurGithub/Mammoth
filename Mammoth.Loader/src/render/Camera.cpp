@@ -40,8 +40,14 @@ std::atomic_bool playing{false};
 constexpr float kRadians = std::numbers::pi_v<float> / 180.0F;
 constexpr float kWorldLimit = 30000000.0F;
 
-struct alignas(16) FramePose {
+struct Sample {
     Shot shot;
+    float target_fov;
+    float fraction;
+};
+
+struct alignas(16) FramePose {
+    Sample sample;
     alignas(16) std::array<std::byte, 288> component;
 };
 
@@ -73,7 +79,7 @@ float eased(float t, Ease ease) {
     return t;
 }
 
-std::optional<Shot> sample() {
+std::optional<Sample> sample() {
     if (!playing.load(std::memory_order_relaxed)) {
         return std::nullopt;
     }
@@ -94,10 +100,7 @@ std::optional<Shot> sample() {
                 }
                 result.pitch = std::lerp(from.pitch, to.pitch, t);
                 result.yaw = from.yaw + std::remainder(to.yaw - from.yaw, 360.0F) * t;
-                if (from.fov != 0.0F && to.fov != 0.0F) {
-                    result.fov = std::lerp(from.fov, to.fov, t);
-                }
-                return result;
+                return Sample{result, to.fov, t};
             }
             elapsed -= to.seconds;
         }
@@ -124,12 +127,19 @@ void on_pose(safetyhook::Context& context) {
     if (pose == nullptr || !game::memory::read(context.rbx, pose->component.data(), layout.ComponentSize)) {
         return;
     }
-    const auto quaternion = rotation(pose->shot);
+    const auto& [shot, target_fov, fraction] = pose->sample;
+    const auto quaternion = rotation(shot);
     std::memcpy(pose->component.data() + layout.Rotation, quaternion.data(), sizeof(quaternion));
-    std::memcpy(pose->component.data() + layout.Position, pose->shot.eye.data(), sizeof(pose->shot.eye));
-    if (pose->shot.fov != 0.0F) {
-        const float fov = pose->shot.fov * kRadians;
-        std::memcpy(pose->component.data() + layout.Fov, &fov, sizeof(fov));
+    std::memcpy(pose->component.data() + layout.Position, shot.eye.data(), sizeof(shot.eye));
+    if (shot.fov != 0.0F || target_fov != 0.0F) {
+        float native_fov;
+        std::memcpy(&native_fov, pose->component.data() + layout.Fov, sizeof(native_fov));
+        const float from = shot.fov != 0.0F ? shot.fov * kRadians : native_fov;
+        const float to = target_fov != 0.0F ? target_fov * kRadians : native_fov;
+        if (std::isfinite(from) && std::isfinite(to)) {
+            const float fov = std::lerp(from, to, fraction);
+            std::memcpy(pose->component.data() + layout.Fov, &fov, sizeof(fov));
+        }
     }
     context.rbx = reinterpret_cast<std::uintptr_t>(pose->component.data());
 }
@@ -140,7 +150,7 @@ std::uintptr_t on_frame(std::uintptr_t renderer, std::uintptr_t stacks) {
     FramePose local{};
     FramePose* previous = frame_pose;
     if (shot) {
-        local.shot = *shot;
+        local.sample = *shot;
         frame_pose = &local;
     } else {
         frame_pose = nullptr;

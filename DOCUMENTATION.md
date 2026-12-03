@@ -229,8 +229,8 @@ is a class in `mammoth\imgui`. While the mouse is over a window or a text field 
 Use a `mammoth\camera\CameraPath` with a starting pose followed by moves or holds.
 Use `CameraPose::lookingAt()` to point the camera at a block or specify pitch and yaw.
 Mammoth interpolates the client's view every frame. This works in worlds, Realms
-and servers where you're a regular player. Pass a field of view to both poses
-to interpolate it during a move.
+and servers where you're a regular player. Omit a pose's field of view to use the game's
+current field of view at that end of a move.
 
 ```php
 $target = new Vector3(0, 70, 0);
