@@ -92,6 +92,7 @@ enum class Op : int {
     // key (0 forward, 1 back, 2 left, 3 right), then null or a bool like HoldSneak
     HoldMove = 58,
     ChunksPresent = 63,
+    CaptureChunk = 64,
 };
 
 // window thread; null on success, otherwise why the call failed

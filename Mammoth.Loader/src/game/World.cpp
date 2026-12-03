@@ -38,6 +38,16 @@ std::string name_of(std::uintptr_t block) {
     return abi::read_string(*type + offsets::get().BlockType.FullName, kMaxNameLength);
 }
 
+std::uintptr_t chunk_address(std::uintptr_t source, const ChunkPosition& position) {
+    const auto& layout = offsets::get().BlockSource;
+    const auto lookup = source != 0 ? virtual_function(source, layout.ChunkLookup) : std::nullopt;
+    if (!lookup || !Image::current().matches(layout.ChunkLookupCaller)) {
+        return 0;
+    }
+    using FindChunk = std::uintptr_t (*)(std::uintptr_t source, const ChunkPosition* position);
+    return reinterpret_cast<FindChunk>(*lookup)(source, &position);
+}
+
 std::optional<std::vector<bool>> chunks_present(std::uintptr_t source, const std::vector<ChunkPosition>& positions) {
     const auto& layout = offsets::get().BlockSource;
     const auto lookup = source != 0 ? virtual_function(source, layout.ChunkLookup) : std::nullopt;
