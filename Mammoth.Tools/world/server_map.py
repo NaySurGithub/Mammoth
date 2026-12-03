@@ -1,6 +1,7 @@
 """Build a .mcworld from MapCapture's client-side chunk files."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import struct
@@ -119,7 +120,7 @@ def write_database(source, database):
     return chunks
 
 
-def patch_spawn(metadata, chunks):
+def patch_spawn(metadata, chunks, spawn):
     if len(metadata) < 11 or struct.unpack_from("<I", metadata, 4)[0] != len(metadata) - 8:
         raise ValueError("the template is not a Bedrock level.dat")
     overworld = sorted((x, z) for x, z, dim in chunks if dim == 0)
@@ -127,11 +128,16 @@ def patch_spawn(metadata, chunks):
         return metadata
     data = bytearray(metadata)
     slots = []
-    for key in (b"SpawnX", b"SpawnZ"):
+    use_spawn = spawn is not None and (spawn[0] >> 4, spawn[2] >> 4) in overworld
+    for key in ((b"SpawnX", b"SpawnY", b"SpawnZ") if use_spawn else (b"SpawnX", b"SpawnZ")):
         marker = struct.pack("<BH", 3, len(key)) + key
         if data.count(marker) != 1:
-            raise ValueError("the template must have a single SpawnX and SpawnZ")
+            raise ValueError(f"the template must have a single {key.decode()}")
         slots.append(data.index(marker) + len(marker))
+    if use_spawn:
+        for slot, coordinate in zip(slots, spawn):
+            struct.pack_into("<i", data, slot, coordinate)
+        return data
     x, z = [struct.unpack_from("<i", data, slot)[0] for slot in slots]
     if (x >> 4, z >> 4) not in overworld:
         cx, cz = min(overworld, key=lambda point: abs(point[0] - (x >> 4)) + abs(point[1] - (z >> 4)))
@@ -140,8 +146,8 @@ def patch_spawn(metadata, chunks):
     return data
 
 
-def world_metadata(metadata, chunks, title):
-    data = bytearray(patch_spawn(metadata, chunks))
+def world_metadata(metadata, chunks, title, spawn):
+    data = bytearray(patch_spawn(metadata, chunks, spawn))
     key = b"LevelName"
     marker = struct.pack("<BH", 8, len(key)) + key
     if data.count(marker) != 1:
@@ -161,12 +167,17 @@ def export(source, template, output):
     if not source.is_dir() or output.suffix.lower() != ".mcworld":
         raise ValueError("pass a recording folder and a new .mcworld path")
     metadata = template.read_bytes()
+    spawn_file = source / "spawn.json"
+    spawn = json.loads(spawn_file.read_bytes()) if spawn_file.is_file() else None
+    if spawn is not None and (not isinstance(spawn, list) or len(spawn) != 3
+                              or any(type(value) is not int or not -(2**31) <= value < 2**31 for value in spawn)):
+        raise ValueError("invalid recording spawn coordinates")
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         temp = Path(temp)
         chunks = write_database(source, temp / "db")
         archive_path = temp / "recording.mcworld"
         with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
-            archive.writestr("level.dat", world_metadata(metadata, chunks, output.stem))
+            archive.writestr("level.dat", world_metadata(metadata, chunks, output.stem, spawn))
             archive.writestr("levelname.txt", output.stem)
             for path in sorted((temp / "db").iterdir()):
                 archive.write(path, "db/" + path.name)

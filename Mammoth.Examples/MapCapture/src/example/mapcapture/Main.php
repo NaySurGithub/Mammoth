@@ -49,6 +49,14 @@ class Main extends PluginBase implements Listener {
         }
         $this->directory = $directory;
         $position = $player->getPosition();
+        if ($player->getWorld()->getDimension() === 0) {
+            $spawn = array_map(static fn(float $coordinate): int => (int) floor($coordinate),
+                [$position->x, $position->y, $position->z]);
+            $metadata = json_encode($spawn, JSON_THROW_ON_ERROR);
+            if (file_put_contents($directory . '/spawn.json', $metadata) !== strlen($metadata)) {
+                $this->getLogger()->warning('Could not save the capture spawn position');
+            }
+        }
         $x = (int) floor($position->x / 16);
         $z = (int) floor($position->z / 16);
         foreach ($player->getWorld()->getLoadedChunksAround($x, $z, 32) as $chunk) {
