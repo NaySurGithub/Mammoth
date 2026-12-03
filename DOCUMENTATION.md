@@ -259,6 +259,26 @@ PHP can't unload a class, so a plugin's new code comes with a fresh Mammoth: `.r
 or `$this->getGame()->reload()`. Mammoth leaves the game, plugins disabled first, and comes back with every plugin
 loaded from its files. With Reload on change in the app's settings, saving a plugin is enough.
 
+## Resource pack events
+
+Register handlers for the events in `mammoth\event\resourcepack` before
+connecting. `ResourcePackStackEvent` gives the stack order, versions and
+subpack names, including packs already in the game cache.
+`ResourcePackDownloadStartEvent` describes a network download.
+`ResourcePackChunkEvent` carries a binary chunk at its advertised offset.
+
+`ResourcePackDownloadCompleteEvent` carries an assembled download after all
+parts and the advertised SHA-256 match. The archive exists for as long
+as a plugin retains it. `ResourcePackDownloadFailedEvent` reports interrupted
+or invalid transfers. Call `openStream()` to process the bytes or
+`saveTo()` to copy them to the plugin's data folder. `entries()` lists ZIP paths and `readEntry()` opens a ZIP
+entry and can use a ZIP password the plugin already has. The chunk data
+comes from Bedrock after transport processing. Pack files retain their
+original contents and any pack-specific protection. Downloads already cached
+or fetched outside the chunk transfer protocol can be looked up by exact UUID
+and version with `CachedResourcePack::find()`. The returned pack opens files
+in the expanded cache with `openEntry()`.
+
 ## Building
 
 You need CMake 3.24+, a MinGW-w64 toolchain with C++23, Python 3 and `uv`. The build downloads PHP 8.4 ZTS x64.
@@ -285,23 +305,3 @@ into `build/macos` with `build/dist` inside it. Set `MAMMOTH_HOME` to `build/dis
 
 Mammoth ships PHP under the [PHP License](https://www.php.net/license/). It is not affiliated with or approved by
 Mojang, and all trademarks belong to their owners.
-
-## Resource pack events
-
-Register handlers for the events in `mammoth\event\resourcepack` before
-connecting. `ResourcePackStackEvent` gives the stack order, versions and
-subpack names, including packs already in the game cache.
-`ResourcePackDownloadStartEvent` describes a network download.
-`ResourcePackChunkEvent` carries a binary chunk at its advertised offset.
-
-`ResourcePackDownloadCompleteEvent` carries an assembled download after all
-parts and the advertised SHA-256 match. The archive exists for as long
-as a plugin retains it. `ResourcePackDownloadFailedEvent` reports interrupted
-or invalid transfers. Call `openStream()` to process the bytes or
-`saveTo()` to copy them to the plugin's data folder. `entries()` lists ZIP paths and `readEntry()` opens a ZIP
-entry and can use a ZIP password the plugin already has. The chunk data
-comes from Bedrock after transport processing. Pack files retain their
-original contents and any pack-specific protection. Downloads already cached
-or fetched outside the chunk transfer protocol can be looked up by exact UUID
-and version with `CachedResourcePack::find()`. The returned pack opens files
-in the expanded cache with `openEntry()`.
