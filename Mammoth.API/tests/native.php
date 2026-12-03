@@ -21,14 +21,27 @@ function available(int $event): bool {
 }
 
 function in_world(): bool {
-    return false;
+    return FakeNative::$inWorld;
 }
 
 function playing(): bool {
     return false;
 }
 
+function session(): int {
+    return FakeNative::$inWorld ? \mammoth\Session::SINGLEPLAYER : \mammoth\Session::NONE;
+}
+
+function player(int $op, array $arguments): array {
+    return match ($op) {
+        42 => [FakeNative::$blocks[implode(',', $arguments)] ?? ''],
+        44 => [FakeNative::$dimension],
+        default => [],
+    };
+}
+
 function set_dispatcher(callable $dispatcher): void {
+    FakeNative::$dispatch = \Closure::fromCallable($dispatcher);
 }
 
 function set_hook_dispatcher(callable $dispatcher): void {

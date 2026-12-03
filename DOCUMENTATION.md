@@ -187,6 +187,36 @@ entity doesn't have, like an item's health, is null.
 version: it works once you typed one line yourself on that server. The time comes from the server's last
 `SetTimePacket`, so it stays null until one comes; `getBlock()` reads nothing while the world is paused.
 
+### Watching and replaying a region
+
+Pass a `BlockRegion` (inclusive bounds) and your plugin to `World::watchRegion()` while in a world.
+The callback gets a `RegionSnapshot` and the changed cell names indexed in region order (X changes fastest,
+then Z, then Y). The first callback gets the baseline with an empty change list. A null name means the
+client read did not return a block name. Each watch samples up to 256 cells per tick, so snapshots of
+larger regions span several ticks. The snapshot tick is when the sweep completed. The returned task
+can be cancelled manually and is also stopped when the plugin is disabled, the world is left, or the
+dimension changes.
+
+```php
+$recording = null;
+$watch = $this->getGame()->getLocalPlayer()?->getWorld()->watchRegion(
+    $this,
+    new BlockRegion(-8, 64, -8, 7, 64, 7),
+    static function (RegionSnapshot $snapshot, array $changes) use (&$recording): void {
+        if ($recording === null) {
+            $recording = new RegionRecording($snapshot);
+        } else {
+            $recording->append($snapshot);
+        }
+    },
+);
+```
+
+Save the JSON from `RegionRecording::encode()` to keep a recording. In a PHP test, call
+`RegionRecording::decode($json)->replay($callback)` to deliver the baseline and subsequent changes
+in order with their original tick numbers, using the same callback signature. The recording holds
+its frames in memory, so choose a stopping point for long sessions.
+
 ### Drawing in the world
 
 `mammoth\render\World` projects through the game's own camera, in a `RenderEvent`: `toScreen()`, `drawLine()`,

@@ -6,6 +6,9 @@ namespace mammoth\world;
 
 use mammoth\math\Vector3;
 use mammoth\native;
+use mammoth\plugin\Plugin;
+use mammoth\scheduler\ClosureTask;
+use mammoth\scheduler\TaskHandler;
 
 /**
  * the world you are in, as your client has it
@@ -33,6 +36,60 @@ final class World {
         $z = (int) floor($position->z);
         $name = self::call(self::BLOCK, [$x, $y, $z])[0] ?? '';
         return new Block(is_string($name) ? $name : '', $x, $y, $z);
+    }
+
+    /**
+     * Samples up to 256 cells per tick. The first complete sweep is the baseline; subsequent callbacks
+     * only deliver changed sweeps. The tick denotes the end of the sweep.
+     *
+     * @param \Closure(RegionSnapshot, array<int, string|null>): void $receive
+     */
+    public function watchRegion(Plugin $plugin, BlockRegion $region, \Closure $receive): TaskHandler {
+        $game = $plugin->getGame();
+        $dimension = $this->getDimension();
+        if (!$plugin->isEnabled() || !$game->isInWorld() || $dimension === null) {
+            throw new \LogicException('watching a region requires an enabled plugin and an active world');
+        }
+        if ($region->volume() > 262144) {
+            throw new \InvalidArgumentException('a watched region can contain at most 262144 blocks');
+        }
+
+        $session = $game->getSession();
+        $cells = $region->cells();
+        $blocks = [];
+        $previous = null;
+        $task = new ClosureTask(function () use ($game, $region, $session, $dimension, $receive, &$cells, &$blocks,
+            &$previous, &$task): void {
+            $currentDimension = $this->getDimension();
+            if (!$game->isInWorld() || $game->getSession() !== $session
+                || ($currentDimension !== null && $currentDimension !== $dimension)) {
+                $task->getHandler()?->cancel();
+                return;
+            }
+            if ($currentDimension === null) {
+                return;
+            }
+
+            for ($i = 0; $i < 256 && $cells->valid(); $i++, $cells->next()) {
+                [$x, $y, $z] = $cells->current();
+                $name = self::call(self::BLOCK, [$x, $y, $z])[0] ?? '';
+                $blocks[] = is_string($name) && $name !== '' ? $name : null;
+            }
+            if ($cells->valid()) {
+                return;
+            }
+
+            $snapshot = new RegionSnapshot($region, $dimension, $game->getTick(), $blocks);
+            $changes = $previous === null ? [] : $snapshot->changesSince($previous);
+            $initial = $previous === null;
+            $previous = $snapshot;
+            $cells = $region->cells();
+            $blocks = [];
+            if ($initial || $changes !== []) {
+                $receive($snapshot, $changes);
+            }
+        });
+        return $plugin->getScheduler()->scheduleRepeatingTask($task, 1);
     }
 
     /**
