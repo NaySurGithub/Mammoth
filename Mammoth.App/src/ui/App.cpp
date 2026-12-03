@@ -73,6 +73,63 @@ void App::drop(std::vector<std::filesystem::path> paths) {
     dropped_.insert(dropped_.end(), std::make_move_iterator(paths.begin()), std::make_move_iterator(paths.end()));
 }
 
+void App::watch_plugins(std::chrono::steady_clock::time_point now) {
+    if (!settings.auto_reload || !game.connected) {
+        plugin_files_.reset();
+        reload_after_.reset();
+        next_watch_ = {};
+        return;
+    }
+    if (now < next_watch_) {
+        return;
+    }
+    next_watch_ = now + 500ms;
+
+    PluginFiles files;
+    std::error_code error;
+    const auto root = home::plugins();
+    std::filesystem::recursive_directory_iterator entry(root, error);
+    const std::filesystem::recursive_directory_iterator end;
+    while (!error && entry != end) {
+        const auto status = entry->symlink_status(error);
+        const auto& path = entry->path();
+        if (!error && std::filesystem::is_directory(status) && path.filename() == ".git") {
+            entry.disable_recursion_pending();
+        }
+        if (!error && std::filesystem::is_regular_file(status) && path.filename() != ".DS_Store") {
+            const auto modified = entry->last_write_time(error);
+            if (error) {
+                return;
+            }
+            const auto size = entry->file_size(error);
+            if (error) {
+                return;
+            }
+            files.emplace(path.lexically_relative(root), PluginFile{modified, size});
+        }
+        if (!error) {
+            entry.increment(error);
+        }
+    }
+    if (error) {
+        return;
+    }
+
+    if (!plugin_files_) {
+        plugin_files_ = std::move(files);
+        return;
+    }
+    if (*plugin_files_ != files) {
+        plugin_files_ = std::move(files);
+        reload_after_ = now + 1s;
+        return;
+    }
+    if (reload_after_ && now >= *reload_after_) {
+        reload_after_.reset();
+        link.reload();
+    }
+}
+
 void App::frame() {
     const auto now = std::chrono::steady_clock::now();
     game = link.state();
@@ -92,20 +149,7 @@ void App::frame() {
     if (now >= next_scan_) {
         refresh_plugins();
     }
-    if (now >= next_watch_) {
-        next_watch_ = now + 1s;
-        // a plugin being saved is several writes: the newest one, once it stopped moving, sets off the reload
-        std::filesystem::file_time_type newest{};
-        std::error_code error;
-        for (const auto& entry : std::filesystem::recursive_directory_iterator(home::plugins(), error)) {
-            newest = std::max(newest, entry.last_write_time(error));
-        }
-        if (plugins_written_ != std::filesystem::file_time_type{} && newest > plugins_written_ && settings.auto_reload &&
-            game.connected) {
-            link.reload();
-        }
-        plugins_written_ = newest;
-    }
+    watch_plugins(now);
     if (settings.theme == home::Theme::System && now >= next_theme_check_) {
         system_dark_ = platform::system_dark();
         next_theme_check_ = now + 2s;
