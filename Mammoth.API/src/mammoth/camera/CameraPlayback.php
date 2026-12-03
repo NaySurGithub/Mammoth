@@ -34,13 +34,20 @@ final class CameraPlayback extends Task {
             throw new \LogicException('camera playback requires an enabled plugin and an active world');
         }
 
-        self::$active?->getHandler()?->cancel();
-        if (!(native\player(self::PLAY, $arguments)[0] ?? false)) {
-            throw new \RuntimeException('camera playback is unavailable on this build or the path is invalid');
-        }
+        $previous = self::$active;
         $playback = new self($plugin, $game->getSession(), $player->getWorld()->getDimension());
         $handler = $plugin->getScheduler()->scheduleRepeatingTask($playback, 1);
+        try {
+            if (!(native\player(self::PLAY, $arguments)[0] ?? false)) {
+                throw new \RuntimeException('camera playback is unavailable on this build or the path is invalid');
+            }
+        } catch (\Throwable $error) {
+            $handler->cancel();
+            throw $error;
+        }
+
         self::$active = $playback;
+        $previous?->getHandler()?->cancel();
         return $handler;
     }
 
