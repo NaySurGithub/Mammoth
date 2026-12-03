@@ -6,6 +6,7 @@ namespace mammoth\tests\resourcepack;
 
 use mammoth\event\EventPriority;
 use mammoth\event\resourcepack\ResourcePackDownloadCompleteEvent;
+use mammoth\event\resourcepack\ResourcePackDownloadFailedEvent;
 use mammoth\event\resourcepack\ResourcePackDownloadStartEvent;
 use mammoth\native\NativeEvent;
 use mammoth\resourcepack\CachedResourcePack;
@@ -54,6 +55,35 @@ final class ResourcePackTrackerTest extends TestCase {
             $manager->disablePlugin($plugin);
         }
         $this->assertFalse(FakeNative::$listening[NativeEvent::RESOURCE_PACK_PACKET]);
+    }
+
+    public function testChecksumFailureCanBeRetried(): void {
+        $plugin = TestPlugin::create('ResourcePackRetry');
+        $manager = $plugin->getGame()->getPluginManager();
+        $events = [];
+        foreach ([ResourcePackDownloadCompleteEvent::class, ResourcePackDownloadFailedEvent::class] as $class) {
+            $manager->registerEvent($class, static function ($event) use (&$events): void {
+                $events[] = $event;
+            }, EventPriority::NORMAL, $plugin);
+        }
+
+        try {
+            $tracker = new ResourcePackTracker($manager);
+            $id = self::field('retry-pack');
+            $start = Binary::packet(82, $id . pack('VVP', 3, 1, 3)
+                . self::field(hash('sha256', 'abc', true)) . "\0\x06");
+            $tracker->receive(82, $start);
+            $tracker->receive(83, Binary::packet(83, $id . pack('VP', 0, 0) . self::field('xyz')));
+            $tracker->receive(82, $start);
+            $tracker->receive(83, Binary::packet(83, $id . pack('VP', 0, 0) . self::field('abc')));
+
+            $this->assertCount(2, $events);
+            $this->assertInstanceOf(ResourcePackDownloadFailedEvent::class, $events[0]);
+            $this->assertStringContainsString('SHA-256', $events[0]->reason);
+            $this->assertInstanceOf(ResourcePackDownloadCompleteEvent::class, $events[1]);
+        } finally {
+            $manager->disablePlugin($plugin);
+        }
     }
 
     public function testCachedPackUsesTheAdvertisedVersionAndKeepsReadsInsideItsFolder(): void {

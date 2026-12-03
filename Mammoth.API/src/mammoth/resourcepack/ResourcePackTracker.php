@@ -29,13 +29,20 @@ final class ResourcePackTracker {
     }
 
     public function interested(): bool {
+        if (!$this->wantsArchive()) {
+            $this->transfers = [];
+        }
         foreach (self::EVENTS as $event) {
             if ($this->plugins->hasHandlers($event)) {
                 return true;
             }
         }
-        $this->transfers = [];
         return false;
+    }
+
+    private function wantsArchive(): bool {
+        return $this->plugins->hasHandlers(ResourcePackDownloadCompleteEvent::class)
+            || $this->plugins->hasHandlers(ResourcePackDownloadFailedEvent::class);
     }
 
     public function receive(int $id, string $buffer): void {
@@ -88,9 +95,7 @@ final class ResourcePackTracker {
             return;
         }
         unset($this->transfers[$pack->id]);
-        $wantArchive = $this->plugins->hasHandlers(ResourcePackDownloadCompleteEvent::class)
-            || $this->plugins->hasHandlers(ResourcePackDownloadFailedEvent::class);
-        if (!$wantArchive) {
+        if (!$this->wantsArchive()) {
             return;
         }
 
