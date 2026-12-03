@@ -103,7 +103,7 @@ final class AppLink {
      */
     private function reload(): array {
         if (!$this->game->reload()) {
-            throw new \RuntimeException("the launcher couldn't start");
+            throw new \RuntimeException("the PHP request could not be queued for reload");
         }
         return [];
     }

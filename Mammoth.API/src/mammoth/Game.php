@@ -292,6 +292,9 @@ final class Game {
      * shows up, since PHP can't unload a class. it happens a moment after, outside this call
      */
     public function reload(): bool {
+        if (function_exists('opcache_reset')) {
+            opcache_reset();
+        }
         return (bool) (native\player(self::RELOAD, [])[0] ?? false);
     }
 

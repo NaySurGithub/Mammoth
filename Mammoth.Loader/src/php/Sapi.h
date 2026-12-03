@@ -89,6 +89,7 @@ bool mammoth_php_dispatch(int event, const MammothPhpArgument* arguments, size_t
 // calls the hook dispatcher with the hook's registers, and reads back what it changed
 void mammoth_php_hook(int id, int64_t* registers, size_t count);
 
+bool mammoth_php_restart_request(void);
 void mammoth_php_stop(void);
 
 #ifdef __cplusplus

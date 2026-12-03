@@ -228,6 +228,18 @@ void stop() {
     }
 }
 
+bool restart_request() {
+    const bool ready = mammoth_php_restart_request();
+    for (std::atomic<bool>& event : listened) {
+        event.store(false, std::memory_order_relaxed);
+    }
+    replacement.reset();
+    if (!pending.empty()) {
+        write("\n", 1);
+    }
+    return ready;
+}
+
 void set_available(Event event, bool is_available) {
     available[static_cast<std::size_t>(event)] = is_available;
 }

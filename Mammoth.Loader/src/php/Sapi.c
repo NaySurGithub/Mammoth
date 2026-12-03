@@ -11,6 +11,7 @@ ZEND_TSRMLS_CACHE_DEFINE()
 
 static MammothPhpHost host;
 static bool started = false;
+static bool request_ready = false;
 // a bailout leaves the engine unusable: nothing runs after one
 static bool broken = false;
 static zval dispatcher;
@@ -456,6 +457,46 @@ static void accept_wine_crt(void) {
     VirtualProtect(header, sizeof(*header), protection, &protection);
 }
 
+static bool start_request(void) {
+    volatile bool ready = false;
+    SG(options) |= SAPI_OPTION_NO_CHDIR;
+    zend_try {
+        ready = php_request_startup() == SUCCESS;
+    }
+    zend_catch {
+        host.log("PHP request startup aborted");
+    }
+    zend_end_try();
+    if (!ready) {
+        return false;
+    }
+    SG(headers_sent) = 1;
+    SG(request_info).no_headers = 1;
+    ZVAL_UNDEF(&dispatcher);
+    ZVAL_UNDEF(&hook_dispatcher);
+    request_ready = true;
+    broken = false;
+    return true;
+}
+
+static void stop_request(void) {
+    if (!request_ready) {
+        return;
+    }
+    request_ready = false;
+    zend_try {
+        zval_ptr_dtor(&dispatcher);
+        ZVAL_UNDEF(&dispatcher);
+        zval_ptr_dtor(&hook_dispatcher);
+        ZVAL_UNDEF(&hook_dispatcher);
+        php_request_shutdown(NULL);
+    }
+    zend_catch {
+        host.log("PHP request shutdown aborted");
+    }
+    zend_end_try();
+}
+
 bool mammoth_php_start(const MammothPhpHost* new_host) {
     if (started) {
         return true;
@@ -476,23 +517,18 @@ bool mammoth_php_start(const MammothPhpHost* new_host) {
         tsrm_shutdown();
         return false;
     }
-    SG(options) |= SAPI_OPTION_NO_CHDIR;
-    if (php_request_startup() == FAILURE) {
+    if (!start_request()) {
         php_module_shutdown();
         sapi_shutdown();
         tsrm_shutdown();
         return false;
     }
-    SG(headers_sent) = 1;
-    SG(request_info).no_headers = 1;
-    ZVAL_UNDEF(&dispatcher);
-    ZVAL_UNDEF(&hook_dispatcher);
     started = true;
     return true;
 }
 
 bool mammoth_php_execute(const char* path) {
-    if (!started || broken) {
+    if (!request_ready || broken) {
         return false;
     }
     // fatal errors longjmp: zend_try here keeps them away from c++ frames
@@ -514,7 +550,7 @@ bool mammoth_php_execute(const char* path) {
 }
 
 bool mammoth_php_dispatch(int event, const MammothPhpArgument* arguments, size_t count) {
-    if (!started || broken || Z_TYPE(dispatcher) == IS_UNDEF) {
+    if (!request_ready || broken || Z_TYPE(dispatcher) == IS_UNDEF) {
         return false;
     }
     volatile bool cancelled = false;
@@ -554,7 +590,7 @@ bool mammoth_php_dispatch(int event, const MammothPhpArgument* arguments, size_t
 }
 
 void mammoth_php_hook(int id, int64_t* registers, size_t count) {
-    if (!started || broken || Z_TYPE(hook_dispatcher) == IS_UNDEF) {
+    if (!request_ready || broken || Z_TYPE(hook_dispatcher) == IS_UNDEF) {
         return;
     }
     zend_try {
@@ -590,16 +626,20 @@ void mammoth_php_hook(int id, int64_t* registers, size_t count) {
     zend_end_try();
 }
 
+bool mammoth_php_restart_request(void) {
+    if (!started) {
+        return false;
+    }
+    stop_request();
+    return start_request();
+}
+
 void mammoth_php_stop(void) {
     if (!started) {
         return;
     }
     started = false;
-    zval_ptr_dtor(&dispatcher);
-    ZVAL_UNDEF(&dispatcher);
-    zval_ptr_dtor(&hook_dispatcher);
-    ZVAL_UNDEF(&hook_dispatcher);
-    php_request_shutdown(NULL);
+    stop_request();
     php_module_shutdown();
     sapi_shutdown();
     tsrm_shutdown();
