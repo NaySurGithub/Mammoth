@@ -56,6 +56,9 @@ enum class Op : int {
     // empty slot
     Inventory = 36,
     // the simulation speed, 1 the game's own
+    CameraPlay = 59,
+    CameraActive = 60,
+    CameraClear = 61,
     SetTimer = 37,
     RunCommand = 38,
     Chat = 39,

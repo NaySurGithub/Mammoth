@@ -271,6 +271,26 @@ public function onRender(RenderEvent $event): void {
 References are written back, vectors and colors are arrays like `[x, y]` and `[r, g, b, a]`, and every ImGui enum
 is a class in `mammoth\imgui`. While the mouse is over a window or a text field has focus, the game doesn't get it.
 
+## Camera paths
+
+Use a `mammoth\camera\CameraPath` with a starting pose followed by moves or holds.
+Use `CameraPose::lookingAt()` to point the camera at a block or specify pitch and yaw.
+Mammoth interpolates the client's view every frame. This works in worlds, Realms
+and servers where you're a regular player. Omit a pose's field of view to use the game's
+current field of view at that end of a move.
+
+```php
+$target = new Vector3(0, 70, 0);
+$start = CameraPose::lookingAt(new Vector3(-16, 75, 4), $target);
+$end = CameraPose::lookingAt(new Vector3(8, 78, 16), $target);
+$flight = (new CameraPath($start))->hold(1)->moveTo($end, 4)->hold(1)->play($this);
+```
+
+The regular view is restored at the end of playback, when the plugin is
+disabled or when you cancel the returned task. Starting a new path takes
+over from the previous one. The view can show terrain that the client has loaded.
+Keep paths near the player so the local world is available along the route.
+
 ## Going past the API
 
 What the API doesn't cover yet, a plugin can still reach. `mammoth\unsafe\Memory` reads and writes the game's
