@@ -12,6 +12,7 @@ ZEND_TSRMLS_CACHE_DEFINE()
 static MammothPhpHost host;
 static bool started = false;
 static bool request_ready = false;
+static bool request_restart_failed = false;
 // a bailout leaves the engine unusable: nothing runs after one
 static bool broken = false;
 static zval dispatcher;
@@ -479,22 +480,36 @@ static bool start_request(void) {
     return true;
 }
 
-static void stop_request(void) {
+static void release_dispatcher(zval* dispatcher_slot) {
+    zval value;
+    ZVAL_COPY_VALUE(&value, dispatcher_slot);
+    ZVAL_UNDEF(dispatcher_slot);
+    zend_try {
+        zval_ptr_dtor(&value);
+    }
+    zend_catch {
+        host.log("PHP dispatcher destruction aborted");
+    }
+    zend_end_try();
+}
+
+static bool stop_request(void) {
     if (!request_ready) {
-        return;
+        return true;
     }
     request_ready = false;
+    release_dispatcher(&dispatcher);
+    release_dispatcher(&hook_dispatcher);
+    volatile bool stopped = false;
     zend_try {
-        zval_ptr_dtor(&dispatcher);
-        ZVAL_UNDEF(&dispatcher);
-        zval_ptr_dtor(&hook_dispatcher);
-        ZVAL_UNDEF(&hook_dispatcher);
         php_request_shutdown(NULL);
+        stopped = true;
     }
     zend_catch {
         host.log("PHP request shutdown aborted");
     }
     zend_end_try();
+    return stopped;
 }
 
 bool mammoth_php_start(const MammothPhpHost* new_host) {
@@ -523,6 +538,7 @@ bool mammoth_php_start(const MammothPhpHost* new_host) {
         tsrm_shutdown();
         return false;
     }
+    request_restart_failed = false;
     started = true;
     return true;
 }
@@ -627,11 +643,11 @@ void mammoth_php_hook(int id, int64_t* registers, size_t count) {
 }
 
 bool mammoth_php_restart_request(void) {
-    if (!started) {
+    if (!started || request_restart_failed) {
         return false;
     }
-    stop_request();
-    return start_request();
+    request_restart_failed = !stop_request() || !start_request();
+    return !request_restart_failed;
 }
 
 void mammoth_php_stop(void) {
