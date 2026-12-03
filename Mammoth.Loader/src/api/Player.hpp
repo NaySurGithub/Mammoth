@@ -91,6 +91,9 @@ enum class Op : int {
     MoveKeys = 57,
     // key (0 forward, 1 back, 2 left, 3 right), then null or a bool like HoldSneak
     HoldMove = 58,
+    CameraPlay = 59,
+    CameraActive = 60,
+    CameraClear = 61,
 };
 
 // window thread; null on success, otherwise why the call failed

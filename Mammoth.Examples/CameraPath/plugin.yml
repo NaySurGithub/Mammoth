@@ -1,0 +1,10 @@
+name: CameraPath
+main: example\camerapath\Main
+version: 1.0.0
+api: 1.0.0
+author: Mammoth
+description: Preview a camera path around the local player.
+commands:
+  orbit:
+    description: Start or cancel the camera path
+    usage: .orbit

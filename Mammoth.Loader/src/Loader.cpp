@@ -22,6 +22,7 @@
 #include "game/Window.hpp"
 #include "link/Link.hpp"
 #include "php/Runtime.hpp"
+#include "render/Camera.hpp"
 #include "render/ImGuiBridge.hpp"
 #include "render/Overlay.hpp"
 #include "unsafe/Hooks.hpp"
@@ -365,6 +366,7 @@ void uninject() {
     done = true;
     log::info("uninjecting");
     link::stop();
+    const bool camera_gone = render::camera::uninstall();
     game::reach::uninstall();
     game::timer::uninstall();
     game::options::uninstall();
@@ -384,6 +386,10 @@ void uninject() {
     php::stop();
     if (!restored) {
         log::error("another mod subclassed the window after Mammoth: Mammoth stays loaded, switched off");
+        return;
+    }
+    if (!camera_gone) {
+        log::error("the game kept drawing the camera: Mammoth stays loaded, switched off");
         return;
     }
     if (!overlay_gone) {
@@ -413,6 +419,7 @@ void install_hooks() {
     game::options::install();
     game::screen::install();
     game::container::install();
+    render::camera::install();
 }
 
 // a changed prologue means another build or another mod's patch: what needs it is turned off, the rest keeps going
