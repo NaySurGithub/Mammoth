@@ -35,7 +35,8 @@ std::string name_of(std::uintptr_t block) {
     if (!type || *type == 0) {
         return {};
     }
-    return abi::read_string(*type + offsets::get().BlockType.FullName, kMaxNameLength);
+    return abi::read_hashed_string(*type + offsets::get().BlockType.FullName, offsets::get().HashedString.Index,
+                                   kMaxNameLength);
 }
 
 std::uintptr_t chunk_address(std::uintptr_t source, const ChunkPosition& position) {

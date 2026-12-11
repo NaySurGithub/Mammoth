@@ -47,6 +47,35 @@ std::string read_string(std::uintptr_t address, std::size_t max) {
     return text;
 }
 
+std::string read_hashed_string(std::uintptr_t address, std::uintptr_t index_offset, std::size_t max) {
+    if (index_offset == 0) {
+        return read_string(address, max);
+    }
+    const auto index = game::memory::read<std::uint8_t>(address + index_offset);
+    if (!index) {
+        return {};
+    }
+    if (*index == 0) {
+        return read_string(address, max);
+    }
+    if (*index != 1) {
+        return {};
+    }
+    struct View {
+        std::uintptr_t data;
+        std::size_t size;
+    };
+    const auto view = game::memory::read<View>(address);
+    if (!view || view->size > max) {
+        return {};
+    }
+    std::string text(view->size, '\0');
+    if (!game::memory::read(view->data, text.data(), text.size())) {
+        return {};
+    }
+    return text;
+}
+
 String::~String() {
     if (capacity_ > kSmallCapacity) {
         delete[] storage_.large;

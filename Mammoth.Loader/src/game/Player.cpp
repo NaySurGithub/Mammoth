@@ -141,7 +141,9 @@ std::optional<Attribute> attribute(std::uintptr_t player, std::string_view name)
     for (std::size_t index = 0; index < count; ++index) {
         const std::uintptr_t instance = *instances + index * static_cast<std::uintptr_t>(layout.Stride);
         const auto definition = memory::read<std::uintptr_t>(instance + layout.Definition);
-        if (!definition || abi::read_string(*definition + layout.Name, kMaxNameLength) != name) {
+        if (!definition ||
+            abi::read_hashed_string(*definition + layout.Name, offsets::get().HashedString.Index, kMaxNameLength) !=
+                name) {
             continue;
         }
         const auto current = memory::read<float>(instance + layout.Current);

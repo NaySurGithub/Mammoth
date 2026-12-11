@@ -37,6 +37,10 @@ static_assert(sizeof(String) == 32);
 // a copy of a game string through fault-safe reads, cut at max bytes; empty when unreadable
 std::string read_string(std::uintptr_t address, std::size_t max);
 
+// the string of a HashedString; since 26.70 a variant of std::string and {const char*, size_t} with its index
+// index_offset past it, 0 for builds where it is a plain std::string
+std::string read_hashed_string(std::uintptr_t address, std::uintptr_t index_offset, std::size_t max);
+
 // msvc std::optional<std::string>: storage, then the engaged flag
 struct EmptyOptionalString {
     alignas(8) std::byte storage[sizeof(String)] = {};
