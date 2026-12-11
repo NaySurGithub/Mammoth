@@ -64,6 +64,8 @@ struct Bindings {
                          std::size_t* result_count);
     const char* (*player)(int op, const MammothValue* arguments, std::size_t count, const MammothValue** results,
                           std::size_t* result_count);
+    const char* (*scene)(int op, const MammothValue* arguments, std::size_t count, const MammothValue** results,
+                         std::size_t* result_count);
 };
 
 class Argument {

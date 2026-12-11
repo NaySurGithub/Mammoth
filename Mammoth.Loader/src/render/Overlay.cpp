@@ -2,6 +2,9 @@
 
 #include "Log.hpp"
 #include "render/MethodHook.hpp"
+#include "render/scene/GameFrame.hpp"
+#include "render/scene/Scene.hpp"
+#include "render/scene/Views.hpp"
 
 #include <d3d12.h>
 #include <dxgi1_4.h>
@@ -231,6 +234,10 @@ bool init_imgui(IDXGISwapChain3* swap_chain) {
     }
     state.imgui_ready = true;
     ready = true;
+    // drawing in the world with depth is a bonus: the overlay works without it
+    if (!scene::game_frame::attach(state.device.Get())) {
+        log::warning("scene: drawing in the world with depth is off on this machine");
+    }
     log::info(std::format("ImGui overlay ready, drawn on thread {} and built on the window's thread {}",
                           GetCurrentThreadId(), GetWindowThreadProcessId(game_window, nullptr)));
     return true;
@@ -281,6 +288,11 @@ void draw(IDXGISwapChain3* swap_chain) {
 
 HRESULT STDMETHODCALLTYPE on_present(IDXGISwapChain3* swap_chain, UINT interval, UINT flags) {
     const bool wanted = listening.wanted();
+    DXGI_SWAP_CHAIN_DESC desc{};
+    if (SUCCEEDED(swap_chain->GetDesc(&desc))) {
+        scene::views::set_screen(desc.BufferDesc.Width, desc.BufferDesc.Height);
+    }
+    scene::game_frame::end_frame();
     if (wanted) {
         std::lock_guard lock(mutex);
         draw(swap_chain);
@@ -321,7 +333,14 @@ void STDMETHODCALLTYPE on_execute_command_lists(ID3D12CommandQueue* queue, UINT 
             state.queue = queue;
         }
     }
-    execute_command_lists_hook.call<void>(queue, count, lists);
+    if (queue != state.queue.Get()) {
+        execute_command_lists_hook.call<void>(queue, count, lists);
+        return;
+    }
+    scene::game_frame::execute(queue, count, lists,
+                               [](ID3D12CommandQueue* target, UINT total, ID3D12CommandList* const* all) {
+                                   execute_command_lists_hook.call<void>(target, total, all);
+                               });
 }
 
 // the game reads the mouse through raw input: while ImGui has it, the game gets no movement nor clicks
@@ -437,6 +456,9 @@ void build_frame() {
         return;
     }
     if (!state.imgui_ready || !listening.wanted()) {
+        // an empty frame: the world stops showing what plugins drew once nothing draws anymore
+        scene::begin_frame();
+        scene::end_frame();
         snapshot.clear();
         queued_input.clear();
         capture_mouse = false;
@@ -448,7 +470,9 @@ void build_frame() {
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
     inside_frame = true;
+    scene::begin_frame();
     listening.frame();
+    scene::end_frame();
     inside_frame = false;
     ImGui::Render();
     snapshot.take(ImGui::GetDrawData());
@@ -499,6 +523,7 @@ bool uninstall() {
     }
     snapshot.clear();
     queued_input.clear();
+    scene::game_frame::detach();
     if (state.imgui_ready) {
         wait_for(state.fence_counter);
         ImGui_ImplDX12_Shutdown();
