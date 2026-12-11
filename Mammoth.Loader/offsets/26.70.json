@@ -1,0 +1,824 @@
+{
+    "build": "1.26.70.3",
+    "LocalPlayer": {
+        "ApplyTurnDelta": {
+            "function": "0x35ABF60",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC E0 00 00",
+            "about": "runs on the game thread for every client update while in a world: rcx is the local player, rdx its {pitch, yaw} turn in degrees"
+        },
+        "Client": {
+            "field": "0xDB0",
+            "about": "the ClientInstance that owns the local player"
+        }
+    },
+    "ClientInstance": {
+        "GetGuiData": {
+            "vtable": "0x5F0",
+            "about": "(client, NonOwnerPointer<GuiData>* out); 0x6C0 in 26.65, the client vtable lost slots in 26.70"
+        },
+        "GrabCursor": {
+            "vtable": "0x8C0",
+            "about": "(client): locks the mouse into the game like when you leave a menu"
+        },
+        "ReleaseCursor": {
+            "vtable": "0x8C8",
+            "about": "(client): frees the mouse like when a menu opens"
+        },
+        "GetRegion": {
+            "vtable": "0x60",
+            "about": "(client) -> BlockSource*: the local player's dimension"
+        },
+        "MinecraftGame": {
+            "field": "0x1D0",
+            "about": "the MinecraftGame running this client (0x1A8 in 26.52)"
+        },
+        "IsPlaying": {
+            "vtable": "0x428",
+            "about": "(client) -> bool: in a world with no menu or screen open over it; same slot and body as 26.60"
+        },
+        "DropSelectedItem": {
+            "function": "0x20DDF30",
+            "fingerprint": "55 41 57 41 56 56 57 53 48 81 EC F8 00 00 00 48",
+            "about": "(client): drops one of the held stack like the drop key"
+        },
+        "SyncSelectedSlot": {
+            "vtable": "0x8E0",
+            "about": "(client, int): tells the server which hotbar slot is held, like the scroll handler"
+        },
+        "Control": {
+            "field": "0x8",
+            "about": "the control block of the NonOwnerPointer the client hands out of itself, then its owner at +0x10"
+        }
+    },
+    "CameraFlight": {
+        "BuildView": {
+            "function": "0x5D49800",
+            "fingerprint": "41 57 41 56 41 54 56 57 53 48 81 EC E8 00 00 00",
+            "about": "builds the view and projection from the active render camera component"
+        },
+        "ReadPose": {
+            "site": "0x5D499A2",
+            "fingerprint": "F3 0F 10 63 38 F3 0F 10 4B 3C 0F 28 C1 F3 0F 58",
+            "about": "rbx is the camera render component, before its quaternion is read"
+        },
+        "ComponentSize": {
+            "value": "0x128",
+            "about": "render camera component array stride"
+        },
+        "Rotation": {
+            "field": "0x38",
+            "about": "camera quaternion, x y z w"
+        },
+        "Position": {
+            "field": "0x48",
+            "about": "camera eye, x y z"
+        },
+        "Fov": {
+            "field": "0x58",
+            "about": "vertical field of view in radians"
+        }
+    },
+    "GuiData": {
+        "DisplayClientMessage": {
+            "function": "0x1C14A00",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8",
+            "about": "(gui, const std::string& message, const std::optional<std::string>& filtered, const std::string& tts, int type)"
+        },
+        "ClientMessageType": {
+            "value": "4",
+            "about": "the type the game itself uses for its own client side lines, like the narrator toggle"
+        }
+    },
+    "NetworkSystem": {
+        "SendInternal": {
+            "function": "0x2B713F0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 58",
+            "about": "(system, const NetworkIdentifier&, const Packet&, const std::string& buffer): a serialized packet, header varint first, right before it goes to the connection"
+        },
+        "ReceiveBuffer": {
+            "site": "0x2B6D787",
+            "fingerprint": "48 8D 0D AA 91 71 0D 48 89 8D 90 01 00 00 48 8D",
+            "about": "receive loop, one packet's bytes about to be read: rax is the buffer, rdi its size"
+        },
+        "DispatchCheck": {
+            "site": "0x2B6E296",
+            "fingerprint": "48 85 C9 74 23 48 8B 01 48 8B 40 08 48 8B 95 A0",
+            "about": "receive loop, test rcx, rcx on the packet's handler right before it runs: rcx 0 skips it"
+        }
+    },
+    "MinecraftPackets": {
+        "CreatePacket": {
+            "function": "0x2B65520",
+            "fingerprint": "56 48 83 EC 20 48 89 CE 81 FA 70 01 00 00 77 12",
+            "about": "(std::shared_ptr<Packet>* out, int id): an empty packet of that id, msvc returns the shared_ptr through out"
+        },
+        "Dispatcher": {
+            "field": "0x20",
+            "about": "Packet: the dispatcher that hands it to its handler, what the receive loop calls"
+        },
+        "DispatchSlot": {
+            "vtable": "0x8",
+            "about": "(dispatcher, const NetworkIdentifier&, NetEventCallback&, std::shared_ptr<Packet>&)"
+        }
+    },
+    "ChatScreen": {
+        "SendChatMessage": {
+            "function": "0x15EA060",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28",
+            "about": "(screen model, const std::string& message) -> bool: what the chat box sends, commands with a / go elsewhere"
+        }
+    },
+    "GameMode": {
+        "BuildBlock": {
+            "function": "0x3A77170",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18",
+            "about": "(game mode, const BlockPos&, uint8 face, bool, bool) -> bool: a right click on a block, to use it or place against it"
+        },
+        "StartDestroyBlock": {
+            "function": "0x3A75930",
+            "fingerprint": "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 78",
+            "about": "(game mode, const BlockPos&, uint8 face, bool& destroyed) -> bool: the player starts breaking a block"
+        },
+        "Attack": {
+            "function": "0x3A75300",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC F0 01 00",
+            "about": "(game mode, Actor& target, ...) -> bool: a left click on an entity"
+        },
+        "ContinueDestroyBlock": {
+            "function": "0x3A765E0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC D8",
+            "about": "(game mode, const BlockPos&, uint8 face, const Vec3&, bool& destroyed) -> bool: each tick of holding attack; restarts the progress when the block changed"
+        },
+        "Owner": {
+            "field": "0x8",
+            "about": "the player the game mode belongs to"
+        },
+        "StartDestroySlot": {
+            "vtable": "0x8",
+            "about": "(mode, const BlockPos&, uint8 face, bool& destroyed) -> bool"
+        },
+        "ContinueDestroySlot": {
+            "vtable": "0x18",
+            "about": "(mode, const BlockPos&, uint8 face, const Vec3&, bool& destroyed) -> bool"
+        },
+        "StopDestroySlot": {
+            "vtable": "0x20",
+            "about": "(mode): lets go of the block being broken"
+        },
+        "BuildBlockSlot": {
+            "vtable": "0x30",
+            "about": "(mode, const BlockPos&, uint8 face, bool, bool) -> bool"
+        },
+        "UseItemSlot": {
+            "vtable": "0x58",
+            "about": "(mode, ItemStack&) -> bool: right click in the air"
+        },
+        "AttackSlot": {
+            "vtable": "0x78",
+            "about": "(mode, Actor&, const Vec3* hit) -> bool: the left click on an entity, the slot that reaches the server"
+        }
+    },
+    "BlockSource": {
+        "GetBlock": {
+            "vtable": "0x10",
+            "about": "(region, const BlockPos&) -> const Block&"
+        },
+        "ChunkLookup": {
+            "vtable": "0x150",
+            "about": "(block source, const ChunkPos&) -> LevelChunk*, null until present"
+        },
+        "ChunkLookupCaller": {
+            "site": "0xCE30918",
+            "fingerprint": "48 8B 4F 10 8B 47 18 C1 F8 04 89 45 60 8B 47 20",
+            "about": "takes block x/z to chunk coordinates, then calls the source chunk lookup at slot 0x150"
+        },
+        "SetBlock": {
+            "vtable": "0x108",
+            "about": "(region, const BlockPos&, const Block&, int flags, const ActorBlockSyncMessage*, const void* context) -> bool: how the client predicts a block it places"
+        }
+    },
+    "Block": {
+        "Type": {
+            "field": "0x68",
+            "about": "the BlockType behind a block state"
+        }
+    },
+    "BlockType": {
+        "FullName": {
+            "field": "0xF0",
+            "about": "the string of the type's HashedString, the namespaced name like minecraft:stone, read with HashedString::Index"
+        }
+    },
+    "Actor": {
+        "TypeIdentifier": {
+            "field": "0x210",
+            "about": "std::string, the entity type like minecraft:zombie"
+        },
+        "Registry": {
+            "field": "0x10",
+            "about": "the entt registry the actor's components live in"
+        },
+        "EntityId": {
+            "field": "0x18",
+            "about": "uint32 entt id: low 18 bits index, high 14 bits version"
+        },
+        "SynchedData": {
+            "field": "0x150",
+            "about": "the synched actor data: a vector of items, the name tag at index 4"
+        },
+        "NameItemString": {
+            "field": "0x10",
+            "about": "the std::string inside the name tag's data item"
+        }
+    },
+    "EnttRegistry": {
+        "BucketsBegin": {
+            "field": "0x48",
+            "about": "hash buckets of the component storages, by type hash"
+        },
+        "BucketsEnd": {
+            "field": "0x50"
+        },
+        "NodesBegin": {
+            "field": "0x68",
+            "about": "bucket nodes: next index at +0, type hash at +0x8, storage at +0x10, 0x20 each"
+        },
+        "NodesEnd": {
+            "field": "0x70"
+        }
+    },
+    "EnttStorage": {
+        "SparseBegin": {
+            "field": "0x8",
+            "about": "sparse pages of 2048 uint32 entries"
+        },
+        "SparseEnd": {
+            "field": "0x10"
+        },
+        "PackedPages": {
+            "field": "0x50",
+            "about": "component pages of 128 components"
+        },
+        "PackedBegin": {
+            "field": "0x20",
+            "about": "the storage's entities, uint32 each, in component order"
+        },
+        "PackedEnd": {
+            "field": "0x28"
+        }
+    },
+    "MinecraftGame": {
+        "MultiplayerServiceManager": {
+            "field": "0x1688",
+            "about": "Social::MultiplayerServiceManager, what the current session is connected to (0x1630 in 26.65)"
+        }
+    },
+    "MultiplayerServiceManager": {
+        "Hosting": {
+            "field": "0x198",
+            "about": "byte, bit 0 set while this client hosts the world: singleplayer"
+        },
+        "Realm": {
+            "field": "0x68",
+            "about": "pointer to the realm session; a non-zero int at its +0x58 means the world is a realm"
+        },
+        "RealmId": {
+            "field": "0x58",
+            "about": "int inside the realm session, non-zero on a realm"
+        }
+    },
+    "InventoryTransactionPacket": {
+        "Id": {
+            "value": "0x1E",
+            "about": "what the client sends to use an item on a block, placing included"
+        }
+    },
+    "Player": {
+        "GameMode": {
+            "field": "0xAE0",
+            "about": "std::unique_ptr<GameMode>, what the player's clicks go through"
+        },
+        "Swing": {
+            "vtable": "0x368",
+            "about": "(player, uint8 source, uint8 flag) -> bool: swings the arm and sends the AnimatePacket"
+        },
+        "SwingSource": {
+            "value": "4",
+            "about": "the source the game swings with for a plain click, with a 0 flag, at most of its own call sites"
+        }
+    },
+    "Components": {
+        "StateVectorSize": {
+            "value": "36"
+        },
+        "ShapeSize": {
+            "value": "32"
+        },
+        "RotationSize": {
+            "value": "16"
+        },
+        "HeadRotationSize": {
+            "value": "8"
+        },
+        "FlagsSize": {
+            "value": "24"
+        },
+        "MoveInputSize": {
+            "value": "100"
+        },
+        "GameTypeSize": {
+            "value": "4"
+        },
+        "AttributesSize": {
+            "value": "80"
+        },
+        "DimensionTypeSize": {
+            "value": "4"
+        }
+    },
+    "ActorFlags": {
+        "Sneaking": {
+            "value": "1",
+            "about": "bit in ActorDataFlagComponent"
+        },
+        "Sprinting": {
+            "value": "3",
+            "about": "bit in ActorDataFlagComponent"
+        }
+    },
+    "MoveInput": {
+        "RawState": {
+            "field": "0x10",
+            "about": "uint32 of the keys held this update, in MoveInputComponent"
+        },
+        "SneakBits": {
+            "value": "0x200001"
+        },
+        "SprintBits": {
+            "value": "0x100"
+        },
+        "SneakPressedBits": {
+            "value": "0x800000",
+            "about": "the press edge the game starts sneaking on"
+        },
+        "JumpBits": {
+            "value": "0x80"
+        },
+        "JumpPressedBits": {
+            "value": "0x4000000",
+            "about": "the press edge the game jumps on"
+        },
+        "ForwardBits": {
+            "value": "0x2000"
+        },
+        "BackBits": {
+            "value": "0x4000"
+        },
+        "LeftBits": {
+            "value": "0x8000"
+        },
+        "RightBits": {
+            "value": "0x10000"
+        }
+    },
+    "Attributes": {
+        "Instances": {
+            "field": "0x18",
+            "about": "AttributesComponent: sorted uint32 ids at +0, their instances from here in the same order"
+        },
+        "Stride": {
+            "value": "0x88",
+            "about": "bytes per AttributeInstance"
+        },
+        "Current": {
+            "field": "0x7C"
+        },
+        "Max": {
+            "field": "0x78"
+        },
+        "Definition": {
+            "field": "0x8",
+            "about": "AttributeInstance: the Attribute it is an instance of"
+        },
+        "Name": {
+            "field": "0x10",
+            "about": "Attribute: the string of its HashedString name, like minecraft:health, read with HashedString::Index"
+        }
+    },
+    "Inventory": {
+        "PlayerInventory": {
+            "field": "0x5F8"
+        },
+        "SelectedSlot": {
+            "field": "0x10",
+            "about": "int, the hotbar slot in hand"
+        },
+        "Container": {
+            "field": "0xB8",
+            "about": "the inventory's Container"
+        },
+        "GetItem": {
+            "vtable": "0x38",
+            "about": "(container, int slot) -> const ItemStack&"
+        }
+    },
+    "Camera": {
+        "ClientMatrices": {
+            "field": "0x1D0",
+            "about": "ClientInstance: the MinecraftGame, whose field holds the frame's matrices"
+        },
+        "Matrices": {
+            "field": "0x1680"
+        },
+        "View": {
+            "field": "0x3C0",
+            "about": "glm 4x4, rotation only"
+        },
+        "Projection": {
+            "field": "0x440",
+            "about": "glm 4x4"
+        },
+        "ClientCamera": {
+            "field": "0x1F0",
+            "about": "ClientInstance: the LevelRenderer"
+        },
+        "Camera": {
+            "field": "0x488",
+            "about": "LevelRenderer: the LevelRendererPlayer BuildView runs on"
+        },
+        "Origin": {
+            "field": "0x660",
+            "about": "the frame's interpolated eye position"
+        },
+        "LiveProjection": {
+            "field": "0xF58",
+            "about": "glm 4x4 whose x and y scale follow fov changes like sprinting"
+        }
+    },
+    "Reach": {
+        "DistanceLoad": {
+            "site": "0xE62C7E",
+            "fingerprint": "F3 0F 10 3D 9E A3 29 0F EB 08 F3 0F 10 3D F0 D9",
+            "about": "movss xmm7 from the survival reach, 3, jmp over, movss xmm7 from the creative one, 7: the entity reach the client picks with; Cortisol's site, ported"
+        }
+    },
+    "Options": {
+        "GetGamma": {
+            "function": "0x2A68870",
+            "fingerprint": "48 83 EC 38 48 8B 05 05 CA E5 10 48 31 E0 48 89",
+            "about": "(options) -> float: the brightness the renderer asks for every frame; Cortisol's, ported"
+        },
+        "LookupSlot": {
+            "vtable": "0x8",
+            "about": "(options, Option** out, int id): the option behind an id"
+        },
+        "OverrideOwner": {
+            "field": "0x8",
+            "about": "Option: what overrides it, a world's settings for one"
+        },
+        "OverrideNext": {
+            "field": "0x238",
+            "about": "the overriding Option"
+        },
+        "FloatValue": {
+            "field": "0x18",
+            "about": "a float Option's value"
+        },
+        "FieldOfView": {
+            "value": "0x2F",
+            "about": "gfx_field_of_view's id, 30 to 110"
+        }
+    },
+    "ItemStack": {
+        "Item": {
+            "field": "0x8",
+            "about": "WeakPtr<Item>: a pointer to the Item pointer"
+        },
+        "UserData": {
+            "field": "0x10",
+            "about": "the stack's CompoundTag, null without one"
+        },
+        "Block": {
+            "field": "0x18",
+            "about": "the Block it places, null for an item"
+        },
+        "Aux": {
+            "field": "0x20",
+            "about": "int16 data value"
+        },
+        "Count": {
+            "field": "0x22",
+            "about": "uint8"
+        },
+        "TagMap": {
+            "field": "0x8",
+            "about": "CompoundTag: its std::map<std::string, Tag>"
+        },
+        "IntTagValue": {
+            "field": "0x8"
+        },
+        "ItemName": {
+            "field": "0x130",
+            "about": "Item: std::string, its identifier"
+        },
+        "ItemMaxDamage": {
+            "field": "0x160",
+            "about": "Item: int16, 0 for an item that doesn't wear out"
+        },
+        "ListTagItems": {
+            "field": "0x8",
+            "about": "ListTag: std::vector<std::unique_ptr<Tag>>"
+        },
+        "ShortTagValue": {
+            "field": "0x8"
+        }
+    },
+    "PlayerList": {
+        "Level": {
+            "field": "0x200",
+            "about": "Actor: its Level"
+        },
+        "Manager": {
+            "field": "0x4E0",
+            "about": "Level: the PlayerListManager, starting with unordered_map<UUID, PlayerListEntry>"
+        },
+        "EntryName": {
+            "field": "0x28",
+            "about": "the player's name, from the map's key and value pair"
+        }
+    },
+    "ReceiveFrame": {
+        "Handler": {
+            "field": "0x478",
+            "about": "[rbp + this] at DispatchCheck: the client's packet handler (0x468 in 26.65, the frame grew by 0x10)"
+        },
+        "Source": {
+            "field": "0x4A0",
+            "about": "[rbp + this] at DispatchCheck: the sender's NetworkIdentifier* (0x490 in 26.65)"
+        }
+    },
+    "LevelEventPacket": {
+        "Id": {
+            "value": "0x19"
+        },
+        "EventId": {
+            "field": "0x30",
+            "about": "int32 event id"
+        },
+        "Position": {
+            "field": "0x34",
+            "about": "{x, y, z}; SimTimeScale reads its scale from x"
+        },
+        "SimTimeScale": {
+            "value": "3007",
+            "about": "the event that sets how fast the client simulates"
+        }
+    },
+    "Commands": {
+        "Execute": {
+            "function": "0x77082B0",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC 80 01 00",
+            "about": "(const std::string& line, NonOwnerPointer<IClientInstance>&): the chat box's / path; Cortisol's, ported"
+        }
+    },
+    "PlayerInventory": {
+        "SelectSlot": {
+            "function": "0x355A5F0",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC 80 02 00",
+            "about": "(inventory, int slot, int container): picks the hotbar slot"
+        }
+    },
+    "Level": {
+        "GetHitResult": {
+            "vtable": "0xA78",
+            "about": "(level) -> HitResult*: what the crosshair is on"
+        }
+    },
+    "HitResult": {
+        "Type": {
+            "field": "0x18",
+            "about": "0 a block, 1 an entity, 3 nothing"
+        },
+        "Face": {
+            "field": "0x1C"
+        },
+        "Block": {
+            "field": "0x20",
+            "about": "BlockPos"
+        },
+        "Point": {
+            "field": "0x2C",
+            "about": "Vec3 where the ray met it"
+        }
+    },
+    "SetTimePacket": {
+        "Id": {
+            "value": "0xA",
+            "about": "its body is the world's time, a zigzag varint"
+        }
+    },
+    "ScreenView": {
+        "SetupAndRender": {
+            "function": "0x6427070",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 B8 48 12 00",
+            "about": "(view, UIRenderContext&): draws one screen of the stack, render thread; Cortisol's, ported"
+        },
+        "Tree": {
+            "field": "0x70"
+        },
+        "TreeHolder": {
+            "field": "0x30"
+        },
+        "HolderRoot": {
+            "field": "0x160",
+            "about": "the screen's root UIControl"
+        },
+        "ControlName": {
+            "field": "0x20",
+            "about": "UIControl: std::string, its name"
+        }
+    },
+    "OreUiScreens": {
+        "Pause": {
+            "function": "0xEB1C80",
+            "fingerprint": "55 56 57 53 48 83 EC 68 48 8D 6C 24 60 48 C7 45",
+            "about": "pushes pause.pause_screen, the web ui pause menu"
+        },
+        "RealmsInvitations": {
+            "function": "0xEA4850",
+            "fingerprint": "55 56 57 53 48 83 EC 68 48 8D 6C 24 60 48 C7 45",
+            "about": "pushes realms_pending_invitations_screen"
+        },
+        "AdhocInProgress": {
+            "function": "0xEC37C0",
+            "fingerprint": "55 56 57 53 48 83 EC 68 48 8D 6C 24 60 48 C7 45",
+            "about": "pushes adhoc_inprogress_screen"
+        }
+    },
+    "Effects": {
+        "Size": {
+            "value": "24",
+            "about": "MobEffectsComponent: std::vector<MobEffectInstance>, a slot per effect id"
+        },
+        "Stride": {
+            "value": "0xA8"
+        },
+        "Id": {
+            "field": "0x0",
+            "about": "uint32, the slot's own id while on"
+        },
+        "Duration": {
+            "field": "0x4",
+            "about": "int32 ticks left, -1 endless"
+        },
+        "Amplifier": {
+            "field": "0x20",
+            "about": "int32, level - 1"
+        }
+    },
+    "Equipment": {
+        "Size": {
+            "value": "16",
+            "about": "ActorEquipmentComponent"
+        },
+        "Armor": {
+            "field": "0x8",
+            "about": "the armor Container, helmet to boots"
+        }
+    },
+    "ContainerScreen": {
+        "Tick": {
+            "function": "0x1673CF0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC C8",
+            "about": "(controller) -> uint32: every tick of an open container screen; Cortisol's, ported"
+        },
+        "GetSlot": {
+            "function": "0x659E560",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 38",
+            "about": "(ContainerManagerModel, const std::string& collection, int slot) -> ItemStack&, an empty one past the end; Cortisol's, ported"
+        },
+        "ShiftClick": {
+            "function": "0x16A69C0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88",
+            "about": "(closure {null, controller}, null, const std::string& collection, const int& slot); Cortisol's, ported"
+        },
+        "AssignSlot": {
+            "function": "0x6597870",
+            "fingerprint": "41 56 56 57 53 48 83 EC 28 44 89 C6 48 89 CF 48",
+            "about": "(SlotData* selected, const std::string& collection, int slot); Cortisol's, ported"
+        },
+        "RestoreSelection": {
+            "function": "0x16799B0",
+            "fingerprint": "56 57 53 48 83 EC 20 48 89 CE 48 8B 81 60 10 00",
+            "about": "(controller): puts the selection back after a press; Cortisol's, ported"
+        },
+        "DropSlot": {
+            "function": "0x1677920",
+            "fingerprint": "55 41 57 41 56 56 57 53 48 83 EC 68 48 8D 6C 24",
+            "about": "(controller, const std::string& collection, int slot, const amount*); Cortisol's, ported"
+        },
+        "Manager": {
+            "field": "0x12C0",
+            "about": "the controller's ContainerManagerModel"
+        },
+        "Kind": {
+            "field": "0xD78",
+            "about": "int32, what the screen belongs to"
+        },
+        "BlockKind": {
+            "value": "1",
+            "about": "Kind of a screen that belongs to a block"
+        },
+        "BlockPosition": {
+            "field": "0xD60",
+            "about": "BlockPos of the container block"
+        },
+        "PressSlot": {
+            "vtable": "0x1B0",
+            "about": "(controller, const std::string& collection, int slot): a press on a slot"
+        },
+        "SelectedSlot": {
+            "field": "0x1048",
+            "about": "SlotData the screen holds as picked up"
+        }
+    },
+    "ChunkExport": {
+        "ReadSections": {
+            "site": "0x10B025E",
+            "fingerprint": "4D 8B AE 28 02 00 00 4D 8B B6 30 02 00 00 45 31",
+            "about": "world storage iterates the section vector in a LevelChunk"
+        },
+        "WriteSection": {
+            "site": "0x713A430",
+            "fingerprint": "4E 8B 74 E6 30 4C 89 6C 24 60 48 89 6C 24 68 49",
+            "about": "section serializer writes each persistent block layer with the block serialization tag callback"
+        },
+        "Sections": {
+            "field": "0x228",
+            "about": "start of the LevelChunk section vector"
+        },
+        "SectionStride": {
+            "value": "0x68",
+            "about": "section size in the LevelChunk vector"
+        },
+        "Layers": {
+            "field": "0x30",
+            "about": "two adjacent block storage layer pointers in a section"
+        },
+        "SectionY": {
+            "field": "0x61",
+            "about": "signed section coordinate written in the section header"
+        },
+        "LayerBits": {
+            "vtable": "0x38",
+            "about": "number of bits per palette index"
+        },
+        "LayerWrite": {
+            "vtable": "0x80",
+            "about": "writes the packed indices and block palette to a binary data output"
+        },
+        "BiomeStorageEvidence": {
+            "site": "0x10B05CB",
+            "fingerprint": "48 8B B8 40 04 00 00 4C 8B B8 48 04 00 00 4C 39",
+            "about": "world storage loops over the LevelChunk biome layer vector"
+        },
+        "HeightMap": {
+            "field": "0xC68",
+            "about": "512 bytes of height values written before biomes"
+        },
+        "Biomes2d": {
+            "field": "0x240",
+            "about": "legacy biome data written when no volumetric biomes are present"
+        },
+        "Biomes3d": {
+            "field": "0x440",
+            "about": "LevelChunk biome layer vector begin and end"
+        },
+        "UseBiomes3d": {
+            "field": "0x11EB",
+            "about": "bool, true when biome layers are used"
+        },
+        "LayerWriteBiome": {
+            "vtable": "0x88",
+            "about": "writes packed biome indices and vanilla biome ids"
+        },
+        "BiomeId": {
+            "field": "0x168",
+            "about": "uint16 numeric biome id returned from the save callback"
+        },
+        "Finalized": {
+            "field": "0x11F4",
+            "about": "chunk finalized state recorded by world storage"
+        },
+        "BlockTag": {
+            "field": "0xF8",
+            "about": "inline little-endian persistent palette entry used by the game storage callback"
+        }
+    },
+    "HashedString": {
+        "Index": {
+            "field": "0x20",
+            "about": "byte past a HashedString's string: 0 a std::string, 1 a {const char*, size_t} the game builds from literals; the string became that variant in 26.70"
+        }
+    }
+}

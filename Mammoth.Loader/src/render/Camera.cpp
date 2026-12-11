@@ -48,7 +48,8 @@ struct Sample {
 
 struct alignas(16) FramePose {
     Sample sample;
-    alignas(16) std::array<std::byte, 288> component;
+    // room for the render camera component of every supported build, 0x128 bytes since 26.70
+    alignas(16) std::array<std::byte, 0x180> component;
 };
 
 thread_local FramePose* frame_pose = nullptr;
@@ -165,7 +166,7 @@ std::uintptr_t on_frame(std::uintptr_t renderer, std::uintptr_t stacks) {
 
 void install() {
     const auto& layout = offsets::get().CameraFlight;
-    if (layout.ComponentSize != sizeof(FramePose::component) ||
+    if (layout.ComponentSize > sizeof(FramePose::component) ||
         !game::hook::mid_at(pose_hook, layout.ReadPose, &on_pose)) {
         return;
     }

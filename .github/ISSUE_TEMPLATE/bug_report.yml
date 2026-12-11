@@ -20,7 +20,7 @@ body:
     attributes:
       label: Minecraft version
       description: As the title screen shows it.
-      placeholder: 1.26.65.1
+      placeholder: 1.26.70.3
     validations:
       required: true
   - type: dropdown

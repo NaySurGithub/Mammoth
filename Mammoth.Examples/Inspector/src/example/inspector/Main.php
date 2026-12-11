@@ -18,6 +18,7 @@ class Main extends PluginBase {
     private const GRAB_CURSOR = [
         '1.26.63.1' => 0x65BBA00,
         '1.26.65.1' => 0x65BC090,
+        '1.26.70.3' => 0x7970F10,
     ];
 
     private int $grabs = 0;
