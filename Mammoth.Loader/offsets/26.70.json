@@ -820,5 +820,115 @@
             "field": "0x20",
             "about": "byte past a HashedString's string: 0 a std::string, 1 a {const char*, size_t} the game builds from literals; the string became that variant in 26.70"
         }
+    },
+    "Bgfx": {
+        "RendererStore": {
+            "site": "0xCB6C654",
+            "fingerprint": "48 89 3D 55 D3 06 07 48 8B 07 48 8B 80 D0 01 00",
+            "about": "mov [rip + disp32], rdi: bgfx's D3D12 renderer stored in its global, read at site + 7 + the disp32 at site + 3; the RTX renderer keeps the same layout"
+        },
+        "RtvHeap": {
+            "field": "0x8",
+            "about": "renderer: ID3D12DescriptorHeap* of render target views, 3 back buffers then 8 per frame buffer"
+        },
+        "DsvHeap": {
+            "field": "0x10",
+            "about": "renderer: ID3D12DescriptorHeap* of depth views, the back buffer's then one per frame buffer"
+        },
+        "RtvFirstFrameBuffer": {
+            "value": "3",
+            "about": "render target view slot of frame buffer f's attachment i: 3 + 8 * f + i"
+        },
+        "FrameBufferAttachments": {
+            "value": "8",
+            "about": "render target view slots per frame buffer"
+        },
+        "FrameBuffers": {
+            "field": "0xC97698",
+            "about": "renderer: FrameBufferD3D12[128]"
+        },
+        "FrameBufferCount": {
+            "value": "0x80",
+            "about": "frame buffers the renderer holds"
+        },
+        "FrameBufferSize": {
+            "value": "0x68",
+            "about": "FrameBufferD3D12 stride"
+        },
+        "FrameBufferColor": {
+            "field": "0x0",
+            "about": "FrameBufferD3D12: uint16 texture handles of its color attachments"
+        },
+        "FrameBufferDepth": {
+            "field": "0x10",
+            "about": "FrameBufferD3D12: uint16 texture handle of its depth, 0xFFFF without"
+        },
+        "Textures": {
+            "field": "0xBDE178",
+            "about": "renderer: TextureD3D12 array, the first ones inline, later ones in pages"
+        },
+        "TextureInline": {
+            "value": "0x1000",
+            "about": "textures held inline before the pages"
+        },
+        "TextureSize": {
+            "value": "0xB8",
+            "about": "TextureD3D12 stride"
+        },
+        "TextureDesc": {
+            "field": "0x8",
+            "about": "TextureD3D12: the D3D12_RESOURCE_DESC it was made with"
+        },
+        "TextureViewFormat": {
+            "field": "0x40",
+            "about": "TextureD3D12: the DXGI format its views use"
+        },
+        "RenderingFrame": {
+            "field": "0x19EE8",
+            "about": "renderer: the Frame* submit is drawing, set as submit starts"
+        },
+        "FrameViews": {
+            "field": "0x300",
+            "about": "Frame: View[256]"
+        },
+        "ViewSize": {
+            "value": "0x240",
+            "about": "View stride"
+        },
+        "ViewMatrix": {
+            "field": "0x120",
+            "about": "View: view matrix, row-major, row vectors; u_viewProj is view * projection"
+        },
+        "ViewProjection": {
+            "field": "0x160",
+            "about": "View: projection matrix"
+        },
+        "ViewPreviousMatrix": {
+            "field": "0x1A0",
+            "about": "View: last frame's view matrix"
+        },
+        "ViewPreviousProjection": {
+            "field": "0x1E0",
+            "about": "View: last frame's projection matrix"
+        },
+        "ViewFrameBuffer": {
+            "field": "0x230",
+            "about": "View: uint16 frame buffer handle, 0xFFFF for the back buffer"
+        }
+    },
+    "Jitter": {
+        "Step": {
+            "site": "0xBCE7E5",
+            "fingerprint": "8B 48 34 FF C1 83 E1 0F 89 48 34 F3 44 0F 11 48",
+            "about": "mov ecx, [rax + 0x34] as the frame builder steps its sub-pixel offset after a frame: rax is the offset state"
+        },
+        "Index": {
+            "field": "0x34",
+            "about": "offset state: uint32 step 0 to 15 into the halton 2, 3 table"
+        },
+        "Scale": {
+            "field": "0x4",
+            "about": "offset state: float render scale, below 1 while an upscaler draws the frame smaller"
+        }
     }
 }

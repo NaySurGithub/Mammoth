@@ -4,6 +4,7 @@
 #include "game/Entity.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
+#include "render/GameCamera.hpp"
 
 #include <algorithm>
 #include <array>
@@ -43,50 +44,21 @@ struct Clip {
 
 Camera camera;
 
-bool finite(const float* values, std::size_t count) {
-    return std::all_of(values, values + count, [](float value) {
-        return std::isfinite(value) && std::abs(value) < 1.0e5F;
-    });
-}
-
-std::optional<std::uintptr_t> pointer(std::optional<std::uintptr_t> base, std::uintptr_t field) {
-    return base && *base != 0 && field != 0 ? memory::read<std::uintptr_t>(*base + field) : std::nullopt;
-}
-
 // the frame's view and projection, so bobbing, third person, zoom and the sprint fov all line up
 bool build(Camera& out) {
-    const auto& layout = offsets::get().Camera;
-    const std::uintptr_t player = game::client::in_world() ? game::client::local_player() : 0;
-    const auto client = player != 0 ? memory::read<std::uintptr_t>(player + offsets::get().LocalPlayer.Client)
-                                     : std::nullopt;
-    const auto matrices = pointer(pointer(client, layout.ClientMatrices), layout.Matrices);
-    const auto source = pointer(pointer(client, layout.ClientCamera), layout.Camera);
-    const auto view = matrices ? memory::read<std::array<float, 16>>(*matrices + layout.View) : std::nullopt;
-    auto projection = matrices ? memory::read<std::array<float, 16>>(*matrices + layout.Projection) : std::nullopt;
-    const auto origin = source ? memory::read<std::array<float, 3>>(*source + layout.Origin) : std::nullopt;
-    if (!view || !projection || !origin || !finite(view->data(), 16) || !finite(projection->data(), 16) ||
-        !finite(origin->data(), 3)) {
+    const auto snapshot = game_camera::read();
+    if (!snapshot) {
         return false;
     }
-    // the live projection carries this frame's fov; only its x and y scale, and only while the aspect agrees
-    const auto live = source && layout.LiveProjection != 0
-        ? memory::read<std::array<float, 16>>(*source + layout.LiveProjection)
-        : std::nullopt;
-    if (live && (*live)[0] > 0.01F && (*live)[5] > 0.01F && (*live)[0] < 1000.0F && (*live)[5] < 1000.0F &&
-        (*projection)[0] > 0.01F && (*projection)[5] > 0.01F) {
-        const float ratio = (*live)[5] / (*live)[0];
-        if (std::abs((*projection)[5] / (*projection)[0] - ratio) < ratio * 0.01F) {
-            (*projection)[0] = (*live)[0];
-            (*projection)[5] = (*live)[5];
-        }
-    }
+    const auto& view = snapshot->view;
+    const auto& projection = snapshot->projection;
     // glm keeps matrices column-major: taken row by row, a point transforms as d * view * projection
     std::array<float, 16> combined{};
     for (int row = 0; row < 4; ++row) {
         for (int column = 0; column < 4; ++column) {
             float sum = 0.0F;
             for (int k = 0; k < 4; ++k) {
-                sum += (*view)[row * 4 + k] * (*projection)[k * 4 + column];
+                sum += view[row * 4 + k] * projection[k * 4 + column];
             }
             combined[row * 4 + column] = sum;
         }
@@ -97,7 +69,7 @@ bool build(Camera& out) {
         out.y[row] = combined[row * 4 + 1] * display.y * 0.5F;
         out.w[row] = combined[row * 4 + 3];
     }
-    out.origin = *origin;
+    out.origin = snapshot->origin;
     out.center = ImVec2(display.x * 0.5F, display.y * 0.5F);
     return true;
 }
@@ -228,6 +200,11 @@ bool drawn_bounds(std::uintptr_t actor, std::array<float, 3>& low, std::array<fl
     return true;
 }
 
+}
+
+bool entity_bounds(std::uintptr_t actor, std::uint64_t runtime_id, std::array<float, 3>& low,
+                   std::array<float, 3>& high) {
+    return game::entity::runtime_id(actor) == runtime_id && drawn_bounds(actor, low, high);
 }
 
 bool owns(int op) {

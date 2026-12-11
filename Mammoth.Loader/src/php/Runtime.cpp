@@ -197,6 +197,7 @@ bool start(const std::filesystem::path& php_dir, const Bindings& bindings) {
         .hook_remove = &hook_remove,
         .imgui = bound.imgui,
         .player = bound.player,
+        .scene = bound.scene,
         .ini = ini.c_str(),
         .ini_path = ini_path.c_str(),
     };

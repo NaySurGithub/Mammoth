@@ -26,6 +26,8 @@
 #include "render/Camera.hpp"
 #include "render/ImGuiBridge.hpp"
 #include "render/Overlay.hpp"
+#include "render/scene/Jitter.hpp"
+#include "render/scene/Scene.hpp"
 #include "unsafe/Hooks.hpp"
 #include "unsafe/Memory.hpp"
 
@@ -157,6 +159,7 @@ void boot() {
         .hook_remove = &unsafe::hooks::remove,
         .imgui = &render::imgui_bridge::run,
         .player = &api::player::run,
+        .scene = &render::scene::run,
     };
     if (!php::start(paths::php(), bindings)) {
         log::error("PHP failed to start");
@@ -297,6 +300,8 @@ void on_tick() {
     if (reload::begin()) {
         const bool restarted = php::restart_request();
         unsafe::hooks::remove_all();
+        // the plugins that made them are gone
+        render::scene::reset();
         if (restarted && bootstrap_plugins()) {
             log::info("plugins reloaded");
         } else {
@@ -442,6 +447,7 @@ void uninject() {
     log::info("uninjecting");
     link::stop();
     const bool camera_gone = render::camera::uninstall();
+    render::scene::jitter::uninstall();
     game::reach::uninstall();
     game::timer::uninstall();
     game::options::uninstall();
@@ -497,6 +503,7 @@ void install_hooks() {
     game::screen::install();
     game::container::install();
     render::camera::install();
+    render::scene::jitter::install();
 }
 
 // a changed prologue means another build or another mod's patch: what needs it is turned off, the rest keeps going

@@ -346,6 +346,10 @@ static ZEND_FUNCTION(mammoth_player) {
     call_with_values(host.player, INTERNAL_FUNCTION_PARAM_PASSTHRU);
 }
 
+static ZEND_FUNCTION(mammoth_scene) {
+    call_with_values(host.scene, INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
 static ZEND_FUNCTION(mammoth_set_hook_dispatcher) {
     zend_fcall_info call;
     zend_fcall_info_cache cache;
@@ -392,6 +396,7 @@ static const zend_function_entry native_functions[] = {
     NATIVE(hook_remove, arginfo_hook_remove)
     NATIVE(imgui, arginfo_imgui)
     NATIVE(player, arginfo_imgui)
+    NATIVE(scene, arginfo_imgui)
     NATIVE(set_hook_dispatcher, arginfo_set_dispatcher)
     NATIVE(set_dispatcher, arginfo_set_dispatcher)
     ZEND_FE_END

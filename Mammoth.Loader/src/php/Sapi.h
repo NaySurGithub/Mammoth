@@ -72,6 +72,9 @@ typedef struct MammothPhpHost {
     // mammoth\player: the local player's state and actions, same calling convention as imgui
     const char* (*player)(int op, const MammothValue* arguments, size_t count, const MammothValue** results,
                           size_t* result_count);
+    // mammoth\scene: drawing in the world with depth, same calling convention as imgui
+    const char* (*scene)(int op, const MammothValue* arguments, size_t count, const MammothValue** results,
+                         size_t* result_count);
     // php.ini lines, key=value, applied over the php.ini file
     const char* ini;
     const char* ini_path;

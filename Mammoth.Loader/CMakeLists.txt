@@ -17,7 +17,8 @@ add_library(loader SHARED ${loader_sources} ${imgui_sources} $<TARGET_OBJECTS:ph
 add_dependencies(loader offsets)
 
 target_include_directories(loader PRIVATE src "${MAMMOTH_GENERATED_DIR}")
-target_include_directories(loader SYSTEM PRIVATE ../Mammoth.Libraries/imgui ../Mammoth.Libraries/imgui/backends)
+target_include_directories(loader SYSTEM PRIVATE ../Mammoth.Libraries/imgui ../Mammoth.Libraries/imgui/backends
+    ../Mammoth.Libraries/stb)
 target_compile_definitions(loader PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
     # a plugin's ImGui mistake is recovered from at the end of the frame, never an abort inside the game
     "IM_ASSERT(_EXPR)=((void)(_EXPR))")

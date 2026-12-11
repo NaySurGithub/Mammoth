@@ -92,6 +92,27 @@ float Reader::number() {
     return static_cast<float>(number);
 }
 
+double Reader::real() {
+    const MammothValue& value = next();
+    switch (value.type) {
+    case MAMMOTH_VALUE_FLOAT:
+        return value.number;
+    case MAMMOTH_VALUE_INT:
+    case MAMMOTH_VALUE_BOOL:
+        return static_cast<double>(value.integer);
+    default:
+        throw std::runtime_error("expected a float");
+    }
+}
+
+std::string_view Reader::bytes() {
+    const MammothValue& value = next();
+    if (value.type != MAMMOTH_VALUE_STRING) {
+        throw std::runtime_error("expected a string");
+    }
+    return {value.text, value.length};
+}
+
 bool Reader::boolean() {
     const MammothValue& value = next();
     if (value.type == MAMMOTH_VALUE_BOOL || value.type == MAMMOTH_VALUE_INT) {

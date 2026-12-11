@@ -43,6 +43,17 @@ function player(int $op, array $arguments): array {
     };
 }
 
+function scene(int $op, array $arguments): array {
+    FakeNative::$scene[] = [$op, $arguments];
+    return match ($op) {
+        8 => [true],
+        20 => [17],
+        30 => [18],
+        31 => [19, 16, 8],
+        default => [],
+    };
+}
+
 function set_dispatcher(callable $dispatcher): void {
     FakeNative::$dispatch = \Closure::fromCallable($dispatcher);
 }

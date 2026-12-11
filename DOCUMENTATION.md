@@ -251,6 +251,48 @@ public function onRender(RenderEvent $event): void {
 }
 ```
 
+### Drawing inside the game's frame
+
+`World` draws over the finished image, so everything shows through walls. `mammoth\render\Scene` draws inside the
+game's frame and can use the same depth buffer as the terrain. Each draw chooses a `Depth` mode.
+
+| `Depth` | What it does |
+|---|---|
+| `OCCLUDED` | hidden behind blocks and entities, like anything the game draws |
+| `XRAY` | seen through everything, like `World` |
+| `FAR` | past the game's render distance, only where it shows sky, fading into the sky's color |
+
+`Shading::UNLIT` skips lighting. `Shading::LIT` shades each face by its direction in the classic renderer.
+In Vibrant Visuals, opaque `LIT` geometry with `Depth::OCCLUDED` goes into the game's G-buffer. The game lights it
+alongside its own blocks using the `Material` you supply (metalness, emissive, roughness and subsurface).
+
+Vibrant Visuals draws outlines, labels, translucent objects and distant terrain into the lit scene before
+post-processing. Exposure and color grading can therefore affect even `UNLIT` colors.
+
+`drawLine()`, `drawBox()`, `drawFilledBox()`, `drawTriangle()`, `drawQuad()`, `drawText()` in the game's font,
+`drawImage()` with a `Texture`, and `drawEntityBox()` draw for one frame, inside a `RenderEvent`. Geometry drawn often
+goes on the gpu once as a `Mesh`, built with `MeshBuilder`, then `drawMesh()` places, turns and scales it every frame.
+Meshes and textures stay until `destroy()` or until Mammoth reloads.
+
+```php
+private ?Mesh $marker = null;
+
+public function onRender(RenderEvent $event): void {
+    $this->marker ??= (new MeshBuilder())
+        ->box(new Vector3(-0.5, 0, -0.5), new Vector3(0.5, 1, 0.5), ImGui::Col32(240, 150, 40))
+        ->build();
+    Scene::drawMesh($this->marker, new Vector3(0.5, 64, 0.5), microtime(true) * 30.0);
+    foreach ($this->getGame()->getLocalPlayer()?->getNearbyEntities(32) ?? [] as $entity) {
+        Scene::drawEntityBox($entity, ImGui::Col32(255, 80, 80));
+    }
+}
+```
+
+`FAR` is what distant terrain is made of: keep the surface of every chunk `World::captureChunk()` hands you, turn it
+into coarse meshes, and draw them with `Depth::FAR`. They get a far plane of their own, the game's terrain covers them
+wherever it reaches, and `Scene::setFarFog()` sets where they fade out. `Mammoth.Examples/SceneDemo` draws each of
+these.
+
 ## Drawing with ImGui
 
 Plugins draw on top of the game with the whole Dear ImGui API, in a `RenderEvent`, with the same names as in C++:

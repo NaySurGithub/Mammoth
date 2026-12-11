@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <deque>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // php's ImGui calls: arguments arrive as one flat list of values, results go back the same way
@@ -22,6 +23,10 @@ public:
     std::int64_t integer();
     // clamped to what a float holds, so php's float limits stand for ImGui's FLT_MAX and FLT_MIN
     float number();
+    // php's float as it is, for world coordinates
+    double real();
+    // a string as raw bytes, nul bytes included
+    std::string_view bytes();
     bool boolean();
     bool* nullable_boolean(bool& storage);
     ImVec2 vec2();

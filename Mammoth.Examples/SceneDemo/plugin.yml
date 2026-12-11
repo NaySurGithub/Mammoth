@@ -1,0 +1,10 @@
+name: SceneDemo
+main: example\scenedemo\Main
+version: 1.0.0
+api: 1.0.0
+author: Mammoth
+description: Draws inside the game's frame - hitboxes the terrain hides, a lit block, name tags and far pillars.
+commands:
+  scene:
+    description: Draws in the world with depth
+    usage: .scene [xray | place | far | clear]

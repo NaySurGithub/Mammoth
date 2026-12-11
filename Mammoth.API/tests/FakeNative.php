@@ -19,6 +19,8 @@ final class FakeNative {
     public static ?\Closure $dispatch = null;
     /** @var array<string, bool> */
     public static array $chunks = [];
+    /** @var list<array{int, list<mixed>}> every mammoth\\native\\scene call, op and arguments */
+    public static array $scene = [];
 
     private function __construct() {
     }
