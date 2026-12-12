@@ -13,6 +13,7 @@ use mammoth\event\RegisteredListener;
 use mammoth\Game;
 use mammoth\native;
 use mammoth\native\NativeEvent;
+use mammoth\ui\Form;
 use mammoth\unsafe\Hook;
 use mammoth\utils\Yaml;
 
@@ -131,6 +132,7 @@ final class PluginManager {
         $this->game->getCommandMap()->unregisterPlugin($plugin);
         $plugin->getScheduler()->cancelAllTasks();
         Hook::removeAll($plugin);
+        Form::forget($plugin);
         if (!$plugin->isEnabled()) {
             return;
         }

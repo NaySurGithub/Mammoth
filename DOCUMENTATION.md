@@ -371,6 +371,27 @@ on change in the app to do this after source files settle. When updating
 the loader binary itself, use the launcher's `--reload` option.
 
 
+## The game's screens
+
+A button a resource pack adds to one of the game's json ui screens, menus included, raises a `ButtonPressEvent` when
+pressed. The game only knows a button by the hash of its `$pressed_button_name`; `is()` compares a name with it:
+
+```php
+public function onButton(ButtonPressEvent $event): void {
+    if ($event->is('button.my_plugin_settings')) {
+        Form::show($this, ['type' => 'form', 'title' => 'Settings', 'content' => '', 'buttons' => [['text' => 'Reset']]],
+            function (mixed $response): void {
+                // the button's index, or null when the form was closed
+            });
+    }
+}
+```
+
+`mammoth\ui\Form::show()` opens the game's own form screen, the one a server opens with a `ModalFormRequestPacket`,
+with that packet's json: a `form` with buttons, a `modal` with two, or a `custom_form` with inputs. It shows over the
+world in one, over the menus otherwise, and the answer comes back to the plugin instead of a server. Over the menus
+the game can only be reached once one of their buttons was pressed, so open forms there from a `ButtonPressEvent`.
+
 ## Resource pack events
 
 Register handlers for the events in `mammoth\event\resourcepack` before

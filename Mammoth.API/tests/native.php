@@ -33,7 +33,9 @@ function session(): int {
 }
 
 function player(int $op, array $arguments): array {
+    FakeNative::$player[] = [$op, $arguments];
     return match ($op) {
+        65 => [FakeNative::$formShown],
         1 => [0.0, 64.0, 0.0],
         63 => array_map(static fn(array $position): bool => FakeNative::$chunks[implode(',', $position)] ?? false,
             array_chunk(array_slice($arguments, 1), 2)),

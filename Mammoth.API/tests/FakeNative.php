@@ -19,6 +19,10 @@ final class FakeNative {
     public static ?\Closure $dispatch = null;
     /** @var array<string, bool> */
     public static array $chunks = [];
+    /** @var list<array{int, list<mixed>}> every mammoth\\native\\player call, op and arguments */
+    public static array $player = [];
+    // what the loader answers when a form is opened
+    public static bool $formShown = true;
     /** @var list<array{int, list<mixed>}> every mammoth\\native\\scene call, op and arguments */
     public static array $scene = [];
 

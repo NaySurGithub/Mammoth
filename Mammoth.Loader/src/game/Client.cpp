@@ -57,6 +57,10 @@ std::uintptr_t local_player() {
     return player.load(std::memory_order_relaxed);
 }
 
+std::uintptr_t current() {
+    return instance.load(std::memory_order_relaxed);
+}
+
 void remember(std::uintptr_t local_player) {
     player.store(local_player, std::memory_order_relaxed);
     if (const auto client = memory::read<std::uintptr_t>(local_player + offsets::get().LocalPlayer.Client)) {

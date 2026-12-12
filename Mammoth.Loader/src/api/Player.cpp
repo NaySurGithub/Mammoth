@@ -19,6 +19,7 @@
 #include "game/Screen.hpp"
 #include "game/SelfCheck.hpp"
 #include "game/Timer.hpp"
+#include "game/Ui.hpp"
 #include "render/Camera.hpp"
 #include "render/ImGuiBridge.hpp"
 
@@ -408,6 +409,8 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
         out.boolean(render::camera::active());
         return true;
     case Op::CameraClear:
+    case Op::ShowForm:
+        // answered before a player is needed
         return false;
     case Op::SetTimer:
         game::timer::set(in.number());
@@ -538,6 +541,17 @@ const char* run(int op, const MammothValue* arguments, std::size_t count, const 
     }
     if (static_cast<Op>(op) == Op::CameraClear) {
         render::camera::clear();
+        return nullptr;
+    }
+    // forms open over the menus too, where there is no player
+    if (static_cast<Op>(op) == Op::ShowForm) {
+        Reader reader(arguments, count);
+        const auto id = static_cast<std::uint32_t>(reader.integer());
+        const std::string json(reader.string());
+        const bool world = game::client::in_world();
+        writer.boolean(game::ui::show_form(id, json, world, world ? game::client::current() : 0));
+        *results = writer.values().data();
+        *result_count = writer.values().size();
         return nullptr;
     }
     // the player pointer is only good while its world is

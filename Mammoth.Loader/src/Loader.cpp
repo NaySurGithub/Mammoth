@@ -20,6 +20,7 @@
 #include "game/SelfCheck.hpp"
 #include "game/Tick.hpp"
 #include "game/Timer.hpp"
+#include "game/Ui.hpp"
 #include "game/Window.hpp"
 #include "link/Link.hpp"
 #include "php/Runtime.hpp"
@@ -77,6 +78,11 @@ const std::vector<EventNeeds>& event_needs() {
         {php::Event::BlockPlace, {"BlockPlaceEvent", {&table.GameMode.BuildBlock}}},
         {php::Event::ResourcePackPacket,
          {"resource pack events", {&table.NetworkSystem.ReceiveBuffer, &table.NetworkSystem.DispatchCheck}}},
+        {php::Event::ButtonPress, {"ButtonPressEvent", {&table.ScreenController.HandleEvent}}},
+        {php::Event::FormResponse,
+         {"forms",
+          {&table.ScreenModel.SendFormResponse, &table.ScreenModel.SendFormCancel,
+           &table.SceneFactory.CreateServerFormScreen}}},
     };
     return all;
 }
@@ -293,6 +299,8 @@ void flush_block_changes() {
 
 void on_tick() {
     link::poll(&on_app_request);
+    const bool world = game::client::in_world();
+    game::ui::flush(world, world ? game::client::current() : 0);
     flush_block_changes();
     if (php::listening(php::Event::Tick)) {
         php::dispatch(php::Event::Tick, {});
@@ -453,6 +461,7 @@ void uninject() {
     game::options::uninstall();
     game::screen::uninstall();
     game::container::uninstall();
+    game::ui::uninstall();
     if (game::client::in_world()) {
         game::hitbox::reset(game::client::local_player());
     }
@@ -484,6 +493,20 @@ void uninject() {
     }
 }
 
+// the game's screens run on the window thread, php's
+void on_button(std::uint32_t hash) {
+    if (php::listening(php::Event::ButtonPress) && php::on_php_thread()) {
+        php::dispatch(php::Event::ButtonPress, {static_cast<std::int64_t>(hash)});
+    }
+}
+
+void on_form(std::uint32_t id, std::string_view json, int cancel_reason) {
+    if (php::listening(php::Event::FormResponse) && php::on_php_thread()) {
+        php::dispatch(php::Event::FormResponse,
+                      {static_cast<std::int64_t>(id), json, static_cast<std::int64_t>(cancel_reason)});
+    }
+}
+
 // window thread, which is the game's main one: it can't be running the code being patched while it patches it.
 // patched from another thread, the game sometimes froze or crashed under Wine
 void install_hooks() {
@@ -502,6 +525,7 @@ void install_hooks() {
     game::options::install();
     game::screen::install();
     game::container::install();
+    game::ui::install({.button = &on_button, .form = &on_form});
     render::camera::install();
     render::scene::jitter::install();
 }
