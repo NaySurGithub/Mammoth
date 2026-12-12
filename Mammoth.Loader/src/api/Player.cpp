@@ -410,6 +410,7 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
         return true;
     case Op::CameraClear:
     case Op::ShowForm:
+    case Op::JoinServer:
         // answered before a player is needed
         return false;
     case Op::SetTimer:
@@ -552,6 +553,17 @@ const char* run(int op, const MammothValue* arguments, std::size_t count, const 
         writer.boolean(game::ui::show_form(id, json, world, world ? game::client::current() : 0));
         *results = writer.values().data();
         *result_count = writer.values().size();
+        return nullptr;
+    }
+    // joins from the menus and a paused world too
+    if (static_cast<Op>(op) == Op::JoinServer) {
+        Reader reader(arguments, count);
+        const std::string host(reader.string());
+        const auto port = static_cast<int>(reader.integer());
+        if (host.empty() || port < 1 || port > 65535 ||
+            !game::client::queue_join(host, port, game::ui::last_menu_client())) {
+            return "no server to join, or the game's client isn't known yet";
+        }
         return nullptr;
     }
     // the player pointer is only good while its world is

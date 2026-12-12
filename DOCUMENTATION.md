@@ -183,6 +183,7 @@ entity doesn't have, like an item's health, is null.
 | The world | `getWorld()->getBlock()`, `getDimension()`, `getTime()`, `getTimeOfDay()` |
 | Chat | `chat()` says a line to the server, `runCommand()` runs one like the chat box's / does |
 | Screens | `Game::getScreen()`: `inventory_screen`, `chat_screen`, a chest's; the pause menu is `pause_screen`; the other web ui ones, like the settings, are `menu` |
+| Servers | `Game::joinServer()` joins a server by address from the menus or from a world, which it saves and quits first |
 
 `chat()` sends the packet your last line of chat went out as with the new text, since that packet changes with every
 version: it works once you typed one line yourself on that server. The time comes from the server's last

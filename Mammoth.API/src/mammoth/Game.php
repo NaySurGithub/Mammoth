@@ -35,6 +35,7 @@ final class Game {
     private const RELOAD = 47;
     private const SELF_CHECK = 48;
     private const FORGET_WEB_SCREEN = 49;
+    private const JOIN_SERVER = 66;
     public const UNNAMED_SCREEN = 'menu';
 
     private static ?Game $instance = null;
@@ -226,6 +227,15 @@ final class Game {
      */
     public function setTimer(float $speed): bool {
         return self::player(self::SET_TIMER, [$speed]) !== null;
+    }
+
+    /**
+     * joins the server at host and port, from the menus or from a world, which is saved and quit first as the pause
+     * menu's button does; false before the game's client is known (a world joined or a menu button pressed since
+     * Mammoth loaded), or for a port outside 1 to 65535
+     */
+    public function joinServer(string $host, int $port = 19132): bool {
+        return self::player(self::JOIN_SERVER, [$host, $port]) !== null;
     }
 
     /**

@@ -301,6 +301,7 @@ void on_tick() {
     link::poll(&on_app_request);
     const bool world = game::client::in_world();
     game::ui::flush(world, world ? game::client::current() : 0);
+    game::client::flush_join();
     flush_block_changes();
     if (php::listening(php::Event::Tick)) {
         php::dispatch(php::Event::Tick, {});
