@@ -47,6 +47,8 @@ struct SharedPointer {
 };
 
 constexpr std::uint32_t kButtonEvent = 1;
+// the button state the game's click handlers are registered for
+constexpr std::uint8_t kButtonClicked = 1;
 constexpr std::uint32_t kLastFormId = kFirstFormId + 0xFFFF;
 
 Listeners listeners{};
@@ -119,6 +121,10 @@ void on_event(safetyhook::Context& context) {
     const std::uintptr_t event = context.rdx;
     if (event != 0 && memory::read<std::uint32_t>(event) == kButtonEvent && first_delivery(event, controller)) {
         remember_client(controller);
+        // a button sends other events than its click, now and then, under the same hash
+        if (memory::read<std::uint8_t>(event + offsets::get().ScreenController.ButtonState) != kButtonClicked) {
+            return;
+        }
         if (const auto hash = memory::read<std::uint32_t>(event + 8)) {
             listeners.button(*hash);
         }
