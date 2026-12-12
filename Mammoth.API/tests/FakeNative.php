@@ -23,6 +23,8 @@ final class FakeNative {
     public static array $player = [];
     // what the loader answers when a form is opened
     public static bool $formShown = true;
+    /** @var list<string|int> what the loader answers for the game's controls */
+    public static array $keyBindings = [];
     /** @var list<array{int, list<mixed>}> every mammoth\\native\\scene call, op and arguments */
     public static array $scene = [];
 

@@ -2,10 +2,10 @@
 
 #include "Log.hpp"
 
+#include "game/GameFolder.hpp"
 #include "game/Image.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
-#include "game/abi/String.hpp"
 
 #include <cstddef>
 #include <filesystem>
@@ -21,43 +21,10 @@ namespace {
 
 namespace fs = std::filesystem;
 
-constexpr std::size_t kMaxPath = 4096;
-
 std::vector<Pack> wanted;
 bool dirty = false;
 // the game has packs of ours on
 bool applied = false;
-
-// a std::string the game wrote: copied, then its buffer freed by the game's own allocator
-std::string take_game_string(std::byte* raw) {
-    std::string text = abi::read_string(reinterpret_cast<std::uintptr_t>(raw), kMaxPath);
-    const auto capacity = *reinterpret_cast<std::size_t*>(raw + 24);
-    if (capacity < 16) {
-        return text;
-    }
-    auto* buffer = *reinterpret_cast<std::byte**>(raw);
-    // msvc's big allocations keep their real start just before the aligned buffer
-    if (capacity + 1 >= 0x1000) {
-        buffer = *reinterpret_cast<std::byte**>(buffer - 8);
-    }
-    reinterpret_cast<void (*)(void*)>(Image::current().resolve(offsets::get().Allocator.Delete.rva))(buffer);
-    return text;
-}
-
-// where the game reads the player's global packs from, resolved by the game itself
-std::optional<fs::path> list_file() {
-    const offsets::Function& path_of = offsets::get().GlobalResourcePacks.Path;
-    if (!Image::current().matches(path_of) || offsets::get().Allocator.Delete.rva == 0) {
-        return std::nullopt;
-    }
-    alignas(16) std::byte raw[32] = {};
-    reinterpret_cast<void (*)(void*)>(Image::current().resolve(path_of.rva))(raw);
-    const std::string text = take_game_string(raw);
-    if (text.empty()) {
-        return std::nullopt;
-    }
-    return fs::path(std::u8string(reinterpret_cast<const char8_t*>(text.data()), text.size()));
-}
 
 // gdk builds share packs between users in Users/Shared, older ones keep them next to minecraftpe
 std::optional<fs::path> packs_folder(const fs::path& list) {
@@ -135,7 +102,7 @@ bool reload(std::uintptr_t client, const std::vector<Pack>& packs) {
     const offsets::Function& reload_packs = table.MinecraftGame.ReloadGlobalPacks;
     const auto game =
         client != 0 ? memory::read<std::uintptr_t>(client + table.ClientInstance.MinecraftGame) : std::nullopt;
-    const auto list = list_file();
+    const auto list = game_folder::global_packs_list();
     if (!game || *game == 0 || !list || !Image::current().matches(reload_packs)) {
         return false;
     }
@@ -174,7 +141,7 @@ void flush(std::uintptr_t client, bool in_world) {
     if (wanted.empty() && !applied) {
         return;
     }
-    const auto list = list_file();
+    const auto list = game_folder::global_packs_list();
     const auto folder = list ? packs_folder(*list) : std::nullopt;
     for (Pack& pack : wanted) {
         if (!pack.source.empty() && folder) {

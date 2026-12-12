@@ -5,6 +5,7 @@
 #include "game/ChunkExport.hpp"
 #include "game/Tick.hpp"
 #include "game/GameMode.hpp"
+#include "game/KeyBindings.hpp"
 #include "game/Client.hpp"
 #include "game/Commands.hpp"
 #include "game/Container.hpp"
@@ -413,6 +414,7 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
     case Op::ShowForm:
     case Op::JoinServer:
     case Op::SetSessionPacks:
+    case Op::KeyBindings:
         // answered before a player is needed
         return false;
     case Op::SetTimer:
@@ -566,6 +568,18 @@ const char* run(int op, const MammothValue* arguments, std::size_t count, const 
             !game::client::queue_join(host, port, game::ui::last_menu_client())) {
             return "no server to join, or the game's client isn't known yet";
         }
+        return nullptr;
+    }
+    if (static_cast<Op>(op) == Op::KeyBindings) {
+        for (const auto& [action, keys] : game::key_bindings::read()) {
+            writer.string(action.c_str());
+            writer.integer(static_cast<std::int64_t>(keys.size()));
+            for (const int key : keys) {
+                writer.integer(key);
+            }
+        }
+        *results = writer.values().data();
+        *result_count = writer.values().size();
         return nullptr;
     }
     if (static_cast<Op>(op) == Op::SetSessionPacks) {
