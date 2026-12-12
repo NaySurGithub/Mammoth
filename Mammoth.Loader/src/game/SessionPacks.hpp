@@ -19,10 +19,11 @@ struct Pack {
 // game thread: the packs above the player's own from now on, applied by flush
 void set(std::vector<Pack> packs);
 
-// game thread, every tick: copies and reloads once the game's client is known
-void flush(std::uintptr_t client);
+// game thread, every tick: copies and reloads once the game's client is known, at the menus only: reloading the
+// packs stops the game for seconds, long enough for a server's connection to time out
+void flush(std::uintptr_t client, bool in_world);
 
-// game thread: gives the player their own global packs back
-void uninstall(std::uintptr_t client);
+// game thread: gives the player their own global packs back; in a world they stay on until the game closes
+void uninstall(std::uintptr_t client, bool in_world);
 
 }

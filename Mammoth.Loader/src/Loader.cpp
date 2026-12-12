@@ -309,7 +309,7 @@ void on_tick() {
     const bool world = game::client::in_world();
     game::ui::flush(world, world ? game::client::current() : 0);
     game::client::flush_join();
-    game::session_packs::flush(known_client());
+    game::session_packs::flush(known_client(), world);
     flush_block_changes();
     if (php::listening(php::Event::Tick)) {
         php::dispatch(php::Event::Tick, {});
@@ -471,7 +471,7 @@ void uninject() {
     game::screen::uninstall();
     game::container::uninstall();
     game::ui::uninstall();
-    game::session_packs::uninstall(known_client());
+    game::session_packs::uninstall(known_client(), game::client::in_world());
     if (game::client::in_world()) {
         game::hitbox::reset(game::client::local_player());
     }

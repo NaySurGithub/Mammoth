@@ -166,8 +166,8 @@ void set(std::vector<Pack> packs) {
     dirty = true;
 }
 
-void flush(std::uintptr_t client) {
-    if (!dirty || client == 0) {
+void flush(std::uintptr_t client, bool in_world) {
+    if (!dirty || client == 0 || in_world) {
         return;
     }
     dirty = false;
@@ -191,10 +191,10 @@ void flush(std::uintptr_t client) {
     applied = !wanted.empty();
 }
 
-void uninstall(std::uintptr_t client) {
+void uninstall(std::uintptr_t client, bool in_world) {
     wanted.clear();
     dirty = false;
-    if (applied && client != 0 && reload(client, {})) {
+    if (applied && client != 0 && !in_world && reload(client, {})) {
         applied = false;
     }
 }

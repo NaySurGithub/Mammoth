@@ -404,7 +404,10 @@ $manifest = $this->getResource('resource_pack/manifest.json');
 SessionPacks::enable($this, dirname($manifest));
 ```
 
-The player's list of global packs on disk never changes, so a game started without Mammoth never shows the pack. The
+The game reloads its packs for this, which stops it for a few seconds, long enough for a server's connection to time
+out: packs go on and off at the menus only, and a pack still on when Mammoth leaves a world stays on until the game
+closes. The player's list of global packs on disk never changes, so a game started without Mammoth never shows the
+pack. The
 pack is copied into the game's resource packs first. The game lists its packs when it starts, so a pack it has never
 seen shows from its next start.
 
