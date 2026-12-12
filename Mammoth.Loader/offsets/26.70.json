@@ -48,6 +48,22 @@
         "Control": {
             "field": "0x8",
             "about": "the control block of the NonOwnerPointer the client hands out of itself, then its owner at +0x10"
+        },
+        "Vtable": {
+            "value": "0x105B31B0",
+            "about": "the RVA of ClientInstance's vtable, checked against a pointer found through a screen before using it"
+        },
+        "GetSceneFactory": {
+            "vtable": "0x648",
+            "about": "(client) -> SceneFactory*: makes the client's screens"
+        },
+        "GetClientSceneStack": {
+            "vtable": "0x660",
+            "about": "(client, NonOwnerPointer<SceneStack>* out): the stack of screens over a world, where a server's forms go"
+        },
+        "GetMainSceneStack": {
+            "vtable": "0x680",
+            "about": "(client, NonOwnerPointer<SceneStack>* out): the stack of screens shown outside a world, the menus"
         }
     },
     "CameraFlight": {
@@ -929,6 +945,70 @@
         "Scale": {
             "field": "0x4",
             "about": "offset state: float render scale, below 1 while an upscaler draws the frame smaller"
+        }
+    },
+    "ScreenController": {
+        "HandleEvent": {
+            "function": "0x6407180",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88",
+            "about": "(controller, ScreenEvent*, ...): every input a screen gets; a button event is type 1 with the FNV-1a 32 hash of its button name at +8"
+        },
+        "Model": {
+            "field": "0xBF0",
+            "about": "the ClientInstanceScreenModel of a controller built on ClientInstanceScreenController, like the start screen's"
+        }
+    },
+    "ScreenModel": {
+        "Client": {
+            "field": "0x58",
+            "about": "the ClientInstance a ClientInstanceScreenModel belongs to"
+        },
+        "SendFormResponse": {
+            "function": "0x2E1F6C0",
+            "fingerprint": "55 56 57 53 48 81 EC C8 00 00 00 48 8D AC 24 80",
+            "about": "(model, int formId, Json::Value response): a form's answer, by value and freed by the callee, sent as ModalFormResponsePacket"
+        },
+        "SendFormCancel": {
+            "function": "0x2E1F880",
+            "fingerprint": "55 48 81 EC 90 00 00 00 48 8D AC 24 80 00 00 00",
+            "about": "(model, int formId, uint8 reason): a form closed without an answer, sent as ModalFormResponsePacket"
+        }
+    },
+    "SceneFactory": {
+        "CreateServerFormScreen": {
+            "function": "0xEAE620",
+            "fingerprint": "55 41 56 56 57 53 48 83 EC 60 48 8D 6C 24 60 48",
+            "about": "(factory, shared_ptr<AbstractScene>* out, int formId, const std::string& json): the screen a server's ModalFormRequestPacket opens"
+        }
+    },
+    "SceneStack": {
+        "PushScreen": {
+            "vtable": "0xC8",
+            "about": "(stack, shared_ptr<AbstractScene> by value, bool): puts a screen on top; the callee destroys the caller's copy, as the game's own form opening relies on"
+        }
+    },
+    "Json": {
+        "FastWriter": {
+            "function": "0x8FD0",
+            "fingerprint": "48 89 C8 48 8D 0D FE BB 26 10 48 89 08 0F 57 C0",
+            "about": "(writer*): constructs a Json::FastWriter"
+        },
+        "Write": {
+            "function": "0x9010",
+            "fingerprint": "41 56 56 57 53 48 83 EC 28 48 89 D6 49 89 CE 48",
+            "about": "(writer*, std::string* out, const Json::Value&): the value as compact json text"
+        },
+        "DestroyValue": {
+            "function": "0x10E0",
+            "fingerprint": "55 41 56 56 57 53 48 83 EC 30 48 8D 6C 24 30 48",
+            "about": "(Json::Value*): ~Value"
+        }
+    },
+    "Allocator": {
+        "Delete": {
+            "function": "0x100BAE10",
+            "fingerprint": "E9 7B 4D AE F0 CC CC CC CC CC CC CC CC CC CC CC",
+            "about": "(void*): the game's operator delete, what frees the strings it hands out"
         }
     }
 }

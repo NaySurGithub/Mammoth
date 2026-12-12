@@ -11,6 +11,9 @@ void remember(std::uintptr_t local_player);
 // the local player of the last update; stale once the world is left, check tick::in_world() first
 std::uintptr_t local_player();
 
+// the ClientInstance of the last local player update, 0 before a world was joined
+std::uintptr_t current();
+
 // the player's updates stop while singleplayer is paused, and only the host can pause: hosting means a world is open
 bool in_world();
 

@@ -18,6 +18,7 @@ use mammoth\plugin\Plugin;
 use mammoth\plugin\PluginManager;
 use mammoth\resourcepack\ResourcePackTracker;
 use mammoth\scheduler\TaskScheduler;
+use mammoth\ui\Form;
 use mammoth\unsafe\Hook;
 
 final class Game {
@@ -327,6 +328,10 @@ final class Game {
         try {
             if ($id === NativeEvent::APP_COMMAND) {
                 native\replace_buffer($this->appLink->answer($arguments[0]));
+                return false;
+            }
+            if ($id === NativeEvent::FORM_RESPONSE) {
+                Form::answer($arguments[0], $arguments[1], $arguments[2]);
                 return false;
             }
             if ($id === NativeEvent::RESOURCE_PACK_PACKET) {

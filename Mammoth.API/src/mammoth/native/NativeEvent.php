@@ -24,6 +24,7 @@ use mammoth\event\input\KeyReleaseEvent;
 use mammoth\event\player\PlayerTurnEvent;
 use mammoth\event\server\DataPacketReceiveEvent;
 use mammoth\event\server\DataPacketSendEvent;
+use mammoth\event\ui\ButtonPressEvent;
 
 /**
  * @internal the events the loader raises; same ids as php::Event in Mammoth.Loader/src/php/Runtime.hpp
@@ -52,6 +53,11 @@ final class NativeEvent {
     // a request from the desktop app; not an event plugins see
     public const APP_COMMAND = 16;
     public const BLOCK_CHANGED = 17;
+    // a form opened by mammoth\ui\Form was answered or closed
+    public const FORM_RESPONSE = 19;
+    public const BUTTON_PRESS = 20;
+    // the player op that opens a form, see Mammoth.Loader/src/api/Player.hpp
+    public const SHOW_FORM_OP = 65;
 
     public const CLASSES = [
         self::KEY_PRESS => KeyPressEvent::class,
@@ -70,6 +76,7 @@ final class NativeEvent {
         self::PLAYER_ATTACK => PlayerAttackEvent::class,
         self::BLOCK_PLACE => BlockPlaceEvent::class,
         self::RENDER => RenderEvent::class,
+        self::BUTTON_PRESS => ButtonPressEvent::class,
     ];
 
     private function __construct() {
@@ -106,6 +113,7 @@ final class NativeEvent {
                 new Block($arguments[3], $arguments[0], $arguments[1], $arguments[2]),
                 new Block($arguments[7], $arguments[4], $arguments[5], $arguments[6]), $arguments[8]),
             self::RENDER => new RenderEvent(),
+            self::BUTTON_PRESS => new ButtonPressEvent($arguments[0]),
             default => null,
         };
     }

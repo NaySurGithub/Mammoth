@@ -96,6 +96,8 @@ enum class Op : int {
     HoldMove = 58,
     ChunksPresent = 63,
     CaptureChunk = 64,
+    // id, json: opens a server form screen, over the world or over the menus
+    ShowForm = 65,
 };
 
 // window thread; null on success, otherwise why the call failed

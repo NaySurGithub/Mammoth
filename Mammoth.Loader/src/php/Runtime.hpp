@@ -37,6 +37,9 @@ enum class Event : int {
     // a request from the desktop app, answered through the replacement
     AppCommand = 16,
     BlockChanged = 17,
+    // a form Mammoth opened was answered or closed, handled by the framework
+    FormResponse = 19,
+    ButtonPress = 20,
     Count,
 };
 
