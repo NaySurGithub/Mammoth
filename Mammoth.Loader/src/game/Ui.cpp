@@ -117,6 +117,10 @@ bool first_delivery(std::uintptr_t event, std::uintptr_t controller) {
 void on_event(safetyhook::Context& context) {
     const std::uintptr_t controller = context.rcx;
     const std::uintptr_t event = context.rdx;
+    if (menu_client.load(std::memory_order_relaxed) == 0) {
+        // any input of a menu, the mouse moving included, finds the client before a button is pressed
+        remember_client(controller);
+    }
     if (event != 0 && memory::read<std::uint32_t>(event) == kButtonEvent && first_delivery(event, controller)) {
         remember_client(controller);
         if (const auto hash = memory::read<std::uint32_t>(event + 8)) {

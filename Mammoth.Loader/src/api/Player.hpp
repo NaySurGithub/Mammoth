@@ -100,6 +100,8 @@ enum class Op : int {
     ShowForm = 65,
     // host, port: joins the server as a minecraft://connect link does, on the next tick
     JoinServer = 66,
+    // count, then uuid, major, minor, patch, source folder of each: the resource packs on for this session
+    SetSessionPacks = 67,
 };
 
 // window thread; null on success, otherwise why the call failed
