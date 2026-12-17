@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 // the game's ClientInstance: lives as long as the game, known once a world was joined
 namespace mammoth::game::client {
@@ -34,6 +35,15 @@ bool playing();
 // false while no world was joined yet; a released mouse stays free until grab_cursor(), whatever the game does
 bool grab_cursor();
 bool release_cursor();
+
+// queues joining the server at host and port for flush_join, not for the player's updates: they stop while
+// singleplayer is paused. menu_client stands in before a world was joined. False while no ClientInstance is known or
+// when the game's code isn't the expected one. Game thread
+bool queue_join(std::string_view host, int port, std::uintptr_t menu_client);
+
+// game thread, every tick: saves and quits the world first if one is loaded, then joins from the menus, the only place
+// the game connects cleanly from
+void flush_join();
 
 // switches the grab hook off and gives the mouse back to the game
 void uninstall();

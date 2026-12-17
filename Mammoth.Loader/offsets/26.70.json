@@ -28,6 +28,10 @@
             "vtable": "0x60",
             "about": "(client) -> BlockSource*: the local player's dimension"
         },
+        "RequestLeaveGame": {
+            "vtable": "0x30",
+            "about": "ClientInstance::requestLeaveGame(client, bool, bool): leaves the world; the pause menu's save and quit passes true, true"
+        },
         "MinecraftGame": {
             "field": "0x1D0",
             "about": "the MinecraftGame running this client (0x1A8 in 26.52)"
@@ -287,6 +291,10 @@
         "MultiplayerServiceManager": {
             "field": "0x1688",
             "about": "Social::MultiplayerServiceManager, what the current session is connected to (0x1630 in 26.65)"
+        },
+        "GameArguments": {
+            "field": "0x1C0",
+            "about": "the GameArguments that launch and deep link arguments go through, made by MinecraftGame's init"
         }
     },
     "MultiplayerServiceManager": {
@@ -1009,6 +1017,17 @@
             "function": "0x100BAE10",
             "fingerprint": "E9 7B 4D AE F0 CC CC CC CC CC CC CC CC CC CC CC",
             "about": "(void*): the game's operator delete, what frees the strings it hands out"
+        }
+    },
+    "GameArguments": {
+        "Vtable": {
+            "value": "0x103847B0",
+            "about": "the RVA of GameArguments' vtable, checked against the object before calling into it"
+        },
+        "DeeplinkToServer": {
+            "function": "0x2103DC0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18",
+            "about": "GameArguments::_deeplinkToServer(arguments, const std::string& host, int port, bool): queues joining a server; true as a minecraft://connect link passes it first asks the player about a server by ip"
         }
     }
 }

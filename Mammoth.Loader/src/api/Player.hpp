@@ -98,6 +98,8 @@ enum class Op : int {
     CaptureChunk = 64,
     // id, json: opens a server form screen, over the world or over the menus
     ShowForm = 65,
+    // host, port: joins the server as a minecraft://connect link does, on the next tick
+    JoinServer = 66,
 };
 
 // window thread; null on success, otherwise why the call failed

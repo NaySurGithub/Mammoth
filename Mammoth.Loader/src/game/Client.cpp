@@ -1,11 +1,19 @@
 #include "game/Client.hpp"
 
+#include "Log.hpp"
+
 #include "game/Image.hpp"
 #include "game/Memory.hpp"
 #include "game/Offsets.hpp"
 #include "game/Tick.hpp"
+#include "game/abi/String.hpp"
 
 #include <safetyhook.hpp>
+
+#include <chrono>
+#include <optional>
+#include <string>
+#include <utility>
 
 #include <atomic>
 
@@ -123,6 +131,122 @@ bool release_cursor() {
     }
     freed = true;
     return true;
+}
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+// the start screen takes over a little after the level is gone
+constexpr auto kSettle = std::chrono::seconds(2);
+constexpr auto kLeaveTimeout = std::chrono::seconds(30);
+
+struct Join {
+    std::uintptr_t client;
+    std::string host;
+    int port;
+    // a join from a world leaves it first: the game only connects cleanly from its menus
+    std::optional<Clock::time_point> leaving;
+    std::optional<Clock::time_point> left;
+};
+
+// game thread only
+std::optional<Join> join;
+
+std::optional<std::uintptr_t> client_function(std::uintptr_t client, std::uintptr_t slot) {
+    const auto vtable = memory::read<std::uintptr_t>(client);
+    const auto function = vtable ? memory::read<std::uintptr_t>(*vtable + slot) : std::nullopt;
+    if (!function || !Image::current().contains_code(*function)) {
+        return std::nullopt;
+    }
+    return function;
+}
+
+// a level is loaded, paused or behind a menu included
+bool in_level(std::uintptr_t client) {
+    const auto get_region = client_function(client, offsets::get().ClientInstance.GetRegion);
+    return get_region && reinterpret_cast<std::uintptr_t (*)(std::uintptr_t)>(*get_region)(client) != 0;
+}
+
+bool leave_level(std::uintptr_t client) {
+    const std::uintptr_t slot = offsets::get().ClientInstance.RequestLeaveGame;
+    const auto request = slot != 0 ? client_function(client, slot) : std::nullopt;
+    if (!request) {
+        return false;
+    }
+    // as the pause menu's save and quit does
+    reinterpret_cast<void (*)(std::uintptr_t, bool, bool)>(*request)(client, true, true);
+    return true;
+}
+
+// the client's GameArguments, when it and the code it joins with are the expected ones
+std::optional<std::uintptr_t> game_arguments(std::uintptr_t client) {
+    const offsets::Table& table = offsets::get();
+    const auto game =
+        client != 0 ? memory::read<std::uintptr_t>(client + table.ClientInstance.MinecraftGame) : std::nullopt;
+    const auto arguments =
+        game && *game != 0 ? memory::read<std::uintptr_t>(*game + table.MinecraftGame.GameArguments) : std::nullopt;
+    const auto vtable = arguments && *arguments != 0 ? memory::read<std::uintptr_t>(*arguments) : std::nullopt;
+    if (!vtable || table.GameArguments.Vtable == 0 ||
+        *vtable != Image::current().resolve(static_cast<std::uintptr_t>(table.GameArguments.Vtable)) ||
+        !Image::current().matches(table.GameArguments.DeeplinkToServer)) {
+        return std::nullopt;
+    }
+    return arguments;
+}
+
+bool join_server(std::uintptr_t client, const std::string& host, int port) {
+    const auto arguments = game_arguments(client);
+    if (!arguments) {
+        return false;
+    }
+    const abi::String address(host);
+    // not from a link: one from outside first asks the player about a server by ip
+    reinterpret_cast<void (*)(std::uintptr_t, const abi::String*, int, bool)>(
+        Image::current().resolve(offsets::get().GameArguments.DeeplinkToServer.rva))(*arguments, &address, port, false);
+    return true;
+}
+
+}
+
+bool queue_join(std::string_view host, int port, std::uintptr_t menu_client) {
+    const std::uintptr_t known = instance.load(std::memory_order_relaxed);
+    const std::uintptr_t client = known != 0 ? known : menu_client;
+    if (!game_arguments(client)) {
+        return false;
+    }
+    join = Join{.client = client, .host = std::string(host), .port = port, .leaving = {}, .left = {}};
+    return true;
+}
+
+void flush_join() {
+    if (!join) {
+        return;
+    }
+    const Clock::time_point now = Clock::now();
+    if (in_level(join->client)) {
+        if (!join->leaving) {
+            join->leaving = now;
+            if (!leave_level(join->client)) {
+                join.reset();
+                log::warning("couldn't join a server: the world couldn't be left on this build");
+            }
+        } else if (now - *join->leaving > kLeaveTimeout) {
+            join.reset();
+            log::warning("couldn't join a server: the world wasn't left");
+        }
+        return;
+    }
+    if (join->leaving && !join->left) {
+        join->left = now;
+    }
+    if (join->left && now - *join->left < kSettle) {
+        return;
+    }
+    const Join request = *std::exchange(join, std::nullopt);
+    if (!join_server(request.client, request.host, request.port)) {
+        log::warning("couldn't join a server: GameArguments doesn't look as expected on this build");
+    }
 }
 
 void uninstall() {

@@ -256,6 +256,10 @@ bool show_form(std::uint32_t id, std::string_view json, bool in_world, std::uint
     return true;
 }
 
+std::uintptr_t last_menu_client() {
+    return menu_client.load(std::memory_order_relaxed);
+}
+
 void flush(bool in_world, std::uintptr_t world_client) {
     // a form's own answer may queue the next one
     std::vector<QueuedForm> forms;
