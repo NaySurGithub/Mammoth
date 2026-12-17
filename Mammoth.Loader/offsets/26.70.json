@@ -966,6 +966,10 @@
             "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88",
             "about": "(controller, ScreenEvent*, ...): every input a screen gets; a button event is type 1 with the FNV-1a 32 hash of its button name at +8"
         },
+        "ButtonState": {
+            "field": "0x11",
+            "about": "uint8 of a button event: 1 on the click the game's own handlers answer, 0 on the other events a button sends; the handlers are looked up by the hash and this state"
+        },
         "Model": {
             "field": "0xBF0",
             "about": "the ClientInstanceScreenModel of a controller built on ClientInstanceScreenController, like the start screen's"
