@@ -28,6 +28,10 @@
             "vtable": "0x60",
             "about": "(client) -> BlockSource*: the local player's dimension"
         },
+        "RequestLeaveGame": {
+            "vtable": "0x30",
+            "about": "ClientInstance::requestLeaveGame(client, bool, bool): leaves the world; the pause menu's save and quit passes true, true"
+        },
         "MinecraftGame": {
             "field": "0x1D0",
             "about": "the MinecraftGame running this client (0x1A8 in 26.52)"
@@ -287,6 +291,15 @@
         "MultiplayerServiceManager": {
             "field": "0x1688",
             "about": "Social::MultiplayerServiceManager, what the current session is connected to (0x1630 in 26.65)"
+        },
+        "ReloadGlobalPacks": {
+            "function": "0x11BFED0",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC B0 00 00",
+            "about": "(game, bool): reads global_resource_packs.json again and reloads the packs if the stack changed; the start of the game passes false"
+        },
+        "GameArguments": {
+            "field": "0x1C0",
+            "about": "the GameArguments that launch and deep link arguments go through, made by MinecraftGame's init"
         }
     },
     "MultiplayerServiceManager": {
@@ -953,6 +966,10 @@
             "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88",
             "about": "(controller, ScreenEvent*, ...): every input a screen gets; a button event is type 1 with the FNV-1a 32 hash of its button name at +8"
         },
+        "ButtonState": {
+            "field": "0x11",
+            "about": "uint8 of a button event: 1 on the click the game's own handlers answer, 0 on the other events a button sends; the handlers are looked up by the hash and this state"
+        },
         "Model": {
             "field": "0xBF0",
             "about": "the ClientInstanceScreenModel of a controller built on ClientInstanceScreenController, like the start screen's"
@@ -1009,6 +1026,24 @@
             "function": "0x100E0EC0",
             "fingerprint": "E9 0B 3C AE F0 CC CC CC CC CC CC CC CC CC CC CC",
             "about": "(void*): the game's operator delete, what frees the strings it hands out"
+        }
+    },
+    "GlobalResourcePacks": {
+        "Path": {
+            "function": "0x1A0B2E0",
+            "fingerprint": "55 56 57 48 81 EC 80 00 00 00 48 8D AC 24 80 00",
+            "about": "(std::string* out): the full path of global_resource_packs.json, the player's global packs, as the game resolves it"
+        }
+    },
+    "GameArguments": {
+        "Vtable": {
+            "value": "0x103AC9F0",
+            "about": "the RVA of GameArguments' vtable, checked against the object before calling into it"
+        },
+        "DeeplinkToServer": {
+            "function": "0x2128DE0",
+            "fingerprint": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18",
+            "about": "GameArguments::_deeplinkToServer(arguments, const std::string& host, int port, bool): queues joining a server; true as a minecraft://connect link passes it first asks the player about a server by ip"
         }
     }
 }
