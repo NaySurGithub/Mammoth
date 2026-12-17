@@ -19,6 +19,7 @@ class Main extends PluginBase {
         '1.26.63.1' => 0x65BBA00,
         '1.26.65.1' => 0x65BC090,
         '1.26.70.3' => 0x7970F10,
+        '1.26.71.1' => 0x7996940,
     ];
 
     private int $grabs = 0;
