@@ -102,6 +102,8 @@ enum class Op : int {
     JoinServer = 66,
     // count, then uuid, major, minor, patch, source folder of each: the resource packs on for this session
     SetSessionPacks = 67,
+    // -> per action of the game's controls: its name, how many keys, the keys
+    KeyBindings = 68,
 };
 
 // window thread; null on success, otherwise why the call failed
