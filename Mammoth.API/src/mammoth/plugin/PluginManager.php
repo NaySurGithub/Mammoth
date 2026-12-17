@@ -13,6 +13,7 @@ use mammoth\event\RegisteredListener;
 use mammoth\Game;
 use mammoth\native;
 use mammoth\native\NativeEvent;
+use mammoth\resourcepack\SessionPacks;
 use mammoth\ui\Form;
 use mammoth\unsafe\Hook;
 use mammoth\utils\Yaml;
@@ -133,6 +134,7 @@ final class PluginManager {
         $plugin->getScheduler()->cancelAllTasks();
         Hook::removeAll($plugin);
         Form::forget($plugin);
+        SessionPacks::disable($plugin);
         if (!$plugin->isEnabled()) {
             return;
         }

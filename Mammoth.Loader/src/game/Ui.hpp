@@ -29,7 +29,7 @@ inline constexpr int kNotShown = 255;
 // menu pressed
 bool show_form(std::uint32_t id, std::string_view json, bool in_world, std::uintptr_t world_client);
 
-// the ClientInstance the last pressed button of a menu belongs to, 0 before one was pressed
+// the ClientInstance of the menus, from their input; 0 before any
 std::uintptr_t last_menu_client();
 
 // game thread, between two frames' input: opens the queued forms over the world while in one, over the menus otherwise

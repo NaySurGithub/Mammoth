@@ -393,6 +393,24 @@ with that packet's json: a `form` with buttons, a `modal` with two, or a `custom
 world in one, over the menus otherwise, and the answer comes back to the plugin instead of a server. Over the menus
 the game can only be reached once one of their buttons was pressed, so open forms there from a `ButtonPressEvent`.
 
+## Resource packs for this session
+
+A plugin's own json ui, like a button for a `ButtonPressEvent`, comes in a resource pack.
+`mammoth\resourcepack\SessionPacks::enable($this, $folder)` turns that pack on over the player's global packs while the
+plugin runs, and the pack goes off when the plugin is disabled or Mammoth leaves:
+
+```php
+$manifest = $this->getResource('resource_pack/manifest.json');
+SessionPacks::enable($this, dirname($manifest));
+```
+
+The game reloads its packs for this, which stops it for a few seconds, long enough for a server's connection to time
+out: packs go on and off at the menus only, and a pack still on when Mammoth leaves a world stays on until the game
+closes. The player's list of global packs on disk never changes, so a game started without Mammoth never shows the
+pack. The
+pack is copied into the game's resource packs first. The game lists its packs when it starts, so a pack it has never
+seen shows from its next start.
+
 ## Resource pack events
 
 Register handlers for the events in `mammoth\event\resourcepack` before

@@ -17,6 +17,7 @@
 #include "game/PlayerList.hpp"
 #include "game/Reach.hpp"
 #include "game/Screen.hpp"
+#include "game/SessionPacks.hpp"
 #include "game/SelfCheck.hpp"
 #include "game/Timer.hpp"
 #include "game/Ui.hpp"
@@ -411,6 +412,7 @@ bool call(Op op, std::uintptr_t self, Reader& in, Writer& out) {
     case Op::CameraClear:
     case Op::ShowForm:
     case Op::JoinServer:
+    case Op::SetSessionPacks:
         // answered before a player is needed
         return false;
     case Op::SetTimer:
@@ -564,6 +566,20 @@ const char* run(int op, const MammothValue* arguments, std::size_t count, const 
             !game::client::queue_join(host, port, game::ui::last_menu_client())) {
             return "no server to join, or the game's client isn't known yet";
         }
+        return nullptr;
+    }
+    if (static_cast<Op>(op) == Op::SetSessionPacks) {
+        Reader reader(arguments, count);
+        std::vector<game::session_packs::Pack> packs(
+            static_cast<std::size_t>(std::max<std::int64_t>(reader.integer(), 0)));
+        for (game::session_packs::Pack& pack : packs) {
+            pack.uuid = reader.string();
+            for (int& part : pack.version) {
+                part = static_cast<int>(reader.integer());
+            }
+            pack.source = reader.string();
+        }
+        game::session_packs::set(std::move(packs));
         return nullptr;
     }
     // the player pointer is only good while its world is

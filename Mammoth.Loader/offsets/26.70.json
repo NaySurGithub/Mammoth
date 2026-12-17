@@ -292,6 +292,11 @@
             "field": "0x1688",
             "about": "Social::MultiplayerServiceManager, what the current session is connected to (0x1630 in 26.65)"
         },
+        "ReloadGlobalPacks": {
+            "function": "0x119AF40",
+            "fingerprint": "55 41 57 41 56 41 54 56 57 53 48 81 EC B0 00 00",
+            "about": "(game, bool): reads global_resource_packs.json again and reloads the packs if the stack changed; the start of the game passes false"
+        },
         "GameArguments": {
             "field": "0x1C0",
             "about": "the GameArguments that launch and deep link arguments go through, made by MinecraftGame's init"
@@ -1017,6 +1022,13 @@
             "function": "0x100BAE10",
             "fingerprint": "E9 7B 4D AE F0 CC CC CC CC CC CC CC CC CC CC CC",
             "about": "(void*): the game's operator delete, what frees the strings it hands out"
+        }
+    },
+    "GlobalResourcePacks": {
+        "Path": {
+            "function": "0x19E62C0",
+            "fingerprint": "55 56 57 48 81 EC 80 00 00 00 48 8D AC 24 80 00",
+            "about": "(std::string* out): the full path of global_resource_packs.json, the player's global packs, as the game resolves it"
         }
     },
     "GameArguments": {
